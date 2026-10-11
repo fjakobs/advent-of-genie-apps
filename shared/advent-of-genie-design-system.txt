@@ -1,0 +1,277 @@
+ADVENT OF GENIE — SHARED APP DESIGN SYSTEM
+Version: 2.0 | Design direction: LAKEHOUSE WONDERLAND | Two-mode system
+
+PURPOSE AND PRIORITY
+You are building one app in a collection of 24 Databricks-powered Advent of Genie applications. Apply this design system to the entire app, across every screen, state, form, visualization and responsive breakpoint. The result should look like part of the same premium holiday-themed collection, even though each app has different functionality.
+
+Follow this document as a visual specification, not as a request to implement all example features. Preserve the individual app's actual functionality, security, accessibility and data needs. Where the app-specific prompt conflicts with this document about functionality, the app-specific prompt wins. Where it conflicts about presentation, this design system wins unless an explicit exception is requested. Never invent backend functionality or claim unavailable data.
+
+DESIGN NORTH STAR
+Name: Lakehouse Wonderland.
+Two distinct experiences with one shared collection identity: BUSINESS MODE = premium Databricks-inspired clarity; WONDER MODE = bold, cinematic, playful Christmas magic. Do not average these two modes into a timid compromise.
+Personality: smart, approachable, festive, high-quality, charming, confident, not childish.
+Visual metaphor: an elegant winter workshop for data, AI and little holiday miracles.
+Avoid: kitschy Christmas clip-art, random rainbow gradients, corporate-gray monotony, clutter, framework defaults, tiny text, and distracting animation. Deliberate neon glow, rich gradients, bold illustrated worlds and confetti ARE encouraged in Wonder mode when they improve the experience.
+
+BRAND RESPECT
+Official Databricks brand anchors: Lava 600 #FF3621; Navy 900 #0B2026; Oat Medium #EEEDE9; Oat Light #F9F7F4; White #FFFFFF. Official brand fonts: DM Sans and DM Mono. These are the anchor colors/fonts, not a claim that all other tokens below are official Databricks tokens.
+The Databricks brandmark is embedded as inline SVG in section 4A. Render the embedded path intact. Never redraw, recolor, distort, decorate, animate, or ornament the mark itself. The project title Advent of Genie is collection identity. Do not imply official Databricks endorsement.
+
+1. DESIGN TOKENS — COLORS
+Use these EXACT values. Store them as shared CSS variables/theme tokens where practical.
+
+Core:
+--color-lava: #FF3621;
+--color-navy: #0B2026;
+--color-oat: #F9F7F4;
+--color-oat-medium: #EEEDE9;
+--color-white: #FFFFFF;
+
+Holiday accents (project-specific):
+--color-evergreen: #176B53;
+--color-evergreen-dark: #10513F;
+--color-evergreen-soft: #EAF4F0;
+--color-gold: #E8B85A;
+--color-gold-dark: #8B5D14;
+--color-gold-soft: #FFF4D8;
+--color-berry: #A63C50;
+--color-ice: #EAF3F7;
+
+Functional semantic tokens (light theme is default):
+--color-page: #F9F7F4;
+--color-surface: #FFFFFF;
+--color-surface-alt: #EEEDE9;
+--color-surface-frost: #EAF4F0;
+--color-text: #0B2026;
+--color-text-muted: #526269;
+--color-text-on-dark: #FFFFFF;
+--color-border: #DDDCD5;
+--color-border-strong: #B5BDBA;
+--color-primary: #C92C1B; /* darker lava for white-text CTA legibility */
+--color-primary-hover: #A92315;
+--color-primary-soft: #FFF0EB;
+--color-secondary: #176B53;
+--color-secondary-hover: #10513F;
+--color-focus: #176B53;
+--color-success: #176B53;
+--color-warning: #8B5D14;
+--color-error: #B3261E;
+--color-info: #245D80;
+--color-disabled: #9BA5A5;
+
+Color application:
+- BUSINESS MODE page: mostly Oat Light (#F9F7F4). WONDER MODE page: dark navy / immersive themed scene permitted. Never use saturated flat red or green behind large amounts of copy.
+- Cards/dialogs/inputs: white; occasional evergreen-soft or ice tint to group related content.
+- Main brand accent: Databricks Lava #FF3621 in decorative lines, selected indicators, icons, highlights and accents. Primary solid action buttons use accessible darker lava #C92C1B when text is white; optional official lava #FF3621 with navy text only when contrast checks pass.
+- Evergreen: secondary actions, success states, winter illustrations and occasional supporting accents.
+- Gold: small celebratory highlights, stars, badges, trophy moments; NEVER long paragraphs or pale gold text on white.
+- Navy: headings, body text, footer, dark hero sections.
+- BUSINESS MODE color balance: approximately 75% oat/white, 15% navy, 10% accents. WONDER MODE color balance: approximately 55% dark themed scene, 30% imagery / interactive content, 15% bright holiday accents. Ratios are visual guidance, not literal measurements.
+- No more than 2 saturated accent colors in the same small component. Never rely on color alone to indicate state.
+
+Optional dark hero/game stage:
+--color-dark-stage: #0B2026;
+--color-dark-stage-panel: #183038;
+--color-dark-stage-text: #F9F7F4;
+Wonder mode may use a full cinematic dark page UNDER the shared global header. Keep all text, overlays, buttons and game labels accessible. The header always stays on its prescribed navy background.
+
+2. TYPOGRAPHY
+Default font stack: 'DM Sans', 'Inter', system-ui, sans-serif.
+Monospace/metrics/code: 'DM Mono', ui-monospace, SFMono-Regular, monospace.
+Load DM Sans / DM Mono only from a permitted, dependable asset source. If unavailable, fall back gracefully. Do NOT invent a custom brand font or use decorative Christmas script fonts. Keep numeric data tabular aligned.
+
+Typography scale (desktop, font size / line height / weight / letter spacing):
+Hero: 48px / 56px / 700 / -0.035em (mobile 36px / 44px).
+Page title H1: 36px / 44px / 700 / -0.025em (mobile 30px / 38px).
+Section H2: 28px / 36px / 700 / -0.02em (mobile 24px / 32px).
+Card H3: 20px / 28px / 700 / -0.01em.
+Prominent metric: 32px / 40px / 700 / -0.025em; DM Mono optional.
+Body: 16px / 24px / 400 / 0.
+Body small: 14px / 22px / 400 / 0.
+Label / button: 14px / 20px / 600 / 0.005em.
+Eyebrow / overline: 12px / 16px / 700 / 0.08em; uppercase sparingly.
+Caption / helper: 12px / 18px / 400 / 0.
+Never use body text below 14px for crucial interaction or accessibility-critical guidance.
+
+3. SPACING, GEOMETRY AND SHADOWS
+Base spacing unit = 4px. Use only tokens from this scale for normal layouts:
+--space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+--space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+--space-12: 48px; --space-16: 64px; --space-20: 80px;
+
+Page max-width: 1200px, center aligned.
+Desktop horizontal page padding: 32px; tablet: 24px; mobile: 16px.
+Global collection header height: 76px desktop, 64px mobile. The global header MUST be identical in both modes.
+Top margin below header: 40px desktop, 24px mobile.
+Section vertical separation: 48px desktop, 32px mobile.
+Grid gap: 24px desktop, 16px mobile.
+Card padding: 24px desktop, 16px mobile.
+Compact cards / utility panels: 16px.
+Form field/control vertical gap: 16px.
+Buttons or icon/text internal gap: 8px.
+Major call-to-action separation: 24px.
+
+Radii:
+--radius-sm: 6px (inputs, small tags);
+--radius-md: 10px (buttons, popovers);
+--radius-lg: 16px (cards, dialogs);
+--radius-xl: 24px (hero panels, showcase containers);
+--radius-pill: 999px (chips and badges only).
+No harsh square dashboards and no universally pill-shaped controls.
+
+Borders: 1px solid #DDDCD5 for surfaces; active boundary 2px #176B53.
+Shadows:
+--shadow-card: 0 4px 16px rgba(11,32,38,0.06);
+--shadow-hover: 0 10px 28px rgba(11,32,38,0.12);
+--shadow-dialog: 0 24px 64px rgba(11,32,38,0.18);
+Keep shadows soft. Do not use heavy neumorphic/glossy effects.
+
+4. COLLECTION-WIDE APP SHELL — NON-NEGOTIABLE, IDENTICAL IN ALL 24 APPS
+The global collection header is visually IDENTICAL in every app, no matter which theme the app uses. Only APP_TITLE and DAY_NUMBER change. Always render it as the first visible element, spanning 100% viewport width, above any app-specific hero or game stage.
+
+GLOBAL HEADER GEOMETRY AND COLORS:
+- Background: solid #0B2026 (Databricks navy). No gradient, transparency, or decorative textures behind the header.
+- Height: 76px desktop / 64px mobile. Fixed height, sticky at top allowed, z-index >= 50.
+- Thin 3px line at absolute top: #FF3621 (lava), full width.
+- Header horizontal padding: 32px desktop, 24px tablet, 16px mobile.
+- Content max-width: 1200px, margin auto, flex align-items center, justify-content space-between, gap 16px.
+- Left cluster: embedded Databricks symbol 32x32 desktop / 27x27 mobile; vertical divider 1px solid rgba(255,255,255,.25), 24px high, 16px horizontal margin; collection title "ADVENT OF GENIE" in DM Sans weight 800 uppercase, size 15px desktop / 12px mobile, tracking .06em, text #FFFFFF.
+- Center/secondary label: current app title, in DM Sans 14px weight 500, color #D8E4E4; truncate with ellipsis after one line. Desktop/tablet show it after a middot separator or as a distinct middle slot. Mobile may hide this secondary copy ONLY if needed; preserve title and day indicator.
+- Right cluster: DAY indicator, pill at least 36px high, border 1px solid rgba(232,184,90,.65), background rgba(232,184,90,.12), DM Mono bold #FFE3A2. Text format EXACTLY "DAY 01 / 24" (two-digit day), always visible; mobile font 11px and padding 8px.
+- Header's brand SVG is static (no color shift, glow, spin, clipping, confetti or ornaments); festive effects may appear elsewhere in the page.
+- The global header is not replaced by a second custom header. Do not create additional app-level top navigation that visually competes with it.
+- Under the header: app-specific content may be radically different between BUSINESS MODE and WONDER MODE.
+- Main app H1 communicates APP_TITLE. Header shows APP_TITLE too where room allows. Keep titles meaningful and avoid duplicate giant headings if gameplay already brands itself through art.
+- Footer, if present: "Advent of Genie · Built with Databricks"; do not imply endorsement.
+
+4A. EMBEDDED DATABRICKS SVG BRANDMARK — INLINE, SELF-CONTAINED
+The following SVG is the Databricks stacked/layered icon vector in brand lava. Place it AS IS in the shared header, using inline SVG/JSX (adapt only syntax for framework, e.g. className). Do not use an external URL at runtime, emoji substitute, text imitation, image font or generated icon.
+
+SVG_BEGIN
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="32" height="32" role="img" aria-label="Databricks" fill="#FF3621"><title>Databricks</title><path d="M.95 14.184L12 20.403l9.919-5.55v2.21L12 22.662l-10.484-5.96-.565.308v.77L12 24l11.05-6.218v-4.317l-.515-.309L12 19.118l-9.867-5.653v-2.21L12 16.805l11.05-6.218V6.32l-.515-.308L12 11.974 2.647 6.681 12 1.388l7.76 4.368.668-.411v-.566L12 0 .95 6.27v.72L12 13.207l9.919-5.55v2.26L12 15.52 1.516 9.56l-.565.308Z"/></svg>
+SVG_END
+
+Source and usage: The vector markup matches the Databricks icon published by theSVG (https://thesvg.org/icon/databricks) and the official Databricks-owned SVG asset is available at https://www.databricks.com/sites/default/files/2026-05/Databricks-Logo-Icon.svg . Refer to https://brand.databricks.com/ for brand usage terms. The embedded icon is a vector reproduction, NOT an assertion that this file was downloaded directly from the official brand portal. Do not alter its geometry; trademark rights remain with Databricks.
+
+HEADER CSS BASELINE (can translate to Tailwind or framework idioms):
+.advent-header { height:76px; background:#0B2026; color:#fff; border-top:3px solid #FF3621; position:relative; z-index:50; }
+.advent-header__inner { max-width:1200px; margin:0 auto; height:100%; padding:0 32px; display:flex; align-items:center; gap:16px; }
+.advent-header__identity { display:flex; align-items:center; flex-shrink:0; }
+.advent-header__divider { width:1px; height:24px; margin:0 16px; background:rgba(255,255,255,.25); }
+.advent-header__collection { font-family:'DM Sans',sans-serif; font-size:15px; font-weight:800; letter-spacing:.06em; white-space:nowrap; }
+.advent-header__app-title { font-size:14px; color:#D8E4E4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; flex:1; }
+.advent-header__day { border-radius:999px; border:1px solid rgba(232,184,90,.65); background:rgba(232,184,90,.12); color:#FFE3A2; font-family:'DM Mono',monospace; font-weight:700; font-size:12px; padding:8px 12px; white-space:nowrap; }
+@media(max-width:639px) { .advent-header{height:64px} .advent-header__inner{padding:0 16px;gap:8px} .advent-header__collection{font-size:12px} .advent-header__divider{margin:0 8px} .advent-header__app-title{display:none} .advent-header__day{font-size:11px;padding:8px} }
+
+5. TWO STRONGLY DIFFERENT VISUAL MODES
+
+MODE A — BUSINESS (Genie, analytics, planners, Lakebase utilities)
+Visual feeling: Databricks product UI in a tasteful holiday jacket. Useful, calm, information-rich, credible and slightly warm.
+- Canvas: #F9F7F4 with white panels; navy text; evergreen as second action color.
+- Density: moderate; 1200px content max-width; structured grids; compact data visualization; 16px cards.
+- Cards: light 1px border, soft shadows, minimal decoration.
+- Holiday motifs: small star, tasteful pine branch, subtle gold divider or a holiday empty-state illustration. 1-2 decorations per screen.
+- Illustrations only for meaningful onboarding, completion, and empty states; never camouflage chart/data labels.
+- Header: the shared collection header (section 4), unchanged.
+- Main hero: concise title, description and immediate functional controls. Avoid theatrical banners.
+- Animations: subtle transition 120-240ms, avoid confetti for routine actions.
+
+MODE B — WONDER (photo booth, racing game, AI battles, generative art, memorable demos)
+Visual feeling: "Christmas magic meets arcade spectacle." Premium digital holiday attraction with deliberate drama. The page should look EXCITING in a 5-second social-media video thumbnail, while remaining easy to operate.
+- Canvas: deep midnight #071A22 or official navy #0B2026, layered emerald #083C35 and pine #10513F; occasional cranberry #A63C50 and lava #FF3621.
+- Hero/stage: starts immediately below the common header. Create one highly visual, large, immersive focal stage (55–75% of above-the-fold area on desktop). The user interaction is integrated in/adjacent to this stage.
+- Large headline: 48–64px desktop (clamp to 32–42px mobile); 800 weight; warm ivory #FFF8EB, one short highlighted keyword in #FFCC73 or #FF725F. Optional subtle text gradient for 1-2 decorative words ONLY.
+- Art direction: rendered 2.5D or carefully composed vector winter vistas, luminous snowy forests, ski slopes, oversized ornaments, glowing gift boxes, tactile sweater patterns, or frosty camera frames. Hero imagery should dominate, not random emoji.
+- Layered backgrounds: radial-gradient(circle at 70% 20%, rgba(25,125,91,.48),transparent 45%), radial-gradient(circle at 15% 80%,rgba(255,54,33,.16),transparent 40%),linear-gradient(135deg,#071A22 0%,#0B2026 52%,#10483F 100%); use a compatible variant where it enhances app subject.
+- Holiday lighting: carefully placed luminous edges and gold highlights; soft glow, e.g. 0 0 32px rgba(232,184,90,.28); frosted edge panels; no glow around every button or dense body text.
+- Expressive panels: dark glass #173C43 with 1px border rgba(255,255,255,.18), backdrop blur 12px if supported; canvas should remain legible without blur.
+- Primary CTA: 52–56px high, warm lava #FF3621 with NAVY #0B2026 text (contrast check), bold 15–16px; optional gold #FFD27F secondary magical action with navy text. Keep destructive controls visually distinct.
+- The stage may use 24px radius, 2-3 layered depths, strong art, decorative gold/ice accents and occasional oversized type. The supporting form/controls still follow shared spacing and accessibility.
+- Animation: purposeful entrance 350–600ms, gentle scene parallax on pointer, shimmer on high-value results, one 600–1000ms magical flourish after successful generation / winning. Always respect prefers-reduced-motion and disable cosmetic effects during computationally heavy tasks.
+- Sound: OFF by default, user opt-in with mute control if the app genuinely needs it.
+- Optional "showtime" experience: before/after reveal slider, animated photo flip, model-vs-player race countdown, glossy reward/result card, share-ready 16:9 framed output. Never autoplay sensitive user images or automatically publish content.
+- Strong contrast and usefulness always win: no endless falling particles over form labels, no inaccessible text on background photos, no flashing/strobing, no slow cinematic intro before usability.
+- Header: EXACT SAME section 4 header, even though the canvas below is cinematic.
+
+MODE SELECTION:
+- APP_TYPE creative, wow or game -> WONDER by default.
+- APP_TYPE business, analytics, genie or utility -> BUSINESS by default.
+- App prompt can explicitly override.
+- Do not hybridize both by default. The difference should be obvious at a glance in screenshots.
+
+6. COMPONENT RECIPES
+Buttons:
+Primary: height 44px (48px for main mobile CTA), padding 12px 20px, radius 10px, #C92C1B background, #FFFFFF text, 14px semibold. Hover #A92315; disabled visibly inert; spinner and status on submit. Example label "Generate holiday portrait".
+Secondary: height 44px, evergreen #176B53 background and white text OR white surface with 1px evergreen border and evergreen text, selected based on hierarchy.
+Tertiary: subtle navy text button, visible focus style, no floating icon-only actions without accessible labels.
+Destructive: use semantic error red #B3261E with confirmation where appropriate; do not style destructive actions as holiday-red primary actions.
+Buttons have hover/active/focus/disabled/loading states and touch target at least 44x44px.
+
+Inputs/selects/textareas:
+Height 44px minimum; white background; 1px #B5BDBA border; 10px radius; horizontal padding 12px; clear text labels above fields; placeholder color #526269. Active border 2px evergreen, with visible accessible focus ring. Errors have inline actionable text, not color alone. Textareas minimum height 104px.
+
+Cards:
+White background, border 1px #DDDCD5, radius 16px, padding 24px desktop / 16px mobile, shadow-card. Hover raise no more than 2px with shadow-hover for genuinely interactive cards. Selected card has evergreen border and subtle evergreen-soft background.
+
+Chips/badges:
+Height 24–28px, 8px horizontal padding, pill radius. Categories can use evergreen-soft or oat medium. A gold chip indicates achievement only, not generic metadata. No badge overload.
+
+Dialogs:
+Max width 560px for most confirmations/forms; padding 24px; radius 16px; white background; soft dark overlay; obvious dismiss control; trap focus; Escape closes when safe; clear primary/destructive action.
+
+Tables and charts:
+Use readable Databricks-like information design. Crisp axis labels, generous whitespace, light oat gridlines, no 3D. Preferred categorical series order: #176B53, #FF3621, #245D80, #A63C50, #8B5D14, #526269; validate distinctions and never use red/green alone for comparisons. Tooltips are white with navy text and light borders. Right-align numbers and use tabular numerals. Tables use white header, subtle row dividers, 44px row minimum. User should understand the data before appreciating the holiday styling.
+
+Upload and image preview:
+Drag-and-drop area: dashed 2px border #B5BDBA, radius 16px, white or ice tint, prominent upload/camera action, accessible alternatives, file type/size guidance when actually supported. Show photo/result as centerpiece in a crisp rounded frame, ideally 4:5 or 1:1 depending on source. Keep user media full fidelity; decorative elements outside photo unless edits are intentional. Always provide loading, failure and retry UX.
+
+Toasts and status:
+Concise and functional. Success uses evergreen icon/text with accessible description; errors use semantic error color and recovery action. Avoid fireworks for routine saves/deletes.
+
+7. MOTION & DELIGHT
+These defaults apply to BUSINESS mode. WONDER mode overrides for staged celebrations, result reveals and interaction as described in section 5.
+Transition timings: 120ms for controls, 180ms for cards/popovers, 240ms for dialogs. Easing: cubic-bezier(0.2,0,0,1). Subtle hover elevation and very small sparkle on a completed celebratory action are welcome. Trigger confetti/snowburst only on genuinely delightful achievements (successful portrait generation, winning a game, completing an Advent challenge), no more than 800ms, and avoid visually obstructing content. Support prefers-reduced-motion by disabling nonessential animations. No autoplay holiday music.
+
+8. RESPONSIVE RULES
+Breakpoints: mobile <640px; tablet 640–1023px; desktop >=1024px.
+Mobile: single-column primary content, 16px margins, 16px card padding, full-width primary buttons when appropriate, header 64px. Keep primary action and its output easy to reach. Avoid sideways page scrolling.
+Tablet: generally 1–2 columns as content demands.
+Desktop: use 12-column grid concept inside 1200px container; two-column split is encouraged for action+preview. Avoid gratuitous 4-column dashboards for simple apps.
+Games may use a centered 16:9 or otherwise appropriate playable stage with responsive controls; never distort gameplay just to meet a generic card template.
+
+9. ACCESSIBILITY AND TRUST
+Target WCAG 2.2 AA for text, controls and focus. Normal text contrast >=4.5:1; large text and essential UI boundaries >=3:1. Check actual foreground/background pairings, especially lava and gold. Semantic headings, labels, sufficient focus indicators, keyboard accessibility and screen-reader-friendly status announcements are mandatory. Alt text for meaningful images; hide purely decorative shapes from assistive technology. User-generated media must not automatically become public; any gallery sharing opt-in should be explicit, and deletion actions clear. Make async model operations understandable (processing, success, retry, failure).
+
+10. APP TYPES, COLLECTION CONSISTENCY, AND SHOWCASE TEST
+- CREATIVE / WOW APPS: WONDER. Big interactive hero and cinematic before/after. Example Day 01 photo booth: dark glowing photo-booth stage, overhead fairy lights, gold rim light, bright sweater reveal, theatrical "Make me festive" CTA, optional snowy reveal effect.
+- GAMES: WONDER. Example skiing race: full-bleed animated evergreen slope with scenic depth, ice-white track, lava vs gold player/AI colors, readable DM Mono HUD, playful finish-line celebration.
+- BUSINESS / GENIE APPS: BUSINESS. Example elf delivery analytics: daylight oat canvas, clear charts and sortable deliveries, a handful of holiday microdetails, no visual noise.
+- UTILITIES / LAKEBASE APPS: BUSINESS unless a utility is deliberately a playful entertainment experience.
+- SCREENSHOT TEST: After visually hiding the content-specific hero/stage, any two apps must still be recognizable as members of the same collection due to the identical header, typography family, and Databricks color DNA. With the hero/stage visible, a Wonder app should unmistakably look *much* more visually exciting than a Business app.
+
+11. DO / DO NOT
+DO: create one coherent, modern, responsive interface; apply exact theme tokens; make the featured workflow obvious; use mode-appropriate holiday art; create good empty/loading/error states; make screenshots and demo videos visually compelling; maintain consistent spacing and button hierarchy.
+DO NOT: invent features or fake data; scatter emoji across headings; use Christmas-red body backgrounds; place snow atop forms; use multiple fonts; mix random gradients and shadows; use inaccessible text contrast; make each app look like a different template; rewrite the Databricks logo; add navigation that leads nowhere.
+
+12. IMPLEMENTATION INSTRUCTIONS FOR THE APP BUILDER
+Implement these requirements, not just describe them. Prefer central theme variables / reusable components so tokens are easy to reuse. Use the existing app framework and its idiomatic styling tools; if Tailwind is available, map the tokens to its theme and components. If plain CSS is used, put tokens in :root and reuse them. If a component library is present, restyle its primitives consistently rather than layering conflicting overrides. Avoid introducing large dependencies solely for decoration. Don't sacrifice working Databricks integration for pixel polish.
+
+When building the requested app:
+1) Identify its app type and SELECT BUSINESS or WONDER mode explicitly.
+2) Implement the EXACT global header from section 4 with real inline Databricks SVG, collection title, app title, and zero-padded day number.
+3) Apply shared token palette, type scale and spacing; then apply the selected mode styling below the header.
+4) Design the primary workflow around one clear prominent action.
+5) Add holiday accents at the intensity appropriate to the selected mode.
+6) Implement mobile and desktop layouts, and the actual empty/loading/success/error states.
+7) Verify primary CTA, input controls, readable contrast, focus states, logo rendering and no horizontal overflow.
+8) Keep the header pixel-consistent with all other Advent of Genie apps while visually differentiating the two modes.
+
+PROJECT-SPECIFIC VALUES TO FILL FROM THE APP PROMPT:
+DAY_NUMBER = supplied by app prompt (do not assume)
+APP_TITLE = supplied by app prompt
+APP_SUBTITLE = supplied by app prompt or derived concisely from actual function
+APP_TYPE = creative | wow | game | business | analytics | genie | utility
+VISUAL_MODE = WONDER or BUSINESS (explicit app prompt overrides mapping)
+PRIMARY_WORKFLOW = supplied by app prompt
+
+END OF SHARED DESIGN SYSTEM
