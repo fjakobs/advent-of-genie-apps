@@ -35,7 +35,7 @@ Map every entry in the app's `.resources`. Each app resource's `name` must match
 
 | Source resource | In the bundle |
 |---|---|
-| `postgres` | Create it: `postgres_projects.db` (`project_id: ${var.lakebase_project_id}`, `pg_version: 17`). App resource `branch: ${resources.postgres_projects.db.name}/branches/production`, `database: …/branches/production/databases/databricks-postgres`. A new project always gets those defaults. |
+| `postgres` | Create it: `postgres_projects.db` (`project_id: ${var.lakebase_project_id}`, `pg_version: 17`, plus the scale-to-zero `default_endpoint_settings` from `/lakebase-scale-to-zero`). App resource `branch: ${resources.postgres_projects.db.name}/branches/production`, `database: …/branches/production/databases/databricks-postgres`. A new project always gets those defaults. |
 | `serving_endpoint` | Variable whose default is the `databricks-*` system endpoint name. These exist in every workspace. |
 | `sql_warehouse` | Variable `warehouse_id` with `lookup: { warehouse: … }`, or no default, so the user must pass it. |
 | `uc_securable` / volume | Create the schema and volume in the bundle under a `catalog` variable. |
@@ -62,7 +62,7 @@ TOKEN=$(databricks auth token -p e2-dogfood | jq -r .access_token)
 curl -s -H "Authorization: Bearer $TOKEN" https://<app-url>/api/<a read-only route that hits the DB>
 ```
 
-Leave the deployment running and report its URL.
+Leave the deployment running and report its URL. If the app has Lakebase, run `/lakebase-scale-to-zero <N>` to confirm the endpoint suspends while idle.
 
 Lakebase pitfalls:
 - `bundle destroy` soft-deletes the project, and its ID stays reserved for 7 days.
@@ -71,4 +71,4 @@ Lakebase pitfalls:
 
 ## 6. Commit
 
-Commit `day-NN/` and the root README on a branch, using the repo's commit attribution.
+Switch to the local branch `day-NN` and commit `day-NN/` and the root README row there, using the repo's commit attribution. Then run `scripts/restack-days.sh` to move the later day branches onto it. **Don't push.** Days go public only through `/publish-day <N>`.

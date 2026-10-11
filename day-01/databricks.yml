@@ -15,6 +15,11 @@ resources:
       project_id: ${var.lakebase_project_id}
       display_name: AoGC Day 1 Photo Booth
       pg_version: 17
+      # Scale to zero: suspend compute after 5 idle minutes; resumes on the next connection.
+      default_endpoint_settings:
+        autoscaling_limit_min_cu: 0.5
+        autoscaling_limit_max_cu: 1
+        suspend_timeout_duration: 300s
 
   apps:
     app:

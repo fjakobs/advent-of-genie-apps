@@ -29,10 +29,13 @@ To remove everything, run `databricks bundle destroy -p my-ws`. This deletes the
 - `shared/` holds prompts that Genie app builder gets for every app:
   - `advent-of-genie-design-system.txt` is the shared visual design system ("Lakehouse Wonderland").
   - `image-generation.md` covers generating or editing one image from a button click.
-- `.claude/commands/import-day.md` is a Claude Code command (`/import-day <N>`) that imports an app from the app space and makes it deployable.
+- `.claude/commands/` holds Claude Code commands: `/import-day <N>`, `/lakebase-scale-to-zero <N>`, and `/publish-day <N>`.
+- `scripts/restack-days.sh` rebases the unpublished day branches into a stack.
 
-## Adding an app
+## Adding and publishing an app
+
+Each unpublished day lives on a local-only branch `day-NN`. The branches are stacked: `day-01` on `main`, and each later branch on the one before. Only `main` is ever pushed.
 
 1. Build the app in Genie app builder in the `advent-of-genie-code` space, giving it the app-specific prompt plus the relevant files from `shared/`.
-2. In Claude Code, run `/import-day <N>` (e.g. `/import-day 2`).
-3. Review the result and commit.
+2. In Claude Code, run `/import-day <N>`. It commits to `day-NN` and restacks the later branches.
+3. On the day, run `/publish-day <N>`. It fast-forwards `main` to `day-NN`, pushes `main`, and restacks the remaining days.
