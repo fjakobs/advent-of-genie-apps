@@ -1,0 +1,35 @@
+bundle:
+  name: aogc-day-01
+
+variables:
+  app_name:
+    description: Name of the Databricks App (unique per workspace)
+    default: aogc-day-01
+  lakebase_project_id:
+    description: ID of the Lakebase Postgres project created for this app (unique per workspace)
+    default: aogc-day-01
+
+resources:
+  postgres_projects:
+    db:
+      project_id: ${var.lakebase_project_id}
+      display_name: AoGC Day 1 Photo Booth
+      pg_version: 17
+
+  apps:
+    app:
+      name: ${var.app_name}
+      description: AI ugly-sweater Christmas photo booth (Advent of Genie, day 1)
+      source_code_path: .
+      resources:
+        # Name must match `valueFrom: postgres` in app.yaml.
+        # A new project gets a default `production` branch and `databricks-postgres` database.
+        - name: postgres
+          postgres:
+            branch: ${resources.postgres_projects.db.name}/branches/production
+            database: ${resources.postgres_projects.db.name}/branches/production/databases/databricks-postgres
+            permission: CAN_CONNECT_AND_CREATE
+
+targets:
+  default:
+    default: true

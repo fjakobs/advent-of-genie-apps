@@ -1,0 +1,229 @@
+import { getExecutionContext } from '@databricks/appkit';
+import { z } from 'zod';
+
+async function callServing(path: string, payload: unknown): Promise<unknown> {
+  const { config } = getExecutionContext().client;
+  await config.ensureResolved();
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  await config.authenticate(headers);
+  const res = await fetch(new URL(path, await config.getHost()).toString(), {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(280_000),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`Serving request failed (${res.status}): ${text.slice(0, 400)}`);
+  return JSON.parse(text);
+}
+
+const ImageResponse = z.object({
+  output: z.array(
+    z.object({ type: z.string(), result: z.string().optional(), output_format: z.string().optional() }).loose()
+  ),
+});
+
+/**
+ * Render tiers trade speed for detail. All use the GPT-5 family through the
+ * Responses API `image_generation` tool (the only family that supports it here).
+ * `quality: low` roughly halves generation time versus `high`.
+ */
+export const MODEL_TIERS = {
+  turbo: { label: 'Turbo', hint: 'Fastest · ~25s', model: 'databricks-gpt-5-nano', quality: 'low' },
+  balanced: { label: 'Balanced', hint: 'More detail · ~45s', model: 'databricks-gpt-5-mini', quality: 'medium' },
+  deluxe: { label: 'Deluxe', hint: 'Best detail · slowest', model: 'databricks-gpt-5', quality: 'high' },
+} as const;
+
+export type TierId = keyof typeof MODEL_TIERS;
+
+export function resolveTier(tier: string): (typeof MODEL_TIERS)[TierId] {
+  return (MODEL_TIERS as Record<string, (typeof MODEL_TIERS)[TierId]>)[tier] ?? MODEL_TIERS.turbo;
+}
+
+/** Generates an image, or edits `referenceDataUrl` when given. Returns a data URL. */
+export async function generateImage(
+  prompt: string,
+  referenceDataUrl: string | undefined,
+  tier: TierId = 'turbo'
+): Promise<string> {
+  const { model, quality } = resolveTier(tier);
+  const input = referenceDataUrl
+    ? [
+        {
+          role: 'user',
+          content: [
+            { type: 'input_text', text: prompt },
+            { type: 'input_image', image_url: referenceDataUrl },
+          ],
+        },
+      ]
+    : prompt;
+  const body = ImageResponse.parse(
+    await callServing('/serving-endpoints/responses', {
+      model,
+      input,
+      tools: [{ type: 'image_generation', output_format: 'jpeg', quality }],
+    })
+  );
+  const call = body.output.find((o) => o.type === 'image_generation_call' && o.result);
+  if (!call?.result) throw new Error('The model returned no image. Try a different photo or scene.');
+  return `data:image/${call.output_format ?? 'jpeg'};base64,${call.result}`;
+}
+
+export type SceneId =
+  | 'cozy-cabin'
+  | 'snowy-market'
+  | 'north-pole'
+  | 'ski-lodge'
+  | 'enchanted-forest'
+  | 'rooftop-lights';
+
+export const SCENES: { id: SceneId; label: string; blurb: string; description: string }[] = [
+  {
+    id: 'cozy-cabin',
+    label: 'Cozy Cabin',
+    blurb: 'Crackling fireplace & stockings',
+    description:
+      'a cozy wooden log cabin living room beside a crackling stone fireplace, hung stockings, a decorated Christmas tree, warm candlelight and a thick knitted blanket',
+  },
+  {
+    id: 'snowy-market',
+    label: 'Snowy Market',
+    blurb: 'European Christmas market',
+    description:
+      'a snowy European Christmas market at night, glowing wooden stalls, string lights, falling snow, a giant lit Christmas tree in the background',
+  },
+  {
+    id: 'north-pole',
+    label: 'North Pole',
+    blurb: "Santa's toy workshop",
+    description:
+      "Santa's bustling North Pole workshop, shelves of toys, candy-cane pillars, elves' workbenches, warm golden light and festive garlands",
+  },
+  {
+    id: 'ski-lodge',
+    label: 'Ski Lodge',
+    blurb: 'Alpine après-ski vibes',
+    description:
+      'a chic alpine ski lodge après-ski scene, snowy mountain window view, roaring fire, hot cocoa mugs, pine garlands and twinkling lights',
+  },
+  {
+    id: 'enchanted-forest',
+    label: 'Enchanted Forest',
+    blurb: 'Fairy-lit snowy pines',
+    description:
+      'an enchanted snowy pine forest at dusk, thousands of warm fairy lights strung between the trees, soft falling snow and a magical glow',
+  },
+  {
+    id: 'rooftop-lights',
+    label: 'City Rooftop',
+    blurb: 'Festive skyline glow',
+    description:
+      'a festive city rooftop terrace at night decorated with holiday lights and garlands, a glittering skyline and gentle snowfall in the background',
+  },
+];
+
+export function resolveScene(scene: string): { id: SceneId; label: string; description: string } {
+  const pick =
+    scene === 'random' || !SCENES.some((s) => s.id === scene)
+      ? SCENES[Math.floor(Math.random() * SCENES.length)]
+      : SCENES.find((s) => s.id === scene)!;
+  return { id: pick.id, label: pick.label, description: pick.description };
+}
+
+// Variation pools — a different random mix is drawn on every generation so
+// repeated photos don't produce near-identical sweaters.
+const KNIT_PATTERNS = [
+  'chunky Fair Isle knit',
+  'bold Nordic snowflake pattern',
+  'retro argyle diamonds',
+  'cozy cable-knit ribbing',
+  'intarsia colour-block stripes',
+  'patchwork granny-square crochet',
+  'zig-zag chevron knit',
+  'polka-dot bobble knit',
+];
+const MOTIFS = [
+  'leaping reindeer',
+  'a jolly winking Santa face',
+  'dancing gingerbread people',
+  'candy canes',
+  'chubby snowmen in scarves',
+  'penguins in earmuffs',
+  'decorated Christmas trees',
+  'glittering baubles',
+  'festive llamas in Santa hats',
+  'googly-eyed elves',
+  'roasting chestnuts',
+  'a grinning yeti',
+  'cats tangled in fairy lights',
+  'flying gift boxes',
+];
+const EMBELLISHMENTS = [
+  '3D pom-poms',
+  'jingle bells that look like they rattle',
+  'battery string-lights that actually glow',
+  'glued-on tinsel trim',
+  'sequin snowflakes',
+  'fuzzy pipe-cleaner garlands',
+  'a stuffed 3D reindeer nose that sticks out',
+  'dangling mini ornaments',
+  'pom-pom fringe along the hem',
+  'faux-fur collar trim',
+];
+const COLOR_SCHEMES = [
+  'clashing fire-engine red and emerald green',
+  'retro mustard-yellow and teal',
+  'hot pink and lime green',
+  'classic cream and crimson',
+  'royal blue and gold',
+  'purple and silver tinsel tones',
+  'candy-cane red and white',
+  'burnt orange and forest green',
+];
+const ACCESSORIES = [
+  'matching pom-pom beanies',
+  'oversized novelty earmuffs',
+  'light-up bow ties',
+  'crooked Santa hats',
+  'tinsel feather boas',
+  'reindeer-antler headbands',
+  'giant jingle-bell necklaces',
+  'clip-on light-up brooches',
+];
+const VIBES = [
+  'tacky',
+  'gloriously garish',
+  'maximalist',
+  'charmingly hideous',
+  'wonderfully tasteless',
+  'eye-wateringly festive',
+];
+
+function pick<T>(arr: readonly T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+function pickSome<T>(arr: readonly T[], n: number): T[] {
+  return [...arr].sort(() => Math.random() - 0.5).slice(0, n);
+}
+
+export function buildSweaterPrompt(sceneDescription: string): string {
+  const pattern = pick(KNIT_PATTERNS);
+  const motifs = pickSome(MOTIFS, 2 + Math.floor(Math.random() * 2)).join(', ');
+  const embellishments = pickSome(EMBELLISHMENTS, 2).join(' and ');
+  const colors = pick(COLOR_SCHEMES);
+  const accessory = pick(ACCESSORIES);
+  const vibe = pick(VIBES);
+
+  return [
+    `Transform this photo into a hilarious, ${vibe}, maximally over-the-top ugly Christmas sweater portrait.`,
+    `Dress every single person in a loud ${pattern} ugly Christmas sweater in ${colors},`,
+    `decorated with ${motifs}, and finished with ${embellishments}.`,
+    `Give everyone ${accessory}.`,
+    'Give EACH person a completely different and unique sweater design — vary the patterns, motifs and colours between people so no two match.',
+    'CRITICAL IDENTITY RULES: keep every person\u2019s face, likeness, hairstyle, skin tone, expression and pose',
+    'instantly recognizable and unchanged. Keep the exact same number of people. Do NOT swap or distort faces.',
+    `Place everyone naturally inside ${sceneDescription}.`,
+    'Warm cinematic holiday lighting, playful and joyful mood, high-quality photorealistic result, G-rated and wholesome.',
+  ].join(' ');
+}

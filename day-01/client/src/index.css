@@ -1,0 +1,398 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800&display=swap');
+@import '@databricks/appkit-ui/styles.css';
+
+:root {
+  /* --- Advent of Genie brand anchors --- */
+  --color-lava: #ff3621;
+  --color-navy: #0b2026;
+  --color-oat: #f9f7f4;
+  --color-evergreen: #176b53;
+  --color-evergreen-dark: #10513f;
+  --color-gold: #e8b85a;
+  --color-gold-soft: #fff4d8;
+  --color-berry: #a63c50;
+  --color-ivory: #fff8eb;
+
+  /* Wonder-mode cinematic surfaces */
+  --stage-midnight: #071a22;
+  --stage-navy: #0b2026;
+  --stage-pine: #10483f;
+  --panel: #112e35;
+  --panel-glass: rgba(23, 60, 67, 0.72);
+  --panel-border: rgba(255, 255, 255, 0.14);
+  --panel-border-strong: rgba(255, 255, 255, 0.26);
+
+  /* --- shadcn tokens consumed by AppKit UI (themed dark/festive) --- */
+  --radius: 0.75rem;
+  --background: #071a22;
+  --foreground: #fff8eb;
+  --card: #112e35;
+  --card-foreground: #f3f8f6;
+  --popover: #0f2a31;
+  --popover-foreground: #f3f8f6;
+  --primary: #ff3621;
+  --primary-foreground: #0b2026;
+  --secondary: #176b53;
+  --secondary-foreground: #ffffff;
+  --muted: #16343c;
+  --muted-foreground: #a7bcbc;
+  --accent: #16343c;
+  --accent-foreground: #fff8eb;
+  --destructive: #e4584f;
+  --destructive-foreground: #ffffff;
+  --success: #38b48c;
+  --success-foreground: #04120d;
+  --warning: #e8b85a;
+  --warning-foreground: #0b2026;
+  --border: rgba(255, 255, 255, 0.16);
+  --input: rgba(255, 255, 255, 0.2);
+  --ring: #38b48c;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--foreground);
+  font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+  background-color: var(--stage-midnight);
+  background-image:
+    radial-gradient(circle at 72% 12%, rgba(25, 125, 91, 0.42), transparent 46%),
+    radial-gradient(circle at 12% 82%, rgba(255, 54, 33, 0.16), transparent 42%),
+    radial-gradient(circle at 88% 88%, rgba(232, 184, 90, 0.12), transparent 40%),
+    linear-gradient(160deg, #071a22 0%, #0b2026 48%, #0e3a34 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.font-mono,
+.tabular {
+  font-family: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* ---------- Global Advent header ---------- */
+.advent-header {
+  height: 76px;
+  background: #0b2026;
+  color: #fff;
+  border-top: 3px solid #ff3621;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.advent-header__inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  height: 100%;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.advent-header__divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 16px;
+  background: rgba(255, 255, 255, 0.25);
+}
+.advent-header__collection {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.advent-header__app-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #d8e4e4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+.advent-header__day {
+  border-radius: 999px;
+  border: 1px solid rgba(232, 184, 90, 0.65);
+  background: rgba(232, 184, 90, 0.12);
+  color: #ffe3a2;
+  font-family: 'DM Mono', monospace;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  .advent-header {
+    height: 64px;
+  }
+  .advent-header__inner {
+    padding: 0 16px;
+    gap: 8px;
+  }
+  .advent-header__collection {
+    font-size: 12px;
+  }
+  .advent-header__divider {
+    margin: 0 8px;
+  }
+  .advent-header__app-title {
+    display: none;
+  }
+  .advent-header__day {
+    font-size: 11px;
+    padding: 8px;
+  }
+}
+
+/* ---------- Wonder-mode helpers ---------- */
+.glass-panel {
+  background: var(--panel-glass);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 24px 64px rgba(2, 10, 14, 0.45);
+  backdrop-filter: blur(12px);
+}
+
+.gold-glow {
+  box-shadow: 0 0 32px rgba(232, 184, 90, 0.28);
+}
+
+.text-gradient-festive {
+  background: linear-gradient(100deg, #ffd27f 0%, #ff725f 45%, #ff3621 70%, #ffd27f 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient-pan 7s ease-in-out infinite;
+}
+@keyframes gradient-pan {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* Twinkling fairy-light garland */
+.fairy-lights {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 16px 6px 18px;
+  /* No overflow:hidden — it would clip the bulbs' glow. */
+}
+.fairy-lights::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+}
+.fairy-bulb {
+  position: relative;
+  width: 9px;
+  height: 13px;
+  margin-top: 5px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: currentColor;
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+.fairy-bulb::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 1px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.4);
+  transform: translateX(-50%);
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    box-shadow: 0 0 5px currentColor;
+  }
+  50% {
+    opacity: 1;
+    box-shadow:
+      0 0 14px 2px currentColor,
+      0 0 22px currentColor;
+  }
+}
+
+/* Pulsing glow for the hero CTA */
+.cta-twinkle {
+  animation: cta-pulse 2.6s ease-in-out infinite;
+}
+@keyframes cta-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 22px rgba(255, 54, 33, 0.32);
+  }
+  50% {
+    box-shadow:
+      0 0 40px 4px rgba(255, 54, 33, 0.55),
+      0 0 64px rgba(232, 184, 90, 0.3);
+  }
+}
+
+/* Twinkling star sparkles (decorative) */
+.sparkle {
+  position: absolute;
+  pointer-events: none;
+  color: #ffe3a2;
+  opacity: 0.8;
+  animation: sparkle-twinkle 3.2s ease-in-out infinite;
+}
+@keyframes sparkle-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.7) rotate(0deg);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.1) rotate(20deg);
+  }
+}
+
+/* Breathing gold rim on the booth stage */
+.stage-rim {
+  animation: stage-rim 4.5s ease-in-out infinite;
+}
+@keyframes stage-rim {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.08),
+      0 0 26px rgba(232, 184, 90, 0.22);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.14),
+      0 0 44px rgba(232, 184, 90, 0.4);
+  }
+}
+
+/* Decorative snow */
+.snow-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+.snow-dot {
+  position: absolute;
+  top: -10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  filter: blur(0.3px);
+  animation: snow-fall linear infinite;
+}
+@keyframes snow-fall {
+  0% {
+    transform: translateY(-10vh) translateX(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(110vh) translateX(var(--drift, 20px));
+    opacity: 0.15;
+  }
+}
+
+.reveal-pop {
+  animation: reveal-pop 560ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes reveal-pop {
+  0% {
+    transform: scale(0.92) translateY(8px);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 240, 200, 0.35) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: shimmer-sweep 2.4s ease-in-out 0.3s 1;
+}
+@keyframes shimmer-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.confetti-piece {
+  position: fixed;
+  top: -16px;
+  width: 10px;
+  height: 14px;
+  z-index: 60;
+  pointer-events: none;
+  animation: confetti-fall 900ms ease-in forwards;
+}
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100vh) rotate(540deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow-layer,
+  .confetti-piece {
+    display: none;
+  }
+  .reveal-pop,
+  .shimmer::after,
+  .text-gradient-festive,
+  .fairy-bulb,
+  .cta-twinkle,
+  .sparkle,
+  .stage-rim {
+    animation: none;
+  }
+}
+
+/* Scrollable content area respects the sticky header */
+.booth-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
