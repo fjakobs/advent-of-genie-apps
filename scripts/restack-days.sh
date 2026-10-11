@@ -19,4 +19,4 @@ for i in "${!branches[@]}"; do
   parent_old=${old_tips[$i]}
 done
 git switch --quiet "${branches[0]}"
-git log --oneline --decorate --graph main "${branches[${#branches[@]}-1]}" | head -40
+git log --oneline --decorate --graph main "${branches[${#branches[@]}-1]}" -- | head -40

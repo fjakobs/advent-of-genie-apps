@@ -20,7 +20,7 @@ Publish day $ARGUMENTS (branch `day-NN`, zero-padded).
 
 2. **Restack**, so `day-NN` sits directly on `main`: `scripts/restack-days.sh`. If a rebase stops on a conflict, resolve it, run `git rebase --continue`, and rerun the script.
 
-3. **Review what goes public.** Run `git log --oneline main..day-NN` and `git diff --stat main day-NN`. Confirm the changes touch only `day-NN/` plus shared files (root `README.md`, `CLAUDE.md`, `.claude/`, `scripts/`, `shared/`). Nothing from later days may be included, such as `day-MM/` content or their README table rows. If anything from a later day is there, stop and ask.
+3. **Review what goes public.** Run `git log --oneline main..day-NN` and `git diff --stat main day-NN --`. Confirm the changes touch only `day-NN/` plus shared files (root `README.md`, `CLAUDE.md`, `.claude/`, `scripts/`, `shared/`). Nothing from later days may be included, such as `day-MM/` content or their README table rows. If anything from a later day is there, stop and ask.
 
 4. **Check it deploys.** In `day-NN/`, run `databricks bundle validate --strict -p e2-dogfood`.
 
