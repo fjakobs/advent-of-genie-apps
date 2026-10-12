@@ -25,11 +25,18 @@ git -C /tmp/aogc-export/day-N log --all --oneline --decorate   # pick the branch
 
 ## 2. Copy it into `day-NN/`
 
-Remove `day-NN/.gitkeep`. Then run `git archive <branch> | tar -x -C day-NN`, which copies the files without the `.git` folder. If you're re-importing, keep the existing `databricks.yml` and `README.md`, and review the diff.
+Switch to the local branch `day-NN`.
+
+- **First import:** remove `day-NN/.gitkeep`, then run `git archive <branch> | tar -x -C day-NN`, which copies the files without the `.git` folder.
+- **Re-import (update):** find the upstream commit you imported last; it's in the import commit message (`upstream commit <sha>`). Apply only what changed since then, so local edits survive:
+  `git -C <export> diff <last-sha> <branch> > /tmp/day-N.patch && git apply --3way --directory=day-NN /tmp/day-N.patch`
+  Then `diff -rq` the exported tree against `day-NN/`. Only `databricks.yml`, `README.md`, and files you deliberately changed (e.g. `app.yaml` wiring) may differ.
+
+Always record the upstream commit in the commit message.
 
 ## 3. Write `day-NN/databricks.yml`
 
-Use `day-01/databricks.yml` as the template. Bundle name `aogc-day-NN`. Variables `app_name` (default `aogc-day-NN`) and `lakebase_project_id` (default `aogc-day-NN`), plus one variable per shared resource. The app resource key is `app`, and `source_code_path: .`. Use a single `default` target with no workspace host.
+Use `day-01/databricks.yml` as the template. Bundle name `aogc-day-NN`. Variable `app_name` (default `aogc-day-NN`), plus `lakebase_project_id` (default `aogc-day-NN`) if the app uses Lakebase. The app resource key is `app`, and `source_code_path: .`. Use a single `default` target with no workspace host.
 
 Map every entry in the app's `.resources`. Each app resource's `name` must match the `valueFrom:` names in `app.yaml`.
 
@@ -37,11 +44,14 @@ Map every entry in the app's `.resources`. Each app resource's `name` must match
 |---|---|
 | `postgres` | Create it: `postgres_projects.db` (`project_id: ${var.lakebase_project_id}`, `pg_version: 17`, plus the scale-to-zero `default_endpoint_settings` from `/lakebase-scale-to-zero`). App resource `branch: ${resources.postgres_projects.db.name}/branches/production`, `database: …/branches/production/databases/databricks-postgres`. A new project always gets those defaults. |
 | `serving_endpoint` | Variable whose default is the `databricks-*` system endpoint name. These exist in every workspace. |
-| `sql_warehouse` | Variable `warehouse_id` with `lookup: { warehouse: … }`, or no default, so the user must pass it. |
+| `sql_warehouse` | Create it: `sql_warehouses.warehouse` (serverless, `warehouse_type: PRO`, `cluster_size: 2X-Small`, `max_num_clusters: 1`, `auto_stop_mins: 5`). App resource `id: ${resources.sql_warehouses.warehouse.id}`. |
+| Genie space | Create it: `genie_spaces.<key>` with `title`, `description`, `warehouse_id: ${resources.sql_warehouses.warehouse.id}`, and an **inline** `serialized_space` (YAML). Get the source space with `databricks genie get-space <id> --include-serialized-space`, and check its tables exist in every workspace (e.g. `samples.*`). Never use `file_path`: a `.geniespace.json` inside the app source breaks the app snapshot (`Requested node type [UNKNOWN] is not supported`). App resource `genie_space: {name: ${resources.genie_spaces.<key>.title}, space_id: ${resources.genie_spaces.<key>.id}, permission: CAN_RUN}`. |
 | `uc_securable` / volume | Create the schema and volume in the bundle under a `catalog` variable. |
-| Anything you can't create or look up (Genie space, job, secret, …) | Variable with no default. Document it in the day's README. Ask the user if unsure. |
+| Anything you can't create or look up (job, secret, …) | Variable with no default. Document it in the day's README. Ask the user if unsure. |
 
-Foundation Model endpoints called directly from code (e.g. `/serving-endpoints/responses`) need no resource. Copy `user_api_scopes` only if the code uses on-behalf-of-user auth.
+**Hardcoded IDs:** Genie app builder often puts IDs straight into `app.yaml` (e.g. `DATABRICKS_GENIE_SPACE_ID: value: "01f1…"`). Grep the source for 32-character hex IDs and warehouse IDs, and switch each one to `valueFrom: <resource name>`. The app's `.resources` can be empty even when the code needs resources, so trust `app.yaml` and the code over it.
+
+Foundation Model endpoints called directly from code (e.g. `/serving-endpoints/responses`) need no resource. Set `user_api_scopes` when the code runs as the signed-in user: `*.obo.sql` queries need `sql`, and the AppKit `genie()` plugin (always on behalf of the user) needs `dashboards.genie`.
 
 ## 4. Docs
 
@@ -60,7 +70,10 @@ databricks bundle run app -p e2-dogfood
 databricks apps logs aogc-day-NN -p e2-dogfood --tail-lines 60 | grep '\[APP\]'   # startup / schema errors
 TOKEN=$(databricks auth token -p e2-dogfood | jq -r .access_token)
 curl -s -H "Authorization: Bearer $TOKEN" https://<app-url>/api/<a read-only route that hits the DB>
+# AppKit routes: POST /api/analytics/query/<query_key> {"parameters":{…}} and POST /api/genie/default/messages {"content":"…"} (both SSE).
 ```
+
+A newly created warehouse can take minutes to start the first time; the first query may time out with `PENDING_WAREHOUSE`. Wait for `databricks warehouses get <id>` to show `RUNNING`, then retry.
 
 Leave the deployment running and report its URL. If the app has Lakebase, run `/lakebase-scale-to-zero <N>` to confirm the endpoint suspends while idle.
 
