@@ -1,9 +1,9 @@
 ---
-description: Import an Advent of Genie app from the dogfood app space into day-NN/ and make it deployable with DABs
+description: Import an app for Advent of Genie Apps from the dogfood app space into day-NN/ and make it deployable with DABs
 argument-hint: <day number> [app name, default aogc-day-<N>]
 ---
 
-Import day $ARGUMENTS of Advent of Genie into this repo.
+Import day $ARGUMENTS of Advent of Genie Apps into this repo.
 
 Source: the `advent-of-genie-code` app space on E2 Dogfood (CLI profile `e2-dogfood`). Target: `day-NN/` (zero-padded). The result must deploy to **any** workspace with `databricks bundle deploy` followed by `databricks bundle run app`.
 

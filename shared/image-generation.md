@@ -1,6 +1,6 @@
-# Advent of Genie — Shared Image Generation Guide
+# Advent of Genie Apps — Shared Image Generation Guide
 
-You are building one app in the Advent of Genie collection. Follow this guide whenever the app-specific prompt asks you to generate or edit an image. It covers one pattern: the user clicks a button, and the app generates one image or edits the current one. Copy the code below as written. Adapt only the prompt text and the UI.
+You are building one app in the Advent of Genie Apps collection. Follow this guide whenever the app-specific prompt asks you to generate or edit an image. It covers one pattern: the user clicks a button, and the app generates one image or edits the current one. Copy the code below as written. Adapt only the prompt text and the UI.
 
 Use the Databricks Foundation Model endpoint `databricks-gpt-5` through the Responses API with the `image_generation` tool. One endpoint both generates and edits. `system.ai.*` endpoints need no app resource and no OBO, because calls run as the app service principal (your own credentials in local dev).
 

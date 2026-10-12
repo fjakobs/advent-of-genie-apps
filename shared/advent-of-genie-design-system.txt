@@ -1,8 +1,8 @@
-ADVENT OF GENIE — SHARED APP DESIGN SYSTEM
+ADVENT OF GENIE APPS — SHARED APP DESIGN SYSTEM
 Version: 2.0 | Design direction: LAKEHOUSE WONDERLAND | Two-mode system
 
 PURPOSE AND PRIORITY
-You are building one app in a collection of 24 Databricks-powered Advent of Genie applications. Apply this design system to the entire app, across every screen, state, form, visualization and responsive breakpoint. The result should look like part of the same premium holiday-themed collection, even though each app has different functionality.
+You are building one app in the Advent of Genie Apps collection of 24 Databricks-powered applications. Apply this design system to the entire app, across every screen, state, form, visualization and responsive breakpoint. The result should look like part of the same premium holiday-themed collection, even though each app has different functionality.
 
 Follow this document as a visual specification, not as a request to implement all example features. Preserve the individual app's actual functionality, security, accessibility and data needs. Where the app-specific prompt conflicts with this document about functionality, the app-specific prompt wins. Where it conflicts about presentation, this design system wins unless an explicit exception is requested. Never invent backend functionality or claim unavailable data.
 
@@ -15,7 +15,7 @@ Avoid: kitschy Christmas clip-art, random rainbow gradients, corporate-gray mono
 
 BRAND RESPECT
 Official Databricks brand anchors: Lava 600 #FF3621; Navy 900 #0B2026; Oat Medium #EEEDE9; Oat Light #F9F7F4; White #FFFFFF. Official brand fonts: DM Sans and DM Mono. These are the anchor colors/fonts, not a claim that all other tokens below are official Databricks tokens.
-The Databricks brandmark is embedded as inline SVG in section 4A. Render the embedded path intact. Never redraw, recolor, distort, decorate, animate, or ornament the mark itself. The project title Advent of Genie is collection identity. Do not imply official Databricks endorsement.
+The Databricks brandmark is embedded as inline SVG in section 4A. Render the embedded path intact. Never redraw, recolor, distort, decorate, animate, or ornament the mark itself. The project title "Advent of Genie Apps" is collection identity. Do not imply official Databricks endorsement.
 
 1. DESIGN TOKENS — COLORS
 Use these EXACT values. Store them as shared CSS variables/theme tokens where practical.
@@ -135,14 +135,14 @@ GLOBAL HEADER GEOMETRY AND COLORS:
 - Thin 3px line at absolute top: #FF3621 (lava), full width.
 - Header horizontal padding: 32px desktop, 24px tablet, 16px mobile.
 - Content max-width: 1200px, margin auto, flex align-items center, justify-content space-between, gap 16px.
-- Left cluster: embedded Databricks symbol 32x32 desktop / 27x27 mobile; vertical divider 1px solid rgba(255,255,255,.25), 24px high, 16px horizontal margin; collection title "ADVENT OF GENIE" in DM Sans weight 800 uppercase, size 15px desktop / 12px mobile, tracking .06em, text #FFFFFF.
+- Left cluster: embedded Databricks symbol 32x32 desktop / 27x27 mobile; vertical divider 1px solid rgba(255,255,255,.25), 24px high, 16px horizontal margin; collection title "ADVENT OF GENIE APPS" in DM Sans weight 800 uppercase, size 15px desktop / 12px mobile, tracking .06em, text #FFFFFF.
 - Center/secondary label: current app title, in DM Sans 14px weight 500, color #D8E4E4; truncate with ellipsis after one line. Desktop/tablet show it after a middot separator or as a distinct middle slot. Mobile may hide this secondary copy ONLY if needed; preserve title and day indicator.
 - Right cluster: DAY indicator, pill at least 36px high, border 1px solid rgba(232,184,90,.65), background rgba(232,184,90,.12), DM Mono bold #FFE3A2. Text format EXACTLY "DAY 01 / 24" (two-digit day), always visible; mobile font 11px and padding 8px.
 - Header's brand SVG is static (no color shift, glow, spin, clipping, confetti or ornaments); festive effects may appear elsewhere in the page.
 - The global header is not replaced by a second custom header. Do not create additional app-level top navigation that visually competes with it.
 - Under the header: app-specific content may be radically different between BUSINESS MODE and WONDER MODE.
 - Main app H1 communicates APP_TITLE. Header shows APP_TITLE too where room allows. Keep titles meaningful and avoid duplicate giant headings if gameplay already brands itself through art.
-- Footer, if present: "Advent of Genie · Built with Databricks"; do not imply endorsement.
+- Footer, if present: "Advent of Genie Apps · Built with Databricks"; do not imply endorsement.
 
 4A. EMBEDDED DATABRICKS SVG BRANDMARK — INLINE, SELF-CONTAINED
 The following SVG is the Databricks stacked/layered icon vector in brand lava. Place it AS IS in the shared header, using inline SVG/JSX (adapt only syntax for framework, e.g. className). Do not use an external URL at runtime, emoji substitute, text imitation, image font or generated icon.
@@ -264,7 +264,7 @@ When building the requested app:
 5) Add holiday accents at the intensity appropriate to the selected mode.
 6) Implement mobile and desktop layouts, and the actual empty/loading/success/error states.
 7) Verify primary CTA, input controls, readable contrast, focus states, logo rendering and no horizontal overflow.
-8) Keep the header pixel-consistent with all other Advent of Genie apps while visually differentiating the two modes.
+8) Keep the header pixel-consistent with all other apps in Advent of Genie Apps while visually differentiating the two modes.
 
 PROJECT-SPECIFIC VALUES TO FILL FROM THE APP PROMPT:
 DAY_NUMBER = supplied by app prompt (do not assume)

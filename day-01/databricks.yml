@@ -13,7 +13,7 @@ resources:
   postgres_projects:
     db:
       project_id: ${var.lakebase_project_id}
-      display_name: AoGC Day 1 Photo Booth
+      display_name: Advent of Genie Apps · Day 1 Photo Booth
       pg_version: 17
       # Scale to zero: suspend compute after 5 idle minutes; resumes on the next connection.
       default_endpoint_settings:
@@ -24,7 +24,7 @@ resources:
   apps:
     app:
       name: ${var.app_name}
-      description: AI ugly-sweater Christmas photo booth (Advent of Genie, day 1)
+      description: AI ugly-sweater Christmas photo booth (Advent of Genie Apps, day 1)
       source_code_path: .
       resources:
         # Name must match `valueFrom: postgres` in app.yaml.

@@ -79,7 +79,7 @@ function Layout() {
           </div>
 
           <footer className="mt-16 border-t border-[var(--panel-border)] pt-6 text-center text-xs text-[var(--color-ivory)]/50">
-            Advent of Genie · Built with Databricks
+            Advent of Genie Apps · Built with Databricks
           </footer>
         </div>
       </main>

@@ -1,5 +1,5 @@
 ---
-description: Publish one Advent of Genie day by merging its local branch into main and pushing main
+description: Publish one day of Advent of Genie Apps by merging its local branch into main and pushing main
 argument-hint: <day number>
 ---
 
