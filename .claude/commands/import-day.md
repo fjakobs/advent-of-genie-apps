@@ -70,7 +70,7 @@ databricks bundle run app -p e2-dogfood
 databricks apps logs aogc-day-NN -p e2-dogfood --tail-lines 60 | grep '\[APP\]'   # startup / schema errors
 TOKEN=$(databricks auth token -p e2-dogfood | jq -r .access_token)
 curl -s -H "Authorization: Bearer $TOKEN" https://<app-url>/api/<a read-only route that hits the DB>
-# AppKit routes: POST /api/analytics/query/<query_key> {"parameters":{…}} and POST /api/genie/default/messages {"content":"…"} (both SSE).
+# AppKit routes: POST /api/analytics/query/<query_key> {"parameters":{"p":{"__sql_type":"STRING","value":"x"}}} (typed params; raw values fail) and POST /api/genie/default/messages {"content":"…"} (both SSE).
 ```
 
 A newly created warehouse can take minutes to start the first time; the first query may time out with `PENDING_WAREHOUSE`. Wait for `databricks warehouses get <id>` to show `RUNNING`, then retry.
