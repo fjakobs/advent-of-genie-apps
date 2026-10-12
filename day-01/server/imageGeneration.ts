@@ -207,19 +207,45 @@ function pickSome<T>(arr: readonly T[], n: number): T[] {
   return [...arr].sort(() => Math.random() - 0.5).slice(0, n);
 }
 
+// Pre-baked sweater "styles" — one is picked at random each generation, and each
+// still draws random details from the pools above, so variety compounds.
+const SWEATER_STYLES: (() => string)[] = [
+  () =>
+    `Dress every single person in a maximalist ${pick(KNIT_PATTERNS)} ugly Christmas sweater in ${pick(COLOR_SCHEMES)}, crammed with ${pickSome(MOTIFS, 3).join(', ')} and finished with ${pickSome(EMBELLISHMENTS, 2).join(' and ')}, plus ${pick(ACCESSORIES)}.`,
+  () =>
+    `Dress every single person in a battery-powered light-up ugly Christmas sweater: knitted ${pick(COLOR_SCHEMES)} wool woven with glowing fibre-optic string lights and twinkling LED bulbs that cast a warm glow, with a flashing slogan across the chest.`,
+  () =>
+    `Dress every single person in an ugly Christmas sweater dominated by one enormous 3D centerpiece bursting off the chest — ${pick(['a plush reindeer head with a light-up red nose', 'a fluffy pom-pom snowman', 'a miniature decorated Christmas tree with real baubles', 'a stuffed Santa climbing out of a knitted chimney'])} — surrounded by ${pick(COLOR_SCHEMES)} knit and dangling ornaments.`,
+  () =>
+    `Dress every single person in a lumpy, lovingly hand-knitted ugly Christmas sweater that looks homemade by a well-meaning grandma: mismatched ${pick(COLOR_SCHEMES)} yarn, wonky ${pickSome(MOTIFS, 2).join(' and ')}, uneven stitches, oversized sleeves and a few charming 'mistakes'.`,
+  () =>
+    `Dress every single person in a retro 1980s après-ski Christmas sweater: bold geometric zig-zags and snowflake bands in ${pick(['neon pink, teal and purple', 'mustard, rust and cream', 'electric blue and hot red'])}, with a chunky turtleneck and vintage colour-blocking.`,
+  () =>
+    `Dress every single person in an ugly Christmas sweater overrun with festive animals — ${pickSome(['pugs in Santa hats', 'cats tangled in tinsel', 'penguins on sleds', 'llamas with jingle bells', 'reindeer in scarves', 'corgis dressed as elves'], 3).join(', ')} — knitted in clashing ${pick(COLOR_SCHEMES)}.`,
+  () =>
+    `Dress every single person in a sugary ugly Christmas sweater themed around holiday treats: 3D gingerbread people, candy canes, gumdrops and frosting swirls in ${pick(['red and white', 'pastel pink and mint', 'chocolate brown and cream'])}, with pom-pom 'candy' sewn on.`,
+  () =>
+    `Dress every single person in an ugly Christmas sweater knitted with an entire winter-wonderland scene across the front — snowy hills, a tiny village, pine trees and a grinning snowman — in ${pick(COLOR_SCHEMES)}, framed by a Fair Isle snowflake border.`,
+  () =>
+    `Dress every person in a wildly different themed ugly Christmas sweater as if at a chaotic office holiday party — one in ${pick(COLOR_SCHEMES)} reindeer knit, another smothered in tinsel and bells, another with giant 3D baubles — each clearly competing to be the ugliest.`,
+  () =>
+    `Dress every single person in a complete coordinated festive outfit: a loud ${pick(KNIT_PATTERNS)} ugly Christmas sweater in ${pick(COLOR_SCHEMES)} plus matching ${pick(ACCESSORIES)} and a chunky knitted scarf — head-to-toe holiday overload.`,
+  () =>
+    `Dress every single person in a glitzy ugly Christmas sweater drenched in gold and silver sequins, metallic tinsel, sparkly baubles and shimmering lamé snowflakes — gaudy, glamorous and blindingly festive.`,
+  () =>
+    `Dress every single person in a chaotic patchwork ugly Christmas sweater that mashes up ${pickSome(KNIT_PATTERNS, 3).join(', ')} into one garment, scattered with ${pickSome(MOTIFS, 3).join(', ')} and trimmed with ${pick(EMBELLISHMENTS)}.`,
+  () =>
+    `Dress every single person in an "ugly Christmas jumper" shaped like wearable wrapping paper: knitted bows, gift tags, ribbon trim and 3D present boxes in ${pick(COLOR_SCHEMES)}, topped with ${pick(ACCESSORIES)}.`,
+  () =>
+    `Dress every single person in a cottagecore nordic ugly Christmas sweater: dense Fair Isle reindeer-and-snowflake bands in ${pick(COLOR_SCHEMES)}, with a fuzzy faux-fur collar, wooden toggle buttons and pom-pom tassels.`,
+];
+
 export function buildSweaterPrompt(sceneDescription: string): string {
-  const pattern = pick(KNIT_PATTERNS);
-  const motifs = pickSome(MOTIFS, 2 + Math.floor(Math.random() * 2)).join(', ');
-  const embellishments = pickSome(EMBELLISHMENTS, 2).join(' and ');
-  const colors = pick(COLOR_SCHEMES);
-  const accessory = pick(ACCESSORIES);
-  const vibe = pick(VIBES);
+  const style = pick(SWEATER_STYLES)();
 
   return [
-    `Transform this photo into a hilarious, ${vibe}, maximally over-the-top ugly Christmas sweater portrait.`,
-    `Dress every single person in a loud ${pattern} ugly Christmas sweater in ${colors},`,
-    `decorated with ${motifs}, and finished with ${embellishments}.`,
-    `Give everyone ${accessory}.`,
+    `Transform this photo into a hilarious, ${pick(VIBES)}, over-the-top ugly Christmas sweater portrait.`,
+    style,
     'Give EACH person a completely different and unique sweater design — vary the patterns, motifs and colours between people so no two match.',
     'CRITICAL IDENTITY RULES: keep every person\u2019s face, likeness, hairstyle, skin tone, expression and pose',
     'instantly recognizable and unchanged. Keep the exact same number of people. Do NOT swap or distort faces.',
