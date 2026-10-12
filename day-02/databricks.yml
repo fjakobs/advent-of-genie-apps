@@ -1,0 +1,59 @@
+bundle:
+  name: aogc-day-02
+
+variables:
+  app_name:
+    description: Name of the Databricks App (unique per workspace)
+    default: aogc-day-02
+
+resources:
+  sql_warehouses:
+    warehouse:
+      name: Advent of Genie Apps · Day 2 (${var.app_name})
+      cluster_size: 2X-Small
+      warehouse_type: PRO
+      enable_serverless_compute: true
+      max_num_clusters: 1
+      # Scale to zero: stop after 5 idle minutes.
+      auto_stop_mins: 5
+
+  genie_spaces:
+    analyst:
+      title: Santa's Delivery Analyst (Day 2)
+      description: >-
+        Natural-language analytics over NYC Christmas Eve gift deliveries (NYC taxi sample data).
+        Each trip is one gift delivery: pickup=elf departure, dropoff=gift destination,
+        trip_distance=sleigh distance, fare_amount=delivery cost, timestamps=delivery start/completion,
+        zip codes=delivery territories.
+      warehouse_id: ${resources.sql_warehouses.warehouse.id}
+      # Inline, not file_path: a .geniespace.json inside the app source breaks the app snapshot.
+      serialized_space:
+        version: 2
+        data_sources:
+          tables:
+            - identifier: samples.nyctaxi.trips
+
+  apps:
+    app:
+      name: ${var.app_name}
+      description: Santa's Delivery Command, NYC taxi analytics with a Genie analyst (Advent of Genie Apps, day 2)
+      source_code_path: .
+      # The analytics queries (*.obo.sql) and the Genie chat run as the signed-in user.
+      user_api_scopes:
+        - sql
+        - dashboards.genie
+      resources:
+        # Names must match `valueFrom:` in app.yaml.
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${resources.sql_warehouses.warehouse.id}
+            permission: CAN_USE
+        - name: genie-space
+          genie_space:
+            name: ${resources.genie_spaces.analyst.title}
+            space_id: ${resources.genie_spaces.analyst.id}
+            permission: CAN_RUN
+
+targets:
+  default:
+    default: true

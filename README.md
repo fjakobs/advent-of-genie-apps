@@ -5,21 +5,22 @@ An advent calendar of 24 Databricks Apps, one per day. Each app is built with Ge
 | Day | App |
 |-----|-----|
 | [01](day-01/) | Ugly-Sweater Photo Booth |
+| [02](day-02/) | Santa's Delivery Command |
 
 ## Deploy an app to your workspace
 
 You need:
 - A recent [Databricks CLI](https://docs.databricks.com/dev-tools/cli/install.html) (tested with v1.19.0)
-- A workspace with Databricks Apps, Lakebase Postgres (Autoscaling), and the Foundation Model endpoints the app uses (listed in each day's README)
+- A workspace with Databricks Apps, plus whatever the app uses (listed in each day's README), e.g. Lakebase Postgres (Autoscaling), serverless SQL warehouses, Genie, or Foundation Model endpoints
 
 ```bash
 git clone <this-repo> && cd advent-of-genie-apps/day-01
 databricks auth login --host https://<your-workspace> --profile my-ws
-databricks bundle deploy -p my-ws       # creates the app and its Lakebase project
+databricks bundle deploy -p my-ws       # creates the app and the resources it needs
 databricks bundle run app -p my-ws      # builds and starts the app, prints its URL
 ```
 
-App and Lakebase project names default to `aogc-day-NN` and must be unique in the workspace. To deploy under different names, add `--var app_name=<name> --var lakebase_project_id=<id>` to `deploy` and `run`.
+App names (and Lakebase project IDs) default to `aogc-day-NN` and must be unique in the workspace. To deploy under different names, add `--var app_name=<name>` (and `--var lakebase_project_id=<id>` for apps with Lakebase) to `deploy` and `run`.
 
 To remove everything, run `databricks bundle destroy -p my-ws`. This deletes the app and soft-deletes the Lakebase project, which keeps its ID reserved for 7 days. To reuse the ID sooner, first delete the project permanently with `databricks postgres delete-project projects/<id> --purge -p my-ws`, or redeploy with a new `lakebase_project_id`. Don't pair the old project with a new app (for example after deleting just the app): its schema is owned by the old app's service principal, and the new app crashes with `permission denied for schema`.
 

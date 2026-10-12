@@ -1,0 +1,256 @@
+@import "@databricks/appkit-ui/styles.css";
+
+/*
+ * Advent of Genie Apps — Lakehouse Wonderland design system (BUSINESS MODE)
+ * Tokens mapped onto AppKit-ui's shadcn CSS variables. Light theme only.
+ */
+
+:root {
+  --radius: 0.625rem;
+
+  /* Collection anchor + holiday palette */
+  --aog-lava: #ff3621;
+  --aog-navy: #0b2026;
+  --aog-oat: #f9f7f4;
+  --aog-oat-medium: #eeede9;
+  --aog-evergreen: #176b53;
+  --aog-evergreen-dark: #10513f;
+  --aog-evergreen-soft: #eaf4f0;
+  --aog-gold: #e8b85a;
+  --aog-gold-dark: #8b5d14;
+  --aog-gold-soft: #fff4d8;
+  --aog-berry: #a63c50;
+  --aog-ice: #eaf3f7;
+  --aog-info: #245d80;
+  --aog-header-day: #ffe3a2;
+
+  /* Semantic shadcn tokens */
+  --background: #f9f7f4;
+  --foreground: #0b2026;
+  --card: #ffffff;
+  --card-foreground: #0b2026;
+  --popover: #ffffff;
+  --popover-foreground: #0b2026;
+  --primary: #c92c1b;
+  --primary-foreground: #ffffff;
+  --secondary: #176b53;
+  --secondary-foreground: #ffffff;
+  --muted: #eeede9;
+  --muted-foreground: #526269;
+  --accent: #eaf4f0;
+  --accent-foreground: #10513f;
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+  --success: #176b53;
+  --success-foreground: #ffffff;
+  --warning: #8b5d14;
+  --warning-foreground: #ffffff;
+  --border: #ddddd5;
+  --input: #b5bdba;
+  --ring: #176b53;
+
+  /* Chart tokens */
+  --chart-1: #176b53;
+  --chart-2: #ff3621;
+  --chart-3: #245d80;
+  --chart-4: #a63c50;
+  --chart-5: #8b5d14;
+  --chart-6: #526269;
+  --chart-7: #10513f;
+  --chart-8: #e8b85a;
+
+  --chart-cat-1: #176b53;
+  --chart-cat-2: #ff3621;
+  --chart-cat-3: #245d80;
+  --chart-cat-4: #a63c50;
+  --chart-cat-5: #8b5d14;
+  --chart-cat-6: #526269;
+  --chart-cat-7: #10513f;
+  --chart-cat-8: #e8b85a;
+
+  --chart-seq-1: #eaf4f0;
+  --chart-seq-2: #cfe8dd;
+  --chart-seq-3: #a9d7c5;
+  --chart-seq-4: #7cc1a7;
+  --chart-seq-5: #4ea588;
+  --chart-seq-6: #2f8a6b;
+  --chart-seq-7: #176b53;
+  --chart-seq-8: #0f4e3b;
+
+  --chart-div-1: #0f4e3b;
+  --chart-div-2: #2f8a6b;
+  --chart-div-3: #7cc1a7;
+  --chart-div-4: #cfe8dd;
+  --chart-div-5: #ffdcc9;
+  --chart-div-6: #ff8a6f;
+  --chart-div-7: #ff3621;
+  --chart-div-8: #b3261e;
+}
+
+/* Force the business-mode light theme even when the OS prefers dark. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #f9f7f4;
+    --foreground: #0b2026;
+    --card: #ffffff;
+    --card-foreground: #0b2026;
+    --popover: #ffffff;
+    --popover-foreground: #0b2026;
+    --primary: #c92c1b;
+    --primary-foreground: #ffffff;
+    --secondary: #176b53;
+    --secondary-foreground: #ffffff;
+    --muted: #eeede9;
+    --muted-foreground: #526269;
+    --accent: #eaf4f0;
+    --accent-foreground: #10513f;
+    --destructive: #b3261e;
+    --destructive-foreground: #ffffff;
+    --success: #176b53;
+    --success-foreground: #ffffff;
+    --warning: #8b5d14;
+    --warning-foreground: #ffffff;
+    --border: #ddddd5;
+    --input: #b5bdba;
+    --ring: #176b53;
+    --chart-1: #176b53;
+    --chart-2: #ff3621;
+    --chart-3: #245d80;
+    --chart-4: #a63c50;
+    --chart-5: #8b5d14;
+    --chart-6: #526269;
+    --chart-7: #10513f;
+    --chart-8: #e8b85a;
+    --chart-cat-1: #176b53;
+    --chart-cat-2: #ff3621;
+    --chart-cat-3: #245d80;
+    --chart-cat-4: #a63c50;
+    --chart-cat-5: #8b5d14;
+    --chart-cat-6: #526269;
+    --chart-cat-7: #10513f;
+    --chart-cat-8: #e8b85a;
+    --chart-seq-1: #eaf4f0;
+    --chart-seq-2: #cfe8dd;
+    --chart-seq-3: #a9d7c5;
+    --chart-seq-4: #7cc1a7;
+    --chart-seq-5: #4ea588;
+    --chart-seq-6: #2f8a6b;
+    --chart-seq-7: #176b53;
+    --chart-seq-8: #0f4e3b;
+  }
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  font-family: "DM Sans", "Inter", system-ui, -apple-system, sans-serif;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.font-mono,
+.tabular-nums {
+  font-feature-settings: "tnum" 1;
+}
+
+.aog-mono {
+  font-family: "DM Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Global collection header (section 4 — identical across all 24 apps) */
+.aog-header {
+  height: 76px;
+  background: #0b2026;
+  color: #fff;
+  border-top: 3px solid #ff3621;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.aog-header__inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  height: 100%;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.aog-header__divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 16px;
+  background: rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
+}
+.aog-header__collection {
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.aog-header__app-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #d8e4e4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+.aog-header__day {
+  border-radius: 999px;
+  border: 1px solid rgba(232, 184, 90, 0.65);
+  background: rgba(232, 184, 90, 0.12);
+  color: #ffe3a2;
+  font-family: "DM Mono", monospace;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 8px 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@media (max-width: 639px) {
+  .aog-header {
+    height: 64px;
+  }
+  .aog-header__inner {
+    padding: 0 16px;
+    gap: 8px;
+  }
+  .aog-header__collection {
+    font-size: 12px;
+  }
+  .aog-header__divider {
+    margin: 0 8px;
+  }
+  .aog-header__app-title {
+    display: none;
+  }
+  .aog-header__day {
+    font-size: 11px;
+    padding: 8px;
+  }
+}
+
+/* Hero night-sky backdrop (business-mode tasteful, not cinematic) */
+.aog-hero {
+  background:
+    radial-gradient(circle at 85% -10%, rgba(232, 184, 90, 0.18), transparent 42%),
+    radial-gradient(circle at 10% 120%, rgba(255, 54, 33, 0.14), transparent 45%),
+    linear-gradient(135deg, #0b2026 0%, #10342f 60%, #10513f 100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aog-snow {
+    animation: aog-twinkle 4s ease-in-out infinite;
+  }
+}
+@keyframes aog-twinkle {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
