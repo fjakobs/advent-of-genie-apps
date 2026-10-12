@@ -1,0 +1,123 @@
+---
+name: bundle-resources
+description: How to declare an Advent of Genie Apps day's resources (Lakebase, SQL warehouse, Genie space, serving endpoints, OBO scopes) in its databricks.yml so it deploys to any workspace. Use when writing or changing a day-NN/databricks.yml, importing a day, or debugging a deployed day.
+---
+
+# Bundle resources for Advent of Genie Apps days
+
+Every `day-NN/databricks.yml` must deploy to **any** workspace. The bundle **creates** every per-app resource it can. It never points at IDs, names, or lookups from the dogfood workspace. All per-app compute scales to zero.
+
+## Wiring rules
+
+- The app resource key is `app`, with `source_code_path: .`. Each app resource's `name` must match a `valueFrom:` in `app.yaml`.
+- **Hardcoded IDs:** Genie app builder often puts IDs straight into `app.yaml` (e.g. `DATABRICKS_GENIE_SPACE_ID: value: "01f1…"`). Grep the source for 32-character hex IDs and warehouse IDs, and switch each one to `valueFrom: <resource name>`.
+- The source app's `.resources` (from `databricks apps get`) can be `null` even when the code needs resources. Trust `app.yaml` and the code.
+- **On-behalf-of-user scopes** (`user_api_scopes`): set them only when code runs as the signed-in user. `*.obo.sql` queries need `sql`. The AppKit `genie()` plugin always runs as the user and needs `dashboards.genie`.
+
+## Lakebase Postgres (`postgres` app resource)
+
+```yaml
+variables:
+  lakebase_project_id:
+    default: aogc-day-NN
+resources:
+  postgres_projects:
+    db:
+      project_id: ${var.lakebase_project_id}
+      display_name: Advent of Genie Apps · Day N <App>
+      pg_version: 17
+      default_endpoint_settings:          # scale to zero
+        autoscaling_limit_min_cu: 0.5
+        autoscaling_limit_max_cu: 1
+        suspend_timeout_duration: 300s
+  apps:
+    app:
+      resources:
+        - name: postgres
+          postgres:
+            branch: ${resources.postgres_projects.db.name}/branches/production
+            database: ${resources.postgres_projects.db.name}/branches/production/databases/databricks-postgres
+            permission: CAN_CONNECT_AND_CREATE
+```
+
+- A new project always gets a `production` branch, a `primary` endpoint, and a `databricks-postgres` database, and the endpoint picks up `default_endpoint_settings`. Changing those settings later doesn't touch existing endpoints. Run `/lakebase-scale-to-zero <N>`.
+- `bundle destroy` soft-deletes the project, and its ID stays reserved for 7 days. If the app is recreated but keeps the old database (undelete + `bundle deployment bind db projects/<id>`), the new service principal can't access the schema the old one created. Redeploy with a fresh `--var lakebase_project_id=…` instead. Never drop schemas to recover; ask the user.
+- Reference: `day-01/databricks.yml`.
+
+## SQL warehouse (`sql_warehouse` app resource, `analytics()` plugin, `config/queries/`)
+
+```yaml
+resources:
+  sql_warehouses:
+    warehouse:
+      name: Advent of Genie Apps · Day N (${var.app_name})
+      cluster_size: 2X-Small
+      warehouse_type: PRO
+      enable_serverless_compute: true
+      max_num_clusters: 1
+      auto_stop_mins: 5                    # scale to zero
+  apps:
+    app:
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${resources.sql_warehouses.warehouse.id}
+            permission: CAN_USE
+```
+
+- Queries must only use data that exists in every workspace (e.g. `samples.*`). If they don't, ask the user.
+- A new serverless warehouse in E2 Dogfood can be stuck in `STARTING` ("Cluster Start-up Delayed") for about 30 minutes. That's dogfood capacity, not the config. Wait for `databricks warehouses get <id>` to show `RUNNING` before deciding queries are broken.
+- Reference: `day-02/databricks.yml`.
+
+## Genie space (`genie()` plugin, `DATABRICKS_GENIE_SPACE_ID`)
+
+```yaml
+resources:
+  genie_spaces:
+    analyst:
+      title: <source title>
+      description: <source description>
+      warehouse_id: ${resources.sql_warehouses.warehouse.id}
+      serialized_space:                    # inline YAML; never file_path
+        version: 2
+        data_sources:
+          tables:
+            - identifier: samples.nyctaxi.trips
+  apps:
+    app:
+      resources:
+        - name: genie-space
+          genie_space:
+            name: ${resources.genie_spaces.analyst.title}
+            space_id: ${resources.genie_spaces.analyst.id}
+            permission: CAN_RUN
+```
+
+- Copy the definition from the source space: `databricks genie get-space <id> --include-serialized-space -p e2-dogfood`. Use its `title`, `description`, and `serialized_space`, and check its tables exist in every workspace.
+- **Never use `file_path`** with a `.geniespace.json`. Inside the app source it breaks the app snapshot with `Requested node type [UNKNOWN] is not supported`.
+- In `app.yaml`, use `DATABRICKS_GENIE_SPACE_ID` with `valueFrom: genie-space`. Add `dashboards.genie` to `user_api_scopes`.
+- Reference: `day-02/databricks.yml`.
+
+## Other resources
+
+| Source resource | In the bundle |
+|---|---|
+| `serving_endpoint` | Variable whose default is the `databricks-*` system endpoint name. These exist in every workspace. |
+| Foundation Model calls from code (e.g. `/serving-endpoints/responses`) | No resource. The app service principal can call `system.ai.*` pay-per-token endpoints. |
+| `uc_securable` / volume | Create the schema and volume in the bundle under a `catalog` variable. |
+| Anything you can't create (job, secret, …) | Variable with no default. Document it in the day's README. Ask the user if unsure. |
+
+## Smoke-testing a deployed day
+
+```bash
+TOKEN=$(databricks auth token -p e2-dogfood | jq -r .access_token)
+# Analytics: params must be typed; raw values fail with "Invalid value … expected SQL type"
+curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"parameters":{"borough":{"__sql_type":"STRING","value":"All"},"hour_start":{"__sql_type":"INT","value":"0"}}}' \
+  https://<app-url>/api/analytics/query/<query_key>
+# Genie (SSE): look for "status":"COMPLETED"
+curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"content":"How many … in total?"}' https://<app-url>/api/genie/default/messages
+```
+
+Check `databricks apps logs <app> -p e2-dogfood --tail-lines 60 | grep '\[APP\]'` for startup errors.
