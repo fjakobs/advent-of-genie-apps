@@ -34,18 +34,28 @@ Switch to the local branch `day-NN`.
 
 Always record the upstream commit in the commit message.
 
-## 3. Write `day-NN/databricks.yml`
+## 3. Export the builder chat
+
+Follow the **`builder-conversation`** skill (`.claude/skills/builder-conversation/SKILL.md`):
+
+```bash
+python3 .claude/skills/builder-conversation/export_conversation.py --app <app> --day <N> --out day-NN
+```
+
+This writes `day-NN/conversation.json` (the full chat) and `day-NN/prompts.md` (what the user typed). Rerun it on every re-import, and run the skill's privacy checks before committing.
+
+## 4. Write `day-NN/databricks.yml`
 
 Use `day-01/databricks.yml` as the template. Bundle name `aogc-day-NN`. Variable `app_name` (default `aogc-day-NN`), plus `lakebase_project_id` (default `aogc-day-NN`) if the app uses Lakebase. The app resource key is `app`, and `source_code_path: .`. Use a single `default` target with no workspace host.
 
 Declare every resource the app needs, following the **`bundle-resources`** skill (`.claude/skills/bundle-resources/SKILL.md`). It covers Lakebase, SQL warehouses, Genie spaces, serving endpoints, replacing hardcoded IDs, and `user_api_scopes`.
 
-## 4. Docs
+## 5. Docs
 
-- Replace the template `day-NN/README.md` with 3–6 lines: what the app does, the stack, the resources the bundle creates, and the models or endpoints it needs. Link to `../README.md#deploy-an-app-to-your-workspace`.
+- Replace the template `day-NN/README.md` with 3–6 lines: what the app does, the stack, the resources the bundle creates, the models or endpoints it needs, and a "How it was built" line linking `prompts.md` and `conversation.json`. Link to `../README.md#deploy-an-app-to-your-workspace`.
 - Add the day to the table in the root `README.md`.
 
-## 5. Verify with a real deploy
+## 6. Verify with a real deploy
 
 Don't deploy over the original Genie app. The bundle's default name `aogc-day-NN` is different from the source app's `aogc-day-N`.
 
@@ -60,6 +70,6 @@ databricks apps logs aogc-day-NN -p e2-dogfood --tail-lines 60 | grep '\[APP\]' 
 
 Leave the deployment running and report its URL. If the app has Lakebase, run `/lakebase-scale-to-zero <N>` to confirm the endpoint suspends while idle.
 
-## 6. Commit
+## 7. Commit
 
-Switch to the local branch `day-NN` and commit `day-NN/` and the root README row there, using the repo's commit attribution. Then run `scripts/restack-days.sh` to move the later day branches onto it. **Don't push.** Days go public only through `/publish-day <N>`.
+Switch to the local branch `day-NN` and commit `day-NN/` (including `conversation.json` and `prompts.md`) and the root README row there, using the repo's commit attribution. Then run `scripts/restack-days.sh` to move the later day branches onto it. **Don't push.** Days go public only through `/publish-day <N>`.

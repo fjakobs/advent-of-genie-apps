@@ -25,11 +25,12 @@ To remove everything, run `databricks bundle destroy -p my-ws`. This deletes the
 
 ## Repo layout
 
-- `day-01/` … `day-24/` hold one app each. Each folder has a `databricks.yml` that declares the app and the resources it needs.
+- `day-01/` … `day-24/` hold one app each. Each folder has a `databricks.yml` that declares the app and the resources it needs, plus `prompts.md` and `conversation.json`, which show how the app was built in Genie app builder.
 - `shared/` holds prompts that Genie app builder gets for every app:
   - `advent-of-genie-design-system.txt` is the shared visual design system ("Lakehouse Wonderland").
   - `image-generation.md` covers generating or editing one image from a button click.
 - `.claude/commands/` holds Claude Code commands: `/import-day <N>`, `/lakebase-scale-to-zero <N>`, and `/publish-day <N>`.
+- `.claude/skills/builder-conversation/` is a Claude Code skill that exports a day's Genie app builder chat into `day-NN/conversation.json` and its prompts into `day-NN/prompts.md`.
 - `.claude/skills/bundle-resources/` is a Claude Code skill describing how each day declares its resources (Lakebase, SQL warehouse, Genie space) so it deploys anywhere.
 - `scripts/restack-days.sh` rebases the unpublished day branches into a stack.
 
