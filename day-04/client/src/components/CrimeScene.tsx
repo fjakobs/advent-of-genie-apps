@@ -19,6 +19,7 @@ export function CrimeScene({
   onSearch: (locationId: string) => void;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
+  const [sceneFailed, setSceneFailed] = useState(false);
 
   const open = (id: string) => {
     if (!searched.has(id)) onSearch(id);
@@ -33,7 +34,16 @@ export function CrimeScene({
       {/* ----- Illustrated workshop ----- */}
       <div className="glass relative overflow-hidden p-2 sm:p-3">
         <div className="relative w-full" style={{ aspectRatio: '1000 / 560' }}>
-          <WorkshopArt />
+          {sceneFailed ? (
+            <WorkshopArt />
+          ) : (
+            <img
+              src="/art/crime-scene.jpg"
+              alt="An illustration of Santa's workshop"
+              onError={() => setSceneFailed(true)}
+              className="absolute inset-0 h-full w-full rounded-[12px] object-cover"
+            />
+          )}
           {/* Hotspots */}
           {HOTSPOTS.map((h) => {
             const isSearched = searched.has(h.id);

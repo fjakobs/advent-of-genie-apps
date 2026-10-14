@@ -71,13 +71,14 @@ export interface Hotspot {
   label: string;
 }
 
+// Positions tuned to the generated crime-scene artwork (/art/crime-scene.jpg).
 export const HOTSPOTS: Hotspot[] = [
-  { id: 'cooling_rack', left: 20, top: 50, label: 'Cooling Rack' },
-  { id: 'mixing_station', left: 45, top: 70, label: 'Mixing Station' },
-  { id: 'chimney', left: 86, top: 40, label: 'Chimney Flue' },
-  { id: 'workbench', left: 15, top: 80, label: 'Toy Workbench' },
-  { id: 'stable', left: 72, top: 83, label: 'Reindeer Stable' },
-  { id: 'ledger', left: 57, top: 42, label: 'Nice & Naughty Ledger' },
+  { id: 'cooling_rack', left: 13, top: 58, label: 'Cooling Rack' },
+  { id: 'ledger', left: 36, top: 46, label: 'Nice & Naughty Ledger' },
+  { id: 'mixing_station', left: 40, top: 82, label: 'Mixing Station' },
+  { id: 'chimney', left: 73, top: 47, label: 'Chimney Flue' },
+  { id: 'stable', left: 91, top: 40, label: 'Reindeer Stable' },
+  { id: 'workbench', left: 85, top: 82, label: 'Toy Workbench' },
 ];
 
 // ---- API helpers ------------------------------------------------------------

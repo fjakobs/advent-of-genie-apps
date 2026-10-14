@@ -1,10 +1,38 @@
+import { useState } from 'react';
 import { SUSPECT_THEMES } from '../lib/game';
 
 /**
- * Hand-built SVG portraits for the five fixed suspects. Each is a charming,
- * storybook-style vector so the cast looks consistent across playthroughs.
+ * Suspect portrait. Prefers the pre-generated AI artwork in /art and falls back
+ * to a hand-built SVG if the image is missing. Rendered as a soft rounded
+ * square so the full illustration (antlers, hats, lanterns) stays visible.
  */
 export function Portrait({ id, size = 96 }: { id: string; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  const radius = Math.round(size * 0.22);
+
+  if (failed) {
+    return <FallbackPortrait id={id} size={size} />;
+  }
+
+  return (
+    <div
+      style={{ width: size, height: size, borderRadius: radius }}
+      className="overflow-hidden border border-white/15 bg-[#0e2a2f] shadow-[0_4px_14px_rgba(0,0,0,0.35)]"
+    >
+      <img
+        src={`/art/suspect-${id}.jpg`}
+        alt={`Portrait of ${id}`}
+        width={size}
+        height={size}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="h-full w-full object-cover"
+      />
+    </div>
+  );
+}
+
+function FallbackPortrait({ id, size }: { id: string; size: number }) {
   const theme = SUSPECT_THEMES[id];
   const bg = theme?.bg ?? '#15323a';
   return (
@@ -143,7 +171,7 @@ const FACES: Record<string, React.ReactNode> = {
       <path d="M44 54 l10 3 M76 54 l-10 3" stroke="#20323a" strokeWidth="2.5" strokeLinecap="round" />
       {/* carrot nose */}
       <path d="M60 66 L84 70 L60 74 Z" fill="#ff8a3d" />
-      {/* grumpy mouth (coal dots, downturned) */}
+      {/* grumpy mouth */}
       <path d="M50 82 Q60 76 70 82" stroke="#20323a" strokeWidth="2.5" fill="none" strokeLinecap="round" />
       {/* top hat */}
       <rect x="34" y="36" width="52" height="8" rx="2" fill="#20323a" />
@@ -162,7 +190,7 @@ const FACES: Record<string, React.ReactNode> = {
       {/* big hat covering eyes */}
       <path d="M24 70 Q60 2 96 70 Q60 54 24 70 Z" fill="#a63c50" />
       <path d="M26 68 Q60 56 94 68 L94 74 Q60 62 26 74 Z" fill="#8a2e40" />
-      {/* little rosy cheeks peeking */}
+      {/* rosy cheeks peeking */}
       <circle cx="44" cy="80" r="5" fill="#ff9a86" opacity="0.5" />
       <circle cx="76" cy="80" r="5" fill="#ff9a86" opacity="0.5" />
     </g>

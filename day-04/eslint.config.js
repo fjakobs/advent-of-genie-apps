@@ -18,6 +18,8 @@ export default tseslint.config(
       '**.databricks/**',
       // Auto-generated AppKit types
       'shared/appkit-types/**',
+      // One-off development scripts (not part of the app build)
+      'scripts/**',
     ],
   },
 

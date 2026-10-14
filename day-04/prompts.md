@@ -39,3 +39,9 @@ i want markdown rendering here
 ## 2026-10-14 10:20 UTC
 
 /deploy
+
+## 2026-10-14 10:25 UTC
+
+_Attached: [`image-generation.md`](../shared/image-generation.md)_
+
+use image generation to create better artwork
