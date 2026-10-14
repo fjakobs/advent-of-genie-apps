@@ -16,11 +16,13 @@ export function Interrogation({
   suspect,
   chat,
   onUpdateChat,
+  onClose,
 }: {
   gameId: string;
   suspect: PublicSuspect;
   chat: ChatTurn[];
   onUpdateChat: (turns: ChatTurn[]) => void;
+  onClose?: () => void;
 }) {
   const theme = SUSPECT_THEMES[suspect.id];
   const [input, setInput] = useState('');
@@ -51,20 +53,29 @@ export function Interrogation({
   };
 
   return (
-    <div className="flex max-h-[90vh] flex-col">
+    <div className="flex h-full flex-col">
       {/* Header */}
       <div
         className="flex items-center gap-3 border-b border-white/10 p-4"
         style={{ background: `linear-gradient(135deg, ${theme.bg}, transparent)` }}
       >
         <Portrait id={suspect.id} size={56} />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h3 className="truncate text-[18px] font-bold text-[#FFF8EB]">{suspect.name}</h3>
             <Pill tone="neutral">{theme.tagline}</Pill>
           </div>
           <p className="truncate text-[12px] text-[#9fb3b3]">{suspect.role}</p>
         </div>
+        {onClose && (
+          <button
+            onClick={onClose}
+            aria-label="Close interrogation"
+            className="focusable flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[16px] text-[#9fb3b3] hover:bg-white/10 hover:text-white"
+          >
+            ✕
+          </button>
+        )}
       </div>
 
       {/* Messages */}

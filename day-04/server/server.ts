@@ -1,4 +1,5 @@
 import { createApp, server, serving } from '@databricks/appkit';
+import type { Response } from 'express';
 import { z } from 'zod';
 import {
   CAST,
@@ -37,6 +38,30 @@ function normalizeMystery(m: Mystery): Mystery {
   };
 }
 
+/**
+ * Streams an ndjson response: flush headers immediately, emit a newline
+ * heartbeat every 10s while the long LLM call runs, then send the final JSON.
+ * This keeps the browser connection alive past the Apps proxy's ~60s cap on
+ * plain responses. Errors are delivered in-band as `{ error }`.
+ */
+function streamJson(res: Response, work: () => Promise<unknown>) {
+  res.setHeader('Content-Type', 'application/x-ndjson');
+  res.flushHeaders();
+  const heartbeat = setInterval(() => {
+    try {
+      res.write('\n');
+    } catch {
+      /* connection closed */
+    }
+  }, 10_000);
+  void work()
+    .then((result) => res.end(JSON.stringify(result) + '\n'))
+    .catch((err: unknown) =>
+      res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }) + '\n'),
+    )
+    .finally(() => clearInterval(heartbeat));
+}
+
 const InterrogateBody = z.object({
   suspectId: z.string(),
   messages: z
@@ -67,8 +92,8 @@ createApp({
   onPluginsReady(appkit) {
     appkit.server.extend((app) => {
       // --- Start a new mystery -------------------------------------------
-      app.post('/api/game/new', async (req, res) => {
-        try {
+      app.post('/api/game/new', (req, res) => {
+        streamJson(res, async () => {
           const messages = buildGenerationMessages();
           let mystery: Mystery | null = null;
           let lastErr: unknown = null;
@@ -79,12 +104,7 @@ createApp({
                 .serving('llm')
                 .asUser(req)
                 .invoke({ messages, temperature: 0.95, max_tokens: 3000 });
-              const content = extractContent(result);
-              if (!content) {
-                console.error('[game/new] empty content. shape:', JSON.stringify(result).slice(0, 600));
-              }
-              const parsed = parseJsonObject(content);
-              mystery = normalizeMystery(MysterySchema.parse(parsed));
+              mystery = normalizeMystery(MysterySchema.parse(parseJsonObject(extractContent(result))));
             } catch (err) {
               lastErr = err;
             }
@@ -92,20 +112,14 @@ createApp({
 
           if (!mystery) {
             console.error('[game/new] generation failed:', lastErr);
-            res.status(502).json({
-              error: 'The storyteller elf is stumped. Please try starting a new case again.',
-            });
-            return;
+            throw new Error('The storyteller elf is stumped. Please try starting a new case again.');
           }
 
           const gameId = globalThis.crypto.randomUUID();
           games.set(gameId, { mystery, createdAt: Date.now() });
           pruneGames();
-          res.json(publicizeMystery(gameId, mystery));
-        } catch (err) {
-          console.error('[game/new] error:', err);
-          res.status(500).json({ error: 'Failed to generate a new mystery.' });
-        }
+          return publicizeMystery(gameId, mystery);
+        });
       });
 
       // --- Interrogate a suspect -----------------------------------------
@@ -143,7 +157,7 @@ createApp({
       });
 
       // --- Make an accusation --------------------------------------------
-      app.post('/api/game/:gameId/accuse', async (req, res) => {
+      app.post('/api/game/:gameId/accuse', (req, res) => {
         const record = games.get(req.params.gameId);
         if (!record) {
           res.status(404).json({ error: 'This case has gone cold. Start a new investigation.' });
@@ -161,7 +175,9 @@ createApp({
           return;
         }
         const culprit = CAST.find((c) => c.id === record.mystery.culpritId);
-        try {
+        const isCorrect = suspectId === record.mystery.culpritId;
+
+        streamJson(res, async () => {
           const messages = buildAccusationMessages(record.mystery, suspectId, reasoning);
           const result = await appkit
             .serving('llm')
@@ -170,9 +186,9 @@ createApp({
           const content = extractContent(result);
 
           let verdict = {
-            correct: suspectId === record.mystery.culpritId,
-            score: suspectId === record.mystery.culpritId ? 80 : 40,
-            verdict: suspectId === record.mystery.culpritId ? 'Case closed!' : 'The wrong collar!',
+            correct: isCorrect,
+            score: isCorrect ? 80 : 40,
+            verdict: isCorrect ? 'Case closed!' : 'The wrong collar!',
             feedback: '',
             reveal: record.mystery.solution.revealNarrative,
           };
@@ -189,19 +205,16 @@ createApp({
             // keep the deterministic fallback verdict
           }
           // Trust the server about who really did it.
-          verdict.correct = suspectId === record.mystery.culpritId;
+          verdict.correct = isCorrect;
 
-          res.json({
+          return {
             ...verdict,
             accusedId: suspectId,
             accusedName: accused.name,
             culpritId: record.mystery.culpritId,
             culpritName: culprit?.name ?? 'Unknown',
-          });
-        } catch (err) {
-          console.error('[game/accuse] error:', err);
-          res.status(502).json({ error: 'The jury is still out. Try your accusation again.' });
-        }
+          };
+        });
       });
     });
   },

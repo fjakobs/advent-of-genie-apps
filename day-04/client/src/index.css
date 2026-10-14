@@ -117,6 +117,100 @@ body {
   outline-offset: 2px;
 }
 
+/* ===========================================================================
+   Game chrome — detective "case file / case board" styling
+   =========================================================================== */
+
+/* Cinematic vignette over the whole stage */
+.stage-vignette {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(ellipse at 50% 30%, transparent 55%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+/* Dossier / case-file panel */
+.dossier {
+  background:
+    linear-gradient(180deg, rgba(23, 52, 59, 0.85), rgba(17, 42, 48, 0.9)),
+    repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(255, 255, 255, 0.025) 24px);
+  border: 1px solid rgba(232, 184, 90, 0.25);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Dark-green felt evidence board */
+.feltboard {
+  background-color: #123b30;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 16px 16px;
+  box-shadow:
+    inset 0 0 90px rgba(0, 0, 0, 0.5),
+    var(--shadow-card);
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+
+/* Ink stamp (e.g. SUSPECT / CASE OPEN) */
+.stamp {
+  display: inline-block;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.72;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+/* Red pushpin for board notes */
+.pushpin {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #ff9a8c, #c92c1b 58%, #7a1a10);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* Magnifier cursor over the crime scene */
+.scene-cursor {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Ccircle cx='12' cy='12' r='8' fill='rgba(232,184,90,0.15)' stroke='%23FFD27F' stroke-width='2.5'/%3E%3Cline x1='18' y1='18' x2='27' y2='27' stroke='%23FFD27F' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E")
+      6 6,
+    crosshair;
+}
+
+/* Camera-frame corner brackets */
+.cam-bracket {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: rgba(255, 210, 127, 0.75);
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Pulsing evidence marker ring */
+@keyframes marker-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(232, 184, 90, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(232, 184, 90, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(232, 184, 90, 0);
+  }
+}
+.marker-pulse {
+  animation: marker-pulse 1.8s ease-out infinite;
+}
+
 /* ---- Animations (respecting reduced motion) ---- */
 @keyframes wonder-rise {
   from {

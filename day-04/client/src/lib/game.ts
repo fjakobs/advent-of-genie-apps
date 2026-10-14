@@ -101,8 +101,33 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
   return (await res.json()) as T;
 }
 
+/**
+ * POST to a streamed (ndjson) endpoint. The server emits blank heartbeat lines
+ * while a long LLM call runs, then a single JSON line with the result (or an
+ * `{ error }` object). We read the whole body and parse the last JSON line.
+ */
+async function postStream<T>(url: string, body: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const text = await res.text();
+  const lastLine = text.trim().split('\n').filter(Boolean).pop() ?? '';
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(lastLine);
+  } catch {
+    throw new Error(`Unexpected response (${res.status})`);
+  }
+  if (parsed && typeof parsed === 'object' && 'error' in parsed) {
+    throw new Error(String((parsed as { error: unknown }).error));
+  }
+  return parsed as T;
+}
+
 export function startNewGame(): Promise<PublicGame> {
-  return postJson<PublicGame>('/api/game/new', {});
+  return postStream<PublicGame>('/api/game/new', {});
 }
 
 export function interrogate(
@@ -118,5 +143,5 @@ export function accuse(
   suspectId: string,
   reasoning: string,
 ): Promise<AccusationResult> {
-  return postJson<AccusationResult>(`/api/game/${gameId}/accuse`, { suspectId, reasoning });
+  return postStream<AccusationResult>(`/api/game/${gameId}/accuse`, { suspectId, reasoning });
 }

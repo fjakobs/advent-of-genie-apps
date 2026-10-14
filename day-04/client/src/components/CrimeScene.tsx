@@ -1,6 +1,14 @@
 import { useState } from 'react';
-import { HOTSPOTS, type GameLocation, type PublicClue } from '../lib/game';
+import {
+  HOTSPOTS,
+  type ChatTurn,
+  type GameLocation,
+  type PublicClue,
+  type PublicSuspect,
+} from '../lib/game';
 import { Pill } from './ui';
+import { Portrait } from './Portrait';
+import { Interrogation } from './Interrogation';
 
 /**
  * The interactive crime scene: a hand-illustrated vector of Santa's workshop
@@ -12,14 +20,29 @@ export function CrimeScene({
   cluesByLocation,
   searched,
   onSearch,
+  suspects,
+  chats,
+  activeSuspect,
+  onSelectSuspect,
+  onUpdateChat,
+  gameId,
+  primeSuspectId,
 }: {
   locations: GameLocation[];
   cluesByLocation: Record<string, PublicClue[]>;
   searched: Set<string>;
   onSearch: (locationId: string) => void;
+  suspects: PublicSuspect[];
+  chats: Record<string, ChatTurn[]>;
+  activeSuspect: string | null;
+  onSelectSuspect: (id: string | null) => void;
+  onUpdateChat: (suspectId: string, turns: ChatTurn[]) => void;
+  gameId: string;
+  primeSuspectId: string | null;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [sceneFailed, setSceneFailed] = useState(false);
+  const activeSuspectObj = suspects.find((s) => s.id === activeSuspect) ?? null;
 
   const open = (id: string) => {
     if (!searched.has(id)) onSearch(id);
@@ -28,12 +51,65 @@ export function CrimeScene({
 
   const selectedLoc = locations.find((l) => l.id === selected) ?? null;
   const selectedClues = selected ? (cluesByLocation[selected] ?? []) : [];
+  const selHotspot = HOTSPOTS.find((h) => h.id === selected) ?? null;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1.55fr_1fr]">
-      {/* ----- Illustrated workshop ----- */}
+    <div className="space-y-5">
+      {/* ----- Illustrated workshop (full width) ----- */}
       <div className="glass relative overflow-hidden p-2 sm:p-3">
-        <div className="relative w-full" style={{ aspectRatio: '1000 / 560' }}>
+        {/* Persons of interest — integrated into the scene card */}
+        <div className="mb-2 flex items-center gap-2 px-1 pt-1">
+          <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-[#8ba0a0]">
+            Suspects
+          </span>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5 py-1">
+            {suspects.map((s) => {
+              const active = activeSuspect === s.id;
+              const asked = (chats[s.id] ?? []).filter((t) => t.role === 'user').length;
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => onSelectSuspect(active ? null : s.id)}
+                  aria-pressed={active}
+                  title={`${s.name} — ${s.role}`}
+                  aria-label={`Interrogate ${s.name}`}
+                  className={`focusable relative shrink-0 rounded-full p-0.5 transition-all ${
+                    active ? 'bg-[#E8B85A]' : 'bg-white/10 hover:bg-white/25'
+                  }`}
+                  style={active ? { filter: 'drop-shadow(0 0 7px rgba(232,184,90,0.55))' } : undefined}
+                >
+                  <Portrait id={s.id} size={40} />
+                  {asked > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#176B53] px-0.5 font-mono text-[9px] font-bold text-white ring-2 ring-[#16343b]">
+                      {asked}
+                    </span>
+                  )}
+                  {primeSuspectId === s.id && (
+                    <span className="absolute -left-1 -top-1 text-[11px]" aria-hidden>
+                      ⭐
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="gold-divider mb-2 opacity-50" />
+
+        {/* Compact toolbar header */}
+        <div className="mb-2 flex items-center justify-between gap-3 px-1">
+          <div className="flex min-w-0 items-center gap-2 text-[13px] text-[#c7d2d2]">
+            <span aria-hidden>🔍</span>
+            <span className="truncate">
+              <span className="font-semibold text-[#FFE3A2]">Search the workshop</span>
+              <span className="hidden sm:inline"> — click a glowing magnifier to examine it</span>
+            </span>
+          </div>
+          <Pill tone="gold" className="shrink-0 whitespace-nowrap">
+            {searched.size}/{HOTSPOTS.length} searched
+          </Pill>
+        </div>
+        <div className="scene-cursor relative w-full" style={{ aspectRatio: '1000 / 560' }}>
           {sceneFailed ? (
             <WorkshopArt />
           ) : (
@@ -44,8 +120,19 @@ export function CrimeScene({
               className="absolute inset-0 h-full w-full rounded-[12px] object-cover"
             />
           )}
-          {/* Hotspots */}
-          {HOTSPOTS.map((h) => {
+
+          {/* Crime-scene camera framing */}
+          <span className="pointer-events-none absolute inset-0 z-[1] rounded-[12px] shadow-[inset_0_0_90px_rgba(0,0,0,0.55)]" />
+          <span className="cam-bracket left-2 top-2 rounded-tl-md border-l-2 border-t-2" />
+          <span className="cam-bracket right-2 top-2 rounded-tr-md border-r-2 border-t-2" />
+          <span className="cam-bracket bottom-2 left-2 rounded-bl-md border-b-2 border-l-2" />
+          <span className="cam-bracket bottom-2 right-2 rounded-br-md border-b-2 border-r-2" />
+          <span className="pointer-events-none absolute left-3 top-2.5 z-[3] font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#FFD27F]/85">
+            ◉ REC · Scene 004
+          </span>
+
+          {/* Numbered evidence markers */}
+          {HOTSPOTS.map((h, idx) => {
             const isSearched = searched.has(h.id);
             const isSel = selected === h.id;
             const found = (cluesByLocation[h.id] ?? []).length;
@@ -53,101 +140,112 @@ export function CrimeScene({
               <button
                 key={h.id}
                 onClick={() => open(h.id)}
-                className="focusable group absolute -translate-x-1/2 -translate-y-1/2"
+                className="focusable group absolute z-[4] -translate-x-1/2 -translate-y-1/2"
                 style={{ left: `${h.left}%`, top: `${h.top}%` }}
                 aria-label={`Search ${h.label}${isSearched ? ` (${found} clue${found === 1 ? '' : 's'} found)` : ''}`}
               >
                 <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-all duration-200 sm:h-11 sm:w-11 ${
+                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 font-mono text-[15px] font-bold transition-all duration-200 sm:h-11 sm:w-11 ${
                     isSel
-                      ? 'scale-110 border-[#FFD27F] bg-[#E8B85A]'
+                      ? 'scale-110 border-[#FFD27F] bg-[#E8B85A] text-[#0B2026]'
                       : isSearched
-                        ? 'border-[rgba(47,174,122,0.9)] bg-[rgba(47,174,122,0.3)]'
-                        : 'border-[#FFD27F] bg-[rgba(232,184,90,0.25)]'
+                        ? 'border-[rgba(47,174,122,0.95)] bg-[rgba(47,174,122,0.4)] text-[#d6ffe9]'
+                        : 'marker-pulse border-[#FFD27F] bg-[rgba(232,184,90,0.35)] text-[#0B2026]'
                   }`}
-                  style={
-                    !isSearched
-                      ? { boxShadow: '0 0 0 0 rgba(232,184,90,0.6)', animation: 'twinkle 2s ease-in-out infinite' }
-                      : undefined
-                  }
                 >
-                  {isSearched ? (
-                    <CheckIcon className={isSel ? 'text-[#0B2026]' : 'text-[#8fe3c0]'} />
-                  ) : (
-                    <LensIcon className="text-[#0B2026]" />
-                  )}
+                  {isSearched ? <CheckIcon className={isSel ? 'text-[#0B2026]' : 'text-[#d6ffe9]'} /> : idx + 1}
                 </span>
-                <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#0B2026]/85 px-2 py-0.5 text-[10px] font-semibold text-[#FFE3A2] opacity-0 transition-opacity group-hover:opacity-100 sm:text-[11px]">
+                <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#0B2026]/90 px-2 py-0.5 text-[10px] font-semibold text-[#FFE3A2] opacity-0 transition-opacity group-hover:opacity-100 sm:text-[11px]">
                   {h.label}
                 </span>
               </button>
             );
           })}
-        </div>
-      </div>
 
-      {/* ----- Location detail panel ----- */}
-      <div className="glass flex flex-col p-5">
-        {!selectedLoc ? (
-          <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
-            <div className="mb-3 text-4xl">🔍</div>
-            <h3 className="mb-1 text-[20px] font-bold text-[#FFF8EB]">Search the workshop</h3>
-            <p className="max-w-xs text-[14px] text-[#9fb3b3]">
-              Click the glowing magnifiers around the scene to examine each spot and uncover clues.
-            </p>
-            <div className="mt-4">
-              <Pill tone="gold">
-                {searched.size}/{HOTSPOTS.length} spots searched
-              </Pill>
-            </div>
-          </div>
-        ) : (
-          <div className="anim-rise flex flex-1 flex-col">
-            <div className="mb-1 flex items-start justify-between gap-2">
-              <h3 className="text-[20px] font-bold leading-tight text-[#FFF8EB]">{selectedLoc.name}</h3>
-              <Pill tone={selectedClues.length ? 'green' : 'neutral'}>
-                {selectedClues.length} clue{selectedClues.length === 1 ? '' : 's'}
-              </Pill>
-            </div>
-            <p className="mb-3 text-[13px] italic text-[#9fb3b3]">{selectedLoc.description}</p>
-            <div className="gold-divider mb-3" />
-            <div className="scroll-dark flex-1 space-y-3 overflow-y-auto pr-1" style={{ maxHeight: 360 }}>
-              {selectedClues.length === 0 ? (
-                <p className="text-[14px] text-[#9fb3b3]">
-                  You search carefully but find nothing of interest here. Not every spot hides a clue.
-                </p>
-              ) : (
-                selectedClues.map((clue) => (
-                  <div
-                    key={clue.id}
-                    className="anim-rise rounded-[10px] border border-[rgba(232,184,90,0.3)] bg-[rgba(232,184,90,0.08)] p-3"
+          {/* Clue popover anchored to the clicked marker */}
+          {selectedLoc && selHotspot && (
+            <>
+              <button
+                className="absolute inset-0 z-[3] cursor-default"
+                aria-label="Dismiss clue"
+                onClick={() => setSelected(null)}
+              />
+              <div
+                className="absolute z-[6] w-[min(84vw,320px)]"
+                style={{
+                  left: `${selHotspot.left}%`,
+                  top: `${selHotspot.top}%`,
+                  transform: `translate(${selHotspot.left > 55 ? 'calc(-100% - 16px)' : '16px'}, ${
+                    selHotspot.top > 42 ? 'calc(-100% - 16px)' : '16px'
+                  })`,
+                }}
+              >
+                <div className="anim-pop glass-strong p-3">
+                <div className="mb-1 flex items-start justify-between gap-2">
+                  <h4 className="text-[14px] font-bold leading-tight text-[#FFF8EB]">{selectedLoc.name}</h4>
+                  <button
+                    onClick={() => setSelected(null)}
+                    aria-label="Close"
+                    className="focusable -mr-1 -mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[14px] text-[#9fb3b3] hover:bg-white/10 hover:text-white"
                   >
-                    <div className="mb-1.5 flex items-start gap-2">
-                      <span className="mt-0.5 shrink-0">
-                        <ClueIcon />
-                      </span>
-                      <span className="text-[14px] font-bold leading-snug text-[#FFE3A2]">{clue.title}</span>
-                    </div>
-                    <p className="text-[13px] leading-relaxed text-[#e7eeee]">{clue.text}</p>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        )}
+                    ✕
+                  </button>
+                </div>
+                <p className="mb-2 text-[11px] italic leading-snug text-[#9fb3b3]">{selectedLoc.description}</p>
+                <div className="scroll-dark max-h-[230px] space-y-2 overflow-y-auto pr-1">
+                  {selectedClues.length === 0 ? (
+                    <p className="text-[12.5px] text-[#9fb3b3]">
+                      You search carefully but find nothing of interest here.
+                    </p>
+                  ) : (
+                    selectedClues.map((clue) => (
+                      <div
+                        key={clue.id}
+                        className="rounded-[8px] border border-[rgba(232,184,90,0.3)] bg-[rgba(232,184,90,0.1)] p-2.5"
+                      >
+                        <div className="mb-1 flex items-start gap-1.5">
+                          <span className="mt-0.5 shrink-0">
+                            <ClueIcon />
+                          </span>
+                          <span className="text-[13px] font-bold leading-snug text-[#FFE3A2]">{clue.title}</span>
+                        </div>
+                        <p className="text-[12px] leading-snug text-[#eef4f4]">{clue.text}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Right-aligned interrogation popover over the scene */}
+          {activeSuspectObj && (
+            <>
+              <button
+                className="absolute inset-0 z-[7] cursor-default bg-[#030c10]/45"
+                aria-label="Close interrogation"
+                onClick={() => onSelectSuspect(null)}
+              />
+              <div className="anim-rise absolute bottom-2 right-2 top-2 z-[8] w-[min(92%,380px)]">
+                <div className="glass-strong h-full overflow-hidden rounded-[14px]">
+                  <Interrogation
+                    gameId={gameId}
+                    suspect={activeSuspectObj}
+                    chat={chats[activeSuspectObj.id] ?? []}
+                    onUpdateChat={(turns) => onUpdateChat(activeSuspectObj.id, turns)}
+                    onClose={() => onSelectSuspect(null)}
+                  />
+                </div>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-function LensIcon({ className = '' }: { className?: string }) {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
-      <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" strokeWidth="2.4" />
-      <path d="M15.5 15.5L21 21" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-    </svg>
-  );
-}
 function CheckIcon({ className = '' }: { className?: string }) {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
