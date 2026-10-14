@@ -1,0 +1,14 @@
+.DS_Store
+node_modules/
+client/dist/
+dist/
+build/
+.env
+.databricks/
+.smoke-test/
+test-results/
+playwright-report/
+
+# Auto-generated AppKit types (regenerated at dev/build time)
+shared/appkit-types/
+

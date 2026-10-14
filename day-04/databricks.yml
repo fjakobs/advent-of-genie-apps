@@ -1,0 +1,24 @@
+bundle:
+  name: aogc-day-04
+
+variables:
+  app_name:
+    description: Name of the Databricks App (unique per workspace)
+    default: aogc-day-04
+
+resources:
+  apps:
+    app:
+      name: ${var.app_name}
+      description: "Who Stole Santa's Cookies?, an AI detective game (Advent of Genie Apps, day 4)"
+      source_code_path: .
+      # The serving() plugin calls the model (DATABRICKS_SERVING_ENDPOINT_NAME in app.yaml,
+      # the system endpoint databricks-claude-sonnet-4-5) on behalf of the signed-in user.
+      # No serving_endpoint app resource: app creation rejects system Foundation Model endpoints
+      # with "Endpoint ... does not exist".
+      user_api_scopes:
+        - model-serving
+
+targets:
+  default:
+    default: true

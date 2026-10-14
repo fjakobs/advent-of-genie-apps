@@ -7,6 +7,7 @@ An advent calendar of 24 Databricks Apps, one per day. Each app is built with Ge
 | [01](day-01/) | Ugly-Sweater Photo Booth |
 | [02](day-02/) | Santa's Delivery Command |
 | [03](day-03/) | Secret Santa Organizer |
+| [04](day-04/) | Who Stole Santa's Cookies? |
 
 ## Deploy an app to your workspace
 

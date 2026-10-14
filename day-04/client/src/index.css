@@ -1,0 +1,215 @@
+@import '@databricks/appkit-ui/styles.css';
+
+/* ===========================================================================
+   Advent of Genie Apps — Lakehouse Wonderland design tokens
+   "Who Stole Santa's Cookies?" runs in WONDER mode: a cinematic dark
+   Christmas detective stage beneath the shared navy collection header.
+   =========================================================================== */
+:root {
+  /* Core brand */
+  --color-lava: #ff3621;
+  --color-navy: #0b2026;
+  --color-oat: #f9f7f4;
+  --color-oat-medium: #eeede9;
+  --color-white: #ffffff;
+
+  /* Holiday accents */
+  --color-evergreen: #176b53;
+  --color-evergreen-dark: #10513f;
+  --color-gold: #e8b85a;
+  --color-gold-soft: #fff4d8;
+  --color-berry: #a63c50;
+  --color-ice: #eaf3f7;
+
+  /* Wonder stage */
+  --stage-midnight: #071a22;
+  --stage-navy: #0b2026;
+  --stage-pine: #10483f;
+  --stage-panel: #16343b;
+  --stage-panel-2: #112a30;
+  --ivory: #fff8eb;
+  --gold-bright: #ffcc73;
+  --coral: #ff725f;
+
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --shadow-hover: 0 12px 34px rgba(0, 0, 0, 0.45);
+  --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.55);
+  --glow-gold: 0 0 32px rgba(232, 184, 90, 0.28);
+
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: 'DM Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  color: var(--ivory);
+  background-color: var(--stage-navy);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.font-mono {
+  font-family: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* The immersive layered winter-workshop background for the game stage. */
+.wonder-bg {
+  background-image:
+    radial-gradient(circle at 72% 14%, rgba(23, 107, 83, 0.5), transparent 46%),
+    radial-gradient(circle at 12% 82%, rgba(255, 54, 33, 0.16), transparent 42%),
+    radial-gradient(circle at 85% 90%, rgba(232, 184, 90, 0.12), transparent 40%),
+    linear-gradient(135deg, #071a22 0%, #0b2026 52%, #10483f 100%);
+  background-attachment: fixed;
+}
+
+/* Frosted dark-glass panel used across the stage. */
+.glass {
+  background: rgba(22, 52, 59, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(12px);
+}
+
+.glass-strong {
+  background: rgba(17, 42, 48, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-dialog);
+}
+
+/* Gold hairline divider */
+.gold-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(232, 184, 90, 0.6), transparent);
+}
+
+/* Thin custom scrollbars inside dark panels */
+.scroll-dark {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+.scroll-dark::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scroll-dark::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+.scroll-dark::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Focus ring that reads on the dark stage */
+.focusable:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
+/* ---- Animations (respecting reduced motion) ---- */
+@keyframes wonder-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes wonder-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  70% {
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+@keyframes snowfall {
+  0% {
+    transform: translateY(-10%);
+  }
+  100% {
+    transform: translateY(110%);
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes dot-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  40% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+
+.anim-rise {
+  animation: wonder-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anim-pop {
+  animation: wonder-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anim-twinkle {
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+
+.shimmer-gold {
+  background: linear-gradient(
+    90deg,
+    var(--gold-bright) 0%,
+    #fff4d8 20%,
+    var(--gold-bright) 40%,
+    var(--gold-bright) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 3.5s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise,
+  .anim-pop,
+  .anim-twinkle,
+  .shimmer-gold,
+  .snow-layer span {
+    animation: none !important;
+  }
+}
