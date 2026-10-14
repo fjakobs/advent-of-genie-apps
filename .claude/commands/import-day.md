@@ -29,7 +29,7 @@ Switch to the local branch `day-NN`.
 
 - **First import:** remove `day-NN/.gitkeep`, then run `git archive <branch> | tar -x -C day-NN`, which copies the files without the `.git` folder.
 - **Re-import (update):** find the upstream commit you imported last; it's in the import commit message (`upstream commit <sha>`). Apply only what changed since then, so local edits survive:
-  `git -C <export> diff <last-sha> <branch> > /tmp/day-N.patch && git apply --3way --directory=day-NN /tmp/day-N.patch`
+  `git -C <export> diff --binary <last-sha> <branch> > /tmp/day-N.patch && git apply --3way --directory=day-NN /tmp/day-N.patch`
   Then `diff -rq` the exported tree against `day-NN/`. Only `databricks.yml`, `README.md`, and files you deliberately changed (e.g. `app.yaml` wiring) may differ.
 
 Always record the upstream commit in the commit message.
