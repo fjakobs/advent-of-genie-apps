@@ -12,7 +12,9 @@ Every `day-NN/databricks.yml` must deploy to **any** workspace. The bundle **cre
 - The app resource key is `app`, with `source_code_path: .`. Each app resource's `name` must match a `valueFrom:` in `app.yaml`.
 - **Hardcoded IDs:** Genie app builder often puts IDs straight into `app.yaml` (e.g. `DATABRICKS_GENIE_SPACE_ID: value: "01f1…"`). Grep the source for 32-character hex IDs and warehouse IDs, and switch each one to `valueFrom: <resource name>`.
 - The source app's `.resources` (from `databricks apps get`) can be `null` even when the code needs resources. Trust `app.yaml` and the code.
-- **On-behalf-of-user scopes** (`user_api_scopes`): set them only when code runs as the signed-in user. `*.obo.sql` queries need `sql`. The AppKit `genie()` plugin always runs as the user and needs `dashboards.genie`.
+- **On-behalf-of-user scopes** (`user_api_scopes`): set them only when code runs as the signed-in user. `*.obo.sql` queries need `sql`. The AppKit `genie()` plugin always runs as the user and needs `dashboards.genie`. `serving()` with `.asUser(req)` needs `model-serving`.
+- **Check endpoints with `get`, not `list`:** `databricks serving-endpoints list` is paged in big workspaces and can miss endpoints. Use `databricks serving-endpoints get <name>`.
+- **A failed first deploy can leave an orphan app** in `ERROR` state that the bundle doesn't track (`bundle summary` shows "not deployed"). If you just created it and it never ran, delete it with `databricks apps delete <name>`, wait until `apps get` fails, then deploy again.
 
 ## Lakebase Postgres (`postgres` app resource)
 
@@ -102,7 +104,7 @@ resources:
 
 | Source resource | In the bundle |
 |---|---|
-| `serving_endpoint` | Variable whose default is the `databricks-*` system endpoint name. These exist in every workspace. |
+| `serving_endpoint` / AppKit `serving()` plugin with a `databricks-*` system endpoint | **No `serving_endpoint` app resource.** App creation rejects system Foundation Model endpoints with `RESOURCE_DOES_NOT_EXIST: Endpoint with name '…' does not exist` and leaves the app in `ERROR`, even though the endpoint exists. Keep Genie's static `DATABRICKS_SERVING_ENDPOINT_NAME: value: 'databricks-…'` in `app.yaml` (system endpoint names are the same in every workspace). If the plugin calls `.asUser(req)`, add `user_api_scopes: [model-serving]`. Reference: `day-04/databricks.yml`. |
 | Foundation Model calls from code (e.g. `/serving-endpoints/responses`) | No resource. The app service principal can call `system.ai.*` pay-per-token endpoints. |
 | `uc_securable` / volume | Create the schema and volume in the bundle under a `catalog` variable. |
 | Anything you can't create (job, secret, …) | Variable with no default. Document it in the day's README. Ask the user if unsure. |
