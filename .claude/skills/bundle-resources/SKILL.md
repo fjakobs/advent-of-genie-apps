@@ -13,6 +13,7 @@ Every `day-NN/databricks.yml` must deploy to **any** workspace. The bundle **cre
 - **Hardcoded IDs:** Genie app builder often puts IDs straight into `app.yaml` (e.g. `DATABRICKS_GENIE_SPACE_ID: value: "01f1…"`). Grep the source for 32-character hex IDs and warehouse IDs, and switch each one to `valueFrom: <resource name>`.
 - The source app's `.resources` (from `databricks apps get`) can be `null` even when the code needs resources. Trust `app.yaml` and the code.
 - **On-behalf-of-user scopes** (`user_api_scopes`): set them only when code runs as the signed-in user. `*.obo.sql` queries need `sql`. The AppKit `genie()` plugin always runs as the user and needs `dashboards.genie`. `serving()` with `.asUser(req)` needs `model-serving`.
+- **Leftover scaffold resources:** the AppKit template's `app.yaml` can keep a `valueFrom:` (e.g. `DATABRICKS_WAREHOUSE_ID` → `sql-warehouse`) after the builder drops the plugin that used it. If no code reads the variable and no plugin needs it, remove the entry instead of creating the resource (day 11).
 - **Check endpoints with `get`, not `list`:** `databricks serving-endpoints list` is paged in big workspaces and can miss endpoints. Use `databricks serving-endpoints get <name>`.
 - **A failed first deploy can leave an orphan app** in `ERROR` state that the bundle doesn't track (`bundle summary` shows "not deployed"). If you just created it and it never ran, delete it with `databricks apps delete <name>`, wait until `apps get` fails, then deploy again.
 
@@ -106,6 +107,7 @@ resources:
 |---|---|
 | `serving_endpoint` / AppKit `serving()` plugin with a `databricks-*` system endpoint | **No `serving_endpoint` app resource.** App creation rejects system Foundation Model endpoints with `RESOURCE_DOES_NOT_EXIST: Endpoint with name '…' does not exist` and leaves the app in `ERROR`, even though the endpoint exists. Keep Genie's static `DATABRICKS_SERVING_ENDPOINT_NAME: value: 'databricks-…'` in `app.yaml` (system endpoint names are the same in every workspace). If the plugin calls `.asUser(req)`, add `user_api_scopes: [model-serving]`. Reference: `day-04/databricks.yml`. |
 | Foundation Model calls from code (e.g. `/serving-endpoints/responses`) | No resource. The app service principal can call `system.ai.*` pay-per-token endpoints. |
+| AI Functions REST API (`POST /api/2.0/ai-functions/ai-decide` etc.) | No resource and no user scope when the server calls it as the app service principal (`getExecutionContext().client.config.authenticate(headers)`). Verified on day 11, ~1 s per call. Prefer it to SQL `ai_decide()`: that needs a warehouse, cold-starts, and stalls under parallel calls. Reference: `day-11/server/aiDecide.ts`. |
 | `uc_securable` / volume | Create the schema and volume in the bundle under a `catalog` variable. |
 | Anything you can't create (job, secret, …) | Variable with no default. Document it in the day's README. Ask the user if unsure. |
 
@@ -120,6 +122,12 @@ curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
 # Genie (SSE): look for "status":"COMPLETED"
 curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"content":"How many … in total?"}' https://<app-url>/api/genie/default/messages
+```
+
+```bash
+# AI Functions via the app (day 11)
+curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"state":"Obstacle ahead at x=0.15, open space to the left."}' https://<app-url>/api/ai-decide
 ```
 
 Check `databricks apps logs <app> -p e2-dogfood --tail-lines 60 | grep '\[APP\]'` for startup errors.

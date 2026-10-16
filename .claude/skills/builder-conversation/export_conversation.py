@@ -2,14 +2,19 @@
 """Export a Genie app builder chat history into a day folder.
 
 Writes <out>/conversation.json (all sessions, full records) and <out>/prompts.md
-(only what the user typed). Emails other than the app creator's are redacted,
-because tool output in the transcript can list other users' resources.
+(only what the user typed). Attachments that aren't tracked files in shared/ are
+copied to <out>/attachments/. Emails other than the app creator's are redacted,
+because tool output in the transcript can list other users' resources. Output of
+`databricks … list` commands is dropped for the same reason, and base64 payloads
+(screenshots the builder looked at) are dropped to keep the file small.
 
 Usage: export_conversation.py --app aogc-day-1 --day 1 --out day-01 [--profile e2-dogfood]
+       [--app-id <id> --creator <email>]   # if the app has been deleted
 """
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,17 +26,23 @@ EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 ATTACHED_RE = re.compile(r"^Attached files \(read them with your file tools\):\n((?:- .*\n)+)\n?")
 FILE_TAGS_RE = re.compile(r"^(?:\[[^\]\n]+\.[A-Za-z0-9]+\])+")
 INSPECT_RE = re.compile(r"<inspect>(.*?)</inspect>\s*", re.S)
+BASE64_RE = re.compile(r"[A-Za-z0-9+/]{1000,}={0,2}")
+LIST_CMD_RE = re.compile(r"databricks\s+(?:[\w-]+\s+)?list\b")
 
 
 def databricks(*args, profile):
     return subprocess.run(["databricks", *args, "-p", profile], check=True, capture_output=True, text=True).stdout
 
 
-def load_sessions(app, profile):
-    info = json.loads(databricks("apps", "get", app, "-o", "json", profile=profile))
-    src = f"/Workspace/Users/{info['creator']}/.app-builder/{info['id']}/sessions"
+def load_sessions(info, profile, attachments_dir):
+    """Returns the app's sessions. Copies the builder's attachments/ folder into attachments_dir."""
+    base = f"/Workspace/Users/{info['creator']}/.app-builder/{info['id']}"
+    try:
+        databricks("workspace", "export-dir", f"{base}/attachments", str(attachments_dir), "--overwrite", profile=profile)
+    except subprocess.CalledProcessError:
+        pass  # no attachments
     with tempfile.TemporaryDirectory() as tmp:
-        databricks("workspace", "export-dir", src, tmp, "--overwrite", profile=profile)
+        databricks("workspace", "export-dir", f"{base}/sessions", tmp, "--overwrite", profile=profile)
         titles_file = Path(tmp, "titles.json")
         titles = json.loads(titles_file.read_text()) if titles_file.exists() else {}
         sessions = []
@@ -40,28 +51,61 @@ def load_sessions(app, profile):
             created = next((r.get("createdAt") for r in records if r.get("kind") == "session"), "")
             sessions.append({"id": f.stem, "title": titles.get(f.stem, ""), "createdAt": created, "records": records})
     sessions.sort(key=lambda s: s["createdAt"])
-    return info, sessions
+    return sessions
+
+
+def scrub(sessions):
+    """Drops output of workspace listings (other users' resource names) from tool results."""
+    for s in sessions:
+        listing_calls = set()
+        for r in s["records"]:
+            for item in r.get("items") or []:
+                if item.get("type") == "function_call" and LIST_CMD_RE.search(str(item.get("arguments", ""))):
+                    listing_calls.add(item.get("callId"))
+                elif item.get("type") == "function_call_result" and item.get("callId") in listing_calls:
+                    item["output"] = "<omitted: workspace listing>"
+                    item.pop("clientData", None)  # holds a second copy of the output
+
+
+def tracked_in_shared(name):
+    rel = f"shared/{name}"
+    return subprocess.run(["git", "-C", str(REPO_ROOT), "ls-files", "--error-unmatch", rel], capture_output=True).returncode == 0
+
+
+def attachment_link(path, attachments_dir, out):
+    """Markdown link for an attached file: shared/ if it's a tracked shared file with the same bytes, else a copy in <out>/attachments/."""
+    rel = path.split("/attachments/", 1)[-1]  # <session id>/<uuid>__<name>
+    name = rel.rsplit("/", 1)[-1].split("__", 1)[-1]
+    src = attachments_dir / rel
+    shared = REPO_ROOT / "shared" / name
+    if tracked_in_shared(name) and (not src.exists() or src.read_bytes() == shared.read_bytes()):
+        return f"[`{name}`](<../shared/{name}>)"
+    if not src.exists():
+        return f"`{name}`"
+    (out / "attachments").mkdir(exist_ok=True)
+    shutil.copyfile(src, out / "attachments" / name)
+    return f"[`{name}`](<attachments/{name}>)"
 
 
 def redact(text, keep):
+    text = BASE64_RE.sub("<omitted: base64>", text)
     return EMAIL_RE.sub(lambda m: m.group(0) if m.group(0).lower() == keep.lower() else "<redacted-email>", text)
 
 
-def user_prompts(sessions):
-    for s in sessions:
-        for r in s["records"]:
-            for item in r.get("items") or []:
-                if item.get("type") == "message" and item.get("role") == "user":
-                    c = item.get("content")
-                    text = c if isinstance(c, str) else "".join(p.get("text", "") for p in c or [])
-                    yield r.get("ts", ""), text
+def user_prompts(session):
+    for r in session["records"]:
+        for item in r.get("items") or []:
+            if item.get("type") == "message" and item.get("role") == "user":
+                c = item.get("content")
+                text = c if isinstance(c, str) else "".join(p.get("text", "") for p in c or [])
+                yield r.get("ts", ""), text
 
 
-def render_prompt(ts, text):
+def render_prompt(ts, text, link, level):
     attachments = []
     m = ATTACHED_RE.match(text)
     if m:
-        attachments = [line[2:].rsplit("/", 1)[-1].split("__", 1)[-1] for line in m.group(1).splitlines()]
+        attachments = [link(line[2:]) for line in m.group(1).splitlines()]
         text = text[m.end():]
     text = FILE_TAGS_RE.sub("", text)
     inspected = []
@@ -74,10 +118,9 @@ def render_prompt(ts, text):
     text = INSPECT_RE.sub("", text).strip()
 
     when = datetime.fromisoformat(ts.replace("Z", "+00:00")).strftime("%Y-%m-%d %H:%M UTC") if ts else ""
-    out = [f"## {when}", ""]
+    out = [f"{'#' * level} {when}", ""]
     if attachments:
-        links = [f"[`{a}`](../shared/{a})" if (REPO_ROOT / "shared" / a).exists() else f"`{a}`" for a in attachments]
-        out += [f"_Attached: {', '.join(links)}_", ""]
+        out += [f"_Attached: {', '.join(attachments)}_", ""]
     for el in inspected:
         out += [f"_Selected element: {el}_", ""]
     # Hard line breaks between consecutive lines keep the prompt's own line structure in rendered markdown.
@@ -92,13 +135,29 @@ def main():
     ap.add_argument("--day", required=True, type=int)
     ap.add_argument("--out", required=True)
     ap.add_argument("--profile", default="e2-dogfood")
+    ap.add_argument("--app-id", help="app ID, for an app that has been deleted (its builder chat stays in WSFS)")
+    ap.add_argument("--creator", help="app creator's email, with --app-id")
     args = ap.parse_args()
 
-    info, sessions = load_sessions(args.app, args.profile)
-    if not sessions:
-        sys.exit(f"no builder sessions found for {args.app}")
-    creator = info["creator"]
+    if args.app_id:
+        if not args.creator:
+            ap.error("--app-id needs --creator")
+        info = {"id": args.app_id, "creator": args.creator}
+    else:
+        info = json.loads(databricks("apps", "get", args.app, "-o", "json", profile=args.profile))
     out = Path(args.out)
+    with tempfile.TemporaryDirectory() as attachments_dir:
+        attachments_dir = Path(attachments_dir)
+        sessions = load_sessions(info, args.profile, attachments_dir)
+        scrub(sessions)
+        if not sessions:
+            sys.exit(f"no builder sessions found for {args.app}")
+        shutil.rmtree(out / "attachments", ignore_errors=True)
+        write(args, info, sessions, out, lambda path: attachment_link(path, attachments_dir, out))
+
+
+def write(args, info, sessions, out, link):
+    creator = info["creator"]
 
     conversation = {"app": args.app, "sessions": sessions}
     (out / "conversation.json").write_text(redact(json.dumps(conversation, indent=2, ensure_ascii=False), creator) + "\n")
@@ -110,9 +169,18 @@ def main():
         "The full chat, including the builder's replies and tool calls, is in [`conversation.json`](conversation.json).",
         "",
     ]
-    body = [render_prompt(ts, redact(text, creator)) for ts, text in user_prompts(sessions)]
+    # With several sessions (separate chats in the builder), group prompts under one heading per session.
+    multi = len(sessions) > 1
+    body, count = [], 0
+    for i, s in enumerate(sessions, 1):
+        if multi:
+            when = datetime.fromisoformat(s["createdAt"].replace("Z", "+00:00")).strftime("%Y-%m-%d") if s["createdAt"] else ""
+            body.append(f"## Session {i} ({when}): {redact(s['title'], creator)}\n")
+        for ts, text in user_prompts(s):
+            body.append(render_prompt(ts, redact(text, creator), link, 3 if multi else 2))
+            count += 1
     (out / "prompts.md").write_text("\n".join(header + body).rstrip() + "\n")
-    print(f"{out}/conversation.json: {len(sessions)} session(s); {out}/prompts.md: {len(body)} prompt(s)")
+    print(f"{out}/conversation.json: {len(sessions)} session(s); {out}/prompts.md: {count} prompt(s)")
 
 
 if __name__ == "__main__":

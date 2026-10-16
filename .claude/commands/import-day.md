@@ -14,7 +14,15 @@ databricks apps list -p e2-dogfood -o json | jq -r '.[] | select(.space=="advent
 databricks apps get <app> -p e2-dogfood -o json   # note .resources, .user_api_scopes, .default_source_code_path
 ```
 
-The app name is usually `aogc-day-<N>` (not zero-padded). If you can't find it, ask.
+The app name is usually `aogc-day-<N>` (not zero-padded), but it can vary: retries get a suffix (`aogc-day-5-2`) and names can have typos (`gaoc-day-11`). Only apps in the `advent-of-genie-code` space count; an app with the right name in another space is a draft. If there are several candidates or none, ask.
+
+**The source app may have been deleted** (dogfood caps a workspace at 900 apps, so old source apps get deleted; days 1–5 are gone). Its source code and builder chat stay in the creator's WSFS home:
+
+```bash
+databricks workspace list /Workspace/Users/<creator>/databricks_apps -p e2-dogfood   # source: <app>_<YYYY_MM_DD-HH_MM>
+```
+
+Use that folder as `default_source_code_path`. For the chat's app ID, see the `builder-conversation` skill.
 
 Export `default_source_code_path` into a new, empty temp dir. **The real code is not on `main`.** Genie app builder commits to a `builder/*` branch inside the exported `.git`, and `main` only has the scaffold.
 
@@ -27,10 +35,10 @@ git -C /tmp/aogc-export/day-N log --all --oneline --decorate   # pick the branch
 
 Switch to the local branch `day-NN`.
 
-- **First import:** remove `day-NN/.gitkeep`, then run `git archive <branch> | tar -x -C day-NN`, which copies the files without the `.git` folder.
+- **First import:** `git rm day-NN/.gitkeep && mkdir day-NN` (removing the only file removes the folder), then run `git archive <branch> | tar -x -C day-NN`, which copies the files without the `.git` folder.
 - **Re-import (update):** find the upstream commit you imported last; it's in the import commit message (`upstream commit <sha>`). Apply only what changed since then, so local edits survive:
   `git -C <export> diff --binary <last-sha> <branch> > /tmp/day-N.patch && git apply --3way --directory=day-NN /tmp/day-N.patch`
-  Then `diff -rq` the exported tree against `day-NN/`. Only `databricks.yml`, `README.md`, and files you deliberately changed (e.g. `app.yaml` wiring) may differ.
+  Then `diff -rq` the builder branch against `day-NN/`. Compare against `git archive <branch>` extracted to a temp dir, not the export's working tree, which has `main` checked out. Only `databricks.yml`, `README.md`, and files you deliberately changed (e.g. `app.yaml` wiring) may differ.
 
 Always record the upstream commit in the commit message.
 
@@ -40,15 +48,20 @@ Follow the **`builder-conversation`** skill (`.claude/skills/builder-conversatio
 
 ```bash
 python3 .claude/skills/builder-conversation/export_conversation.py --app <app> --day <N> --out day-NN
+# deleted source app: add --app-id <id> --creator <email>
 ```
 
-This writes `day-NN/conversation.json` (the full chat) and `day-NN/prompts.md` (what the user typed). Rerun it on every re-import, and run the skill's privacy checks before committing.
+This writes `day-NN/conversation.json` (the full chat, all sessions), `day-NN/prompts.md` (what the user typed, grouped by session if there are several), and `day-NN/attachments/` (attached files that aren't in `shared/`). Rerun it on every re-import, and run the skill's privacy checks before committing.
+
+Skim the chat for problems that cost the builder iterations (a wrong API, a resource it later dropped). Capture anything reusable in the matching skill, command, or `shared/` prompt.
 
 ## 4. Write `day-NN/databricks.yml`
 
 Use `day-01/databricks.yml` as the template. Bundle name `aogc-day-NN`. Variable `app_name` (default `aogc-day-NN`), plus `lakebase_project_id` (default `aogc-day-NN`) if the app uses Lakebase. The app resource key is `app`, and `source_code_path: .`. Use a single `default` target with no workspace host.
 
-Declare every resource the app needs, following the **`bundle-resources`** skill (`.claude/skills/bundle-resources/SKILL.md`). It covers Lakebase, SQL warehouses, Genie spaces, serving endpoints, replacing hardcoded IDs, and `user_api_scopes`.
+Declare every resource the app needs, following the **`bundle-resources`** skill (`.claude/skills/bundle-resources/SKILL.md`). It covers Lakebase, SQL warehouses, Genie spaces, serving endpoints, AI Functions, replacing hardcoded IDs, dropping leftover scaffold resources, and `user_api_scopes`.
+
+Grep the app for text people see that shortens the project name (`Advent of Genie` not followed by `Apps`, e.g. in `client/index.html`'s `<title>`) and fix it.
 
 ## 5. Docs
 
@@ -58,6 +71,8 @@ Declare every resource the app needs, following the **`bundle-resources`** skill
 ## 6. Verify with a real deploy
 
 Don't deploy over the original Genie app. The bundle's default name `aogc-day-NN` is different from the source app's `aogc-day-N`.
+
+If app creation fails with `has reached the maximum limit of 900 apps`, the workspace is full. Ask the user which app to delete; never delete one yourself. The bundle may already have created other resources (e.g. a warehouse); the next deploy reuses them.
 
 ```bash
 cd day-NN
