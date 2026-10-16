@@ -57,7 +57,7 @@ Skim the chat for problems that cost the builder iterations (a wrong API, a reso
 
 ## 4. Write `day-NN/databricks.yml`
 
-Use `day-01/databricks.yml` as the template. Bundle name `aogc-day-NN`. Variable `app_name` (default `aogc-day-NN`), plus `lakebase_project_id` (default `aogc-day-NN`) if the app uses Lakebase. The app resource key is `app`, and `source_code_path: .`. Use a single `default` target with no workspace host.
+Use `day-01/databricks.yml` as the template. Bundle name `aogc-day-NN`. Variable `app_name` (default `aogc-day-NN`), plus `lakebase_project_id` (default `aogc-day-NN`) if the app uses Lakebase. The app resource key is `app`, and `source_code_path: .`. Use a single `default` target with no workspace host. Add the `sync: exclude:` block for the chat files and attachments from the `bundle-resources` skill.
 
 Declare every resource the app needs, following the **`bundle-resources`** skill (`.claude/skills/bundle-resources/SKILL.md`). It covers Lakebase, SQL warehouses, Genie spaces, serving endpoints, AI Functions, replacing hardcoded IDs, dropping leftover scaffold resources, and `user_api_scopes`.
 

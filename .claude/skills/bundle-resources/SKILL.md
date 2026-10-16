@@ -9,6 +9,14 @@ Every `day-NN/databricks.yml` must deploy to **any** workspace. The bundle **cre
 
 ## Wiring rules
 
+- **Exclude the docs from sync.** `conversation.json`, `prompts.md`, and `attachments/` aren't app code. Uploading them slows deploys, and attached screenshots made the app's source snapshot fail (`Failed to snapshot source code. An unexpected error occurred`, day 11):
+  ```yaml
+  sync:
+    exclude:
+      - conversation.json
+      - prompts.md
+      - attachments
+  ```
 - The app resource key is `app`, with `source_code_path: .`. Each app resource's `name` must match a `valueFrom:` in `app.yaml`.
 - **Hardcoded IDs:** Genie app builder often puts IDs straight into `app.yaml` (e.g. `DATABRICKS_GENIE_SPACE_ID: value: "01f1…"`). Grep the source for 32-character hex IDs and warehouse IDs, and switch each one to `valueFrom: <resource name>`.
 - The source app's `.resources` (from `databricks apps get`) can be `null` even when the code needs resources. Trust `app.yaml` and the code.
