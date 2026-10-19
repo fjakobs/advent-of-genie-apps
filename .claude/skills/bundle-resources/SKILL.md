@@ -52,7 +52,8 @@ resources:
 ```
 
 - A new project always gets a `production` branch, a `primary` endpoint, and a `databricks-postgres` database, and the endpoint picks up `default_endpoint_settings`. Changing those settings later doesn't touch existing endpoints. Run `/lakebase-scale-to-zero <N>`.
-- `bundle destroy` soft-deletes the project, and its ID stays reserved for 7 days. If the app is recreated but keeps the old database (undelete + `bundle deployment bind db projects/<id>`), the new service principal can't access the schema the old one created. Redeploy with a fresh `--var lakebase_project_id=…` instead. Never drop schemas to recover; ask the user.
+- **A new app can't use the old app's schemas.** Each app gets its own service principal, and the schemas it created (the app's own and AppKit's `appkit` cache schema) belong to that principal. If the app is recreated but the project survives, the app crashes on start with `permission denied for schema <name>`. This happens when someone deletes the app outside the bundle: the next `bundle deploy` logs `Created apps.app` while the project is `unchanged` (days 1 and 3 on 2026-10-19). It also happens after an undelete + `bundle deployment bind db projects/<id>`.
+- **To recover, ask the user first: it loses the database's data.** Then run `databricks postgres delete-project projects/<id> --purge` (a hard delete that frees the ID at once), `databricks bundle destroy --auto-approve`, wait until `databricks apps get <app>` fails, and run `bundle deploy` and `bundle run app`. Without `--purge`, `bundle destroy` only soft-deletes the project, which keeps its ID reserved for 7 days; the alternative is a fresh `--var lakebase_project_id=…`. Never drop schemas to recover.
 - Reference: `day-01/databricks.yml`.
 
 ## SQL warehouse (`sql_warehouse` app resource, `analytics()` plugin, `config/queries/`)

@@ -21,7 +21,7 @@ databricks bundle run app -p my-ws      # builds and starts the app, prints its 
 
 App and Lakebase project names default to `aogc-day-NN` and must be unique in the workspace. To deploy under different names, add `--var app_name=<name> --var lakebase_project_id=<id>` to `deploy` and `run`.
 
-To remove everything, run `databricks bundle destroy -p my-ws`. This deletes the app and soft-deletes the Lakebase project, which keeps its ID reserved for 7 days. To redeploy within those 7 days, use a new `lakebase_project_id`. Don't undelete and reuse the old project with a new app: its schema is owned by the old app's service principal, and the new app can't access it.
+To remove everything, run `databricks bundle destroy -p my-ws`. This deletes the app and soft-deletes the Lakebase project, which keeps its ID reserved for 7 days. To reuse the ID sooner, first delete the project permanently with `databricks postgres delete-project projects/<id> --purge -p my-ws`, or redeploy with a new `lakebase_project_id`. Don't pair the old project with a new app (for example after deleting just the app): its schema is owned by the old app's service principal, and the new app crashes with `permission denied for schema`.
 
 ## Repo layout
 
