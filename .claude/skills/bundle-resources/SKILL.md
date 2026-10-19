@@ -9,7 +9,7 @@ Every `day-NN/databricks.yml` must deploy to **any** workspace. The bundle **cre
 
 ## Wiring rules
 
-- **Exclude the docs from sync.** `conversation.json`, `prompts.md`, and `attachments/` aren't app code. Uploading them slows deploys, and attached screenshots made the app's source snapshot fail (`Failed to snapshot source code. An unexpected error occurred`, day 11):
+- **Exclude the docs from sync.** `conversation.json`, `prompts.md`, and `attachments/` aren't app code. Uploading them slows deploys, and attached screenshots made the app's source snapshot fail (`Failed to snapshot source code. An unexpected error occurred`, day 11). List only paths that exist: `validate --strict` fails on a pattern that matches nothing (e.g. `attachments` in a day without attachments):
   ```yaml
   sync:
     exclude:
@@ -22,6 +22,7 @@ Every `day-NN/databricks.yml` must deploy to **any** workspace. The bundle **cre
 - The source app's `.resources` (from `databricks apps get`) can be `null` even when the code needs resources. Trust `app.yaml` and the code.
 - **On-behalf-of-user scopes** (`user_api_scopes`): set them only when code runs as the signed-in user. `*.obo.sql` queries need `sql`. The AppKit `genie()` plugin always runs as the user and needs `dashboards.genie`. `serving()` with `.asUser(req)` needs `model-serving`.
 - **Leftover scaffold resources:** the AppKit template's `app.yaml` can keep a `valueFrom:` (e.g. `DATABRICKS_WAREHOUSE_ID` → `sql-warehouse`) after the builder drops the plugin that used it. If no code reads the variable and no plugin needs it, remove the entry instead of creating the resource (day 11).
+- **pnpm apps:** if the build fails with `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH … "pnpmfileChecksum" configuration doesn't match`, delete the `pnpmfileChecksum:` line from `pnpm-lock.yaml`. The builder's sandbox has an (empty) pnpmfile that the Apps build doesn't (day 7).
 - **Check endpoints with `get`, not `list`:** `databricks serving-endpoints list` is paged in big workspaces and can miss endpoints. Use `databricks serving-endpoints get <name>`.
 - **A failed first deploy can leave an orphan app** in `ERROR` state that the bundle doesn't track (`bundle summary` shows "not deployed"). If you just created it and it never ran, delete it with `databricks apps delete <name>`, wait until `apps get` fails, then deploy again.
 

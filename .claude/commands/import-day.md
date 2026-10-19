@@ -53,6 +53,8 @@ python3 .claude/skills/builder-conversation/export_conversation.py --app <app> -
 
 This writes `day-NN/conversation.json` (the full chat, all sessions), `day-NN/prompts.md` (what the user typed, grouped by session if there are several), and `day-NN/attachments/` (attached files that aren't in `shared/`). Rerun it on every re-import, and run the skill's privacy checks before committing.
 
+Check whether the builder finished: read its last assistant message (it can stop mid-task, e.g. "Now JoinEntry handlers:"), and check `databricks apps get <app>`. If `active_deployment` is empty, the code never ran on Databricks, so expect deploy problems. Report unfinished work (e.g. missing generated images) to the user; fix it in the builder, not by hand.
+
 Skim the chat for problems that cost the builder iterations (a wrong API, a resource it later dropped). Capture anything reusable in the matching skill, command, or `shared/` prompt.
 
 ## 4. Write `day-NN/databricks.yml`
@@ -87,4 +89,6 @@ Leave the deployment running and report its URL. If the app has Lakebase, run `/
 
 ## 7. Commit
 
-Switch to the local branch `day-NN` and commit `day-NN/` (including `conversation.json` and `prompts.md`) and the root README row there, using the repo's commit attribution. Then run `scripts/restack-days.sh` to move the later day branches onto it. **Don't push.** Days go public only through `/publish-day <N>`.
+Switch to the local branch `day-NN` and commit `day-NN/` (including `conversation.json` and `prompts.md`) and the root README row there, using the repo's commit attribution. Then run `scripts/restack-days.sh` to move the later day branches onto it.
+
+Importing out of order makes the restack conflict on the root README table when a later day already added its row. Before resolving, save the tip of the conflicting branch (`git rev-parse day-MM`, still the old tip mid-rebase). Keep both rows in day order, then `git add README.md && GIT_EDITOR=true git rebase --continue`. The script stops at the conflict, so move each remaining branch yourself, in order: `git rebase --onto <new parent> <parent's old tip> day-KK`. **Don't push.** Days go public only through `/publish-day <N>`.
