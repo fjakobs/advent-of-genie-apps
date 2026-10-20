@@ -140,4 +140,6 @@ curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"state":"Obstacle ahead at x=0.15, open space to the left."}' https://<app-url>/api/ai-decide
 ```
 
+WebSockets work through the Apps proxy with the same bearer token. Use Node's built-in `WebSocket` (`new WebSocket(url, { headers: { Authorization: `Bearer ${token}` } })`, Node 22+) with `wss://<app-url>/<path>`; no package install is needed (day 7).
+
 Check `databricks apps logs <app> -p e2-dogfood --tail-lines 60 | grep '\[APP\]'` for startup errors.

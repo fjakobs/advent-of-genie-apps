@@ -38,6 +38,7 @@ Switch to the local branch `day-NN`.
 - **First import:** `git rm day-NN/.gitkeep && mkdir day-NN` (removing the only file removes the folder), then run `git archive <branch> | tar -x -C day-NN`, which copies the files without the `.git` folder.
 - **Re-import (update):** find the upstream commit you imported last; it's in the import commit message (`upstream commit <sha>`). Apply only what changed since then, so local edits survive:
   `git -C <export> diff --binary <last-sha> <branch> > /tmp/day-N.patch && git apply --3way --directory=day-NN /tmp/day-N.patch`
+  If upstream also changed a file you edited locally (e.g. `app.yaml`, `pnpm-lock.yaml`), `git apply` rejects the whole patch (`repository lacks the necessary blob to perform 3-way merge`). Apply the rest with `--exclude=day-NN/<file>` (the pattern includes the `--directory` prefix), copy upstream's version with `git -C <export> show <branch>:<file> > day-NN/<file>`, then redo the local edit only if it's still needed.
   Then `diff -rq` the builder branch against `day-NN/`. Compare against `git archive <branch>` extracted to a temp dir, not the export's working tree, which has `main` checked out. Only `databricks.yml`, `README.md`, and files you deliberately changed (e.g. `app.yaml` wiring) may differ.
 
 Always record the upstream commit in the commit message.
