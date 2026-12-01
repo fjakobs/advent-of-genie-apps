@@ -33,16 +33,19 @@ const ImageResponse = z.object({
 });
 
 /**
- * Render tiers trade speed for detail. Turbo and Balanced use the GPT-5 family
- * through the Responses API `image_generation` tool; `quality: low` roughly
- * halves generation time versus `high`. Deluxe uses Gemini Nano Banana through
- * Unity Gateway, falling back to GPT-5 where that model service doesn't exist.
+ * Render tiers trade speed for detail. Turbo and Balanced call a GPT model through
+ * the Responses API `image_generation` tool, which renders with GPT Image 2.6
+ * Sunburst; `quality: low` roughly halves generation time versus `high`.
+ * Deluxe renders with Gemini Nano Banana through Unity Gateway; its `model` and
+ * `quality` are only the fallback for workspaces without that model service.
  */
 export const MODEL_TIERS = {
-  turbo: { label: 'Turbo', hint: 'Fastest · ~25s', model: 'databricks-gpt-5-nano', quality: 'low' },
-  balanced: { label: 'Balanced', hint: 'More detail · ~45s', model: 'databricks-gpt-5-mini', quality: 'medium' },
-  deluxe: { label: 'Deluxe', hint: 'Gemini Nano Banana · ~25s', model: 'databricks-gpt-5', quality: 'high' },
+  turbo: { label: 'Turbo', hint: 'Fastest · ~15s', model: 'databricks-gpt-5-4-nano', quality: 'low' },
+  balanced: { label: 'Balanced', hint: 'More detail · ~25s', model: 'databricks-gpt-5-4-mini', quality: 'medium' },
+  deluxe: { label: 'Deluxe', hint: 'Gemini Nano Banana · ~25s', model: 'databricks-gpt-5-5', quality: 'high' },
 } as const;
+
+const IMAGE_TOOL_MODEL = 'gpt-image-2.6-sunburst';
 
 const GEMINI_MODEL_SERVICE = 'system.ai.gemini-nano-banana-2-1';
 
@@ -114,13 +117,21 @@ export async function generateImage(
         },
       ]
     : prompt;
-  const body = ImageResponse.parse(
-    await callServing('/serving-endpoints/responses', {
+  const request = (toolModel?: string) =>
+    callServing('/serving-endpoints/responses', {
       model,
       input,
-      tools: [{ type: 'image_generation', output_format: 'jpeg', quality }],
-    })
-  );
+      tools: [{ type: 'image_generation', output_format: 'jpeg', quality, ...(toolModel ? { model: toolModel } : {}) }],
+    });
+  let raw: unknown;
+  try {
+    raw = await request(IMAGE_TOOL_MODEL);
+  } catch (err) {
+    // Workspaces without Sunburst reject the tool model; use the tool's default image model there.
+    if (!(err instanceof ServingError && err.status === 400 && err.message.includes(IMAGE_TOOL_MODEL))) throw err;
+    raw = await request();
+  }
+  const body = ImageResponse.parse(raw);
   const call = body.output.find((o) => o.type === 'image_generation_call' && o.result);
   if (!call?.result) throw new Error('The model returned no image. Try a different photo or scene.');
   return `data:image/${call.output_format ?? 'jpeg'};base64,${call.result}`;

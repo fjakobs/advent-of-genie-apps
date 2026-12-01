@@ -11,7 +11,7 @@ export interface TierOption {
 
 /** Mirrors MODEL_TIERS in server/imageGeneration.ts. */
 export const TIERS: TierOption[] = [
-  { id: 'turbo', label: 'Turbo', hint: 'Fastest · ~25s', icon: Zap },
-  { id: 'balanced', label: 'Balanced', hint: 'More detail · ~45s', icon: Gauge },
+  { id: 'turbo', label: 'Turbo', hint: 'Fastest · ~15s', icon: Zap },
+  { id: 'balanced', label: 'Balanced', hint: 'More detail · ~25s', icon: Gauge },
   { id: 'deluxe', label: 'Deluxe', hint: 'Gemini Nano Banana · ~25s', icon: Gem },
 ];
