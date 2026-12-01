@@ -25,7 +25,7 @@ To remove everything, run `databricks bundle destroy -p my-ws`. This deletes the
 
 ## Repo layout
 
-- `day-01/` … `day-24/` hold one app each. Each folder has a `databricks.yml` that declares the app and the resources it needs, plus `prompts.md` and `conversation.json`, which show how the app was built in Genie app builder.
+- `day-NN/` holds one app per published day; a new folder appears each day. Each folder has a `databricks.yml` that declares the app and the resources it needs, plus `prompts.md` and `conversation.json`, which show how the app was built in Genie app builder.
 - `shared/` holds prompts that Genie app builder gets for every app:
   - `advent-of-genie-design-system.txt` is the shared visual design system ("Lakehouse Wonderland").
   - `image-generation.md` covers generating or editing one image from a button click.
