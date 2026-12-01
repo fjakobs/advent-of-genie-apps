@@ -1,6 +1,15 @@
 import { getExecutionContext } from '@databricks/appkit';
 import { z } from 'zod';
 
+class ServingError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+  }
+}
+
 async function callServing(path: string, payload: unknown): Promise<unknown> {
   const { config } = getExecutionContext().client;
   await config.ensureResolved();
@@ -13,7 +22,7 @@ async function callServing(path: string, payload: unknown): Promise<unknown> {
     signal: AbortSignal.timeout(280_000),
   });
   const text = await res.text();
-  if (!res.ok) throw new Error(`Serving request failed (${res.status}): ${text.slice(0, 400)}`);
+  if (!res.ok) throw new ServingError(`Serving request failed (${res.status}): ${text.slice(0, 400)}`, res.status);
   return JSON.parse(text);
 }
 
@@ -24,15 +33,53 @@ const ImageResponse = z.object({
 });
 
 /**
- * Render tiers trade speed for detail. All use the GPT-5 family through the
- * Responses API `image_generation` tool (the only family that supports it here).
- * `quality: low` roughly halves generation time versus `high`.
+ * Render tiers trade speed for detail. Turbo and Balanced use the GPT-5 family
+ * through the Responses API `image_generation` tool; `quality: low` roughly
+ * halves generation time versus `high`. Deluxe uses Gemini Nano Banana through
+ * Unity Gateway, falling back to GPT-5 where that model service doesn't exist.
  */
 export const MODEL_TIERS = {
   turbo: { label: 'Turbo', hint: 'Fastest · ~25s', model: 'databricks-gpt-5-nano', quality: 'low' },
   balanced: { label: 'Balanced', hint: 'More detail · ~45s', model: 'databricks-gpt-5-mini', quality: 'medium' },
-  deluxe: { label: 'Deluxe', hint: 'Best detail · slowest', model: 'databricks-gpt-5', quality: 'high' },
+  deluxe: { label: 'Deluxe', hint: 'Gemini Nano Banana · ~25s', model: 'databricks-gpt-5', quality: 'high' },
 } as const;
+
+const GEMINI_MODEL_SERVICE = 'system.ai.gemini-nano-banana-2-1';
+
+const GeminiResponse = z.object({
+  candidates: z
+    .array(
+      z.object({
+        content: z
+          .object({
+            parts: z
+              .array(
+                z.object({ inlineData: z.object({ mimeType: z.string(), data: z.string() }).optional() }).loose()
+              )
+              .default([]),
+          })
+          .optional(),
+      })
+    )
+    .default([]),
+});
+
+/** Gemini returns draft images while it thinks; the last image part is the final one. */
+async function generateWithGemini(prompt: string, referenceDataUrl: string | undefined): Promise<string> {
+  const reference = referenceDataUrl?.match(/^data:(image\/[\w+.-]+);base64,(.*)$/s);
+  const parts: unknown[] = [{ text: prompt }];
+  if (reference) parts.push({ inlineData: { mimeType: reference[1], data: reference[2] } });
+  const body = GeminiResponse.parse(
+    await callServing(`/ai-gateway/gemini/v1beta/models/${GEMINI_MODEL_SERVICE}:generateContent`, {
+      contents: [{ role: 'user', parts }],
+      generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+    })
+  );
+  const images = (body.candidates[0]?.content?.parts ?? []).filter((p) => p.inlineData);
+  const image = images[images.length - 1]?.inlineData;
+  if (!image) throw new Error('The model returned no image. Try a different photo or scene.');
+  return `data:${image.mimeType};base64,${image.data}`;
+}
 
 export type TierId = keyof typeof MODEL_TIERS;
 
@@ -46,6 +93,15 @@ export async function generateImage(
   referenceDataUrl: string | undefined,
   tier: TierId = 'turbo'
 ): Promise<string> {
+  if (tier === 'deluxe') {
+    try {
+      return await generateWithGemini(prompt, referenceDataUrl);
+    } catch (err) {
+      // Not every workspace has Unity Gateway or this model service yet.
+      if (!(err instanceof ServingError && (err.status === 403 || err.status === 404))) throw err;
+      console.warn('[deluxe] Gemini unavailable, falling back to GPT-5:', err.message);
+    }
+  }
   const { model, quality } = resolveTier(tier);
   const input = referenceDataUrl
     ? [

@@ -13,5 +13,5 @@ export interface TierOption {
 export const TIERS: TierOption[] = [
   { id: 'turbo', label: 'Turbo', hint: 'Fastest · ~25s', icon: Zap },
   { id: 'balanced', label: 'Balanced', hint: 'More detail · ~45s', icon: Gauge },
-  { id: 'deluxe', label: 'Deluxe', hint: 'Best detail · slowest', icon: Gem },
+  { id: 'deluxe', label: 'Deluxe', hint: 'Gemini Nano Banana · ~25s', icon: Gem },
 ];
