@@ -151,3 +151,6 @@ vite.config.ts.timestamp-*
 # Databricks
 .databricks/
 .DS_Store
+
+# Editor settings
+.vscode/
