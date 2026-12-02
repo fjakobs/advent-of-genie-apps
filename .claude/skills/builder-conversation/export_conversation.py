@@ -27,6 +27,11 @@ ATTACHED_RE = re.compile(r"^Attached files \(read them with your file tools\):\n
 FILE_TAGS_RE = re.compile(r"^(?:\[[^\]\n]+\.[A-Za-z0-9]+\])+")
 INSPECT_RE = re.compile(r"<inspect>(.*?)</inspect>\s*", re.S)
 BASE64_RE = re.compile(r"[A-Za-z0-9+/]{1000,}={0,2}")
+# Messages the builder injects into the chat as user turns: status updates, not typed by the user.
+HARNESS_RE = re.compile(r"<(context-state|task-result|system-reminder)\b.*?</\1>", re.S)
+BUILDER_NOTE_PREFIX = "App Builder note, not from the user:"
+# A UI action (e.g. picking a design); the text outside the block is the label the user clicked.
+BUILDER_ACTION_RE = re.compile(r"<builder-instructions>.*?</builder-instructions>", re.S)
 LIST_CMD_RE = re.compile(r"databricks\s+(?:[\w-]+\s+)?list\b")
 
 
@@ -92,16 +97,28 @@ def redact(text, keep):
     return EMAIL_RE.sub(lambda m: m.group(0) if m.group(0).lower() == keep.lower() else "<redacted-email>", text)
 
 
-def user_prompts(session):
+def user_prompts(session, seen):
+    """Yields (ts, text, clicked) for what the user typed or clicked. `seen` holds message IDs
+    already yielded: a later session can start by replaying an earlier one's messages."""
     for r in session["records"]:
         for item in r.get("items") or []:
             if item.get("type") == "message" and item.get("role") == "user":
                 c = item.get("content")
                 text = c if isinstance(c, str) else "".join(p.get("text", "") for p in c or [])
-                yield r.get("ts", ""), text
+                key = item.get("id") or text  # replayed messages often have no ID
+                if key in seen:
+                    continue
+                seen.add(key)
+                text = HARNESS_RE.sub("", text).replace("\u2060", "").strip()
+                if not text or text.startswith(BUILDER_NOTE_PREFIX):
+                    continue
+                clicked = bool(BUILDER_ACTION_RE.search(text))
+                text = BUILDER_ACTION_RE.sub("", text).strip()
+                if text:
+                    yield r.get("ts", ""), text, clicked
 
 
-def render_prompt(ts, text, link, level):
+def render_prompt(ts, text, link, level, clicked=False):
     attachments = []
     m = ATTACHED_RE.match(text)
     if m:
@@ -119,6 +136,8 @@ def render_prompt(ts, text, link, level):
 
     when = datetime.fromisoformat(ts.replace("Z", "+00:00")).strftime("%Y-%m-%d %H:%M UTC") if ts else ""
     out = [f"{'#' * level} {when}", ""]
+    if clicked:
+        return "\n".join(out + [f"_Clicked: {text}_", ""])
     if attachments:
         out += [f"_Attached: {', '.join(attachments)}_", ""]
     for el in inspected:
@@ -172,12 +191,13 @@ def write(args, info, sessions, out, link):
     # With several sessions (separate chats in the builder), group prompts under one heading per session.
     multi = len(sessions) > 1
     body, count = [], 0
+    seen = set()
     for i, s in enumerate(sessions, 1):
         if multi:
             when = datetime.fromisoformat(s["createdAt"].replace("Z", "+00:00")).strftime("%Y-%m-%d") if s["createdAt"] else ""
             body.append(f"## Session {i} ({when}): {redact(s['title'], creator)}\n")
-        for ts, text in user_prompts(s):
-            body.append(render_prompt(ts, redact(text, creator), link, 3 if multi else 2))
+        for ts, text, clicked in user_prompts(s, seen):
+            body.append(render_prompt(ts, redact(text, creator), link, 3 if multi else 2, clicked))
             count += 1
     (out / "prompts.md").write_text("\n".join(header + body).rstrip() + "\n")
     print(f"{out}/conversation.json: {len(sessions)} session(s); {out}/prompts.md: {count} prompt(s)")
