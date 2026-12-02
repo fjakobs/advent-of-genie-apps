@@ -2,17 +2,18 @@
 
 You are building one app in the Advent of Genie Apps collection. Follow this guide whenever the app-specific prompt asks you to generate or edit an image. It covers one pattern: the user clicks a button, and the app generates one image or edits the current one. Copy the code below as written. Adapt only the prompt text and the UI.
 
-Use the Databricks Foundation Model endpoint `databricks-gpt-5` through the Responses API with the `image_generation` tool. One endpoint both generates and edits. `system.ai.*` endpoints need no app resource and no OBO, because calls run as the app service principal (your own credentials in local dev).
+Use the Databricks Foundation Model endpoint `databricks-gpt-5-4-mini` through the Responses API with the `image_generation` tool, rendering with `gpt-image-2.6-sunburst`. One endpoint both generates and edits. Don't use `databricks-gpt-5`, `-5-mini`, or `-5-nano`: they're deprecated and return `400`. `system.ai.*` endpoints need no app resource and no OBO, because calls run as the app service principal (your own credentials in local dev).
 
 ## Rules
 
-- **Stream the response.** GPT-5 image calls take 25–110s. Spaces apps return a `502` on plain responses after 60s. Flush headers first, then send a heartbeat every 10s. The hard cap is 5 minutes.
+- **Stream the response.** Image calls take 12–30s, and longer at `quality: high` or under load. Spaces apps return a `502` on plain responses after 60s. Flush headers first, then send a heartbeat every 10s. The hard cap is 5 minutes.
 - **Set `output_format: "jpeg"`.** A PNG at medium/high quality goes over the 4 MB response limit and fails with `400 MAX_READ_SIZE_EXCEEDED`.
 - **Use native `fetch`.** The SDK HTTP client times out after 5s, which shows up as a misleading `502`.
 - **Use `getExecutionContext().client`.** The top-level `getWorkspaceClient()` export belongs to Lakebase and throws.
 - **Raise `server({ bodyLimit: '25mb' })`.** The 1 MB default rejects reference images with a `413`.
 - **To edit, send the previous image back as a data URL.** `previous_response_id` isn't supported. Downscale uploads client-side first (max edge ~1536px, JPEG).
 - **Don't use top-level `background`, `store`, or `previous_response_id`.** They return `400`.
+- **Fall back if Sunburst is unknown.** Some workspaces reject the tool's `model` with `400 … does not exist`. Retry without it, which uses the tool's default image model.
 
 ## Server
 
@@ -33,9 +34,17 @@ async function callServing(path: string, payload: unknown): Promise<unknown> {
     signal: AbortSignal.timeout(280_000),
   });
   const text = await res.text();
-  if (!res.ok) throw new Error(`Serving request failed (${res.status}): ${text.slice(0, 400)}`);
+  if (!res.ok) throw new ServingError(`Serving request failed (${res.status}): ${text.slice(0, 400)}`, res.status);
   return JSON.parse(text);
 }
+
+class ServingError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+const IMAGE_MODEL = 'gpt-image-2.6-sunburst';
 
 const ImageResponse = z.object({
   output: z.array(z.object({ type: z.string(), result: z.string().optional(), output_format: z.string().optional() }).loose()),
@@ -49,11 +58,20 @@ export async function generateImage(prompt: string, referenceDataUrl?: string): 
         { type: 'input_image', image_url: referenceDataUrl },
       ] }]
     : prompt;
-  const body = ImageResponse.parse(await callServing('/serving-endpoints/responses', {
-    model: 'databricks-gpt-5',
+  const request = (imageModel?: string) => callServing('/serving-endpoints/responses', {
+    model: 'databricks-gpt-5-4-mini', // or databricks-gpt-5-4-nano: a little faster
     input,
-    tools: [{ type: 'image_generation', output_format: 'jpeg' }], // optional: size, quality (low|medium|high)
-  }));
+    // optional: size, quality (low|medium|high)
+    tools: [{ type: 'image_generation', output_format: 'jpeg', ...(imageModel ? { model: imageModel } : {}) }],
+  });
+  let raw: unknown;
+  try {
+    raw = await request(IMAGE_MODEL);
+  } catch (err) {
+    if (!(err instanceof ServingError && err.status === 400 && err.message.includes(IMAGE_MODEL))) throw err;
+    raw = await request(); // workspace without Sunburst
+  }
+  const body = ImageResponse.parse(raw);
   const call = body.output.find((o) => o.type === 'image_generation_call' && o.result);
   if (!call?.result) throw new Error('The model returned no image. Rephrase the prompt.');
   return `data:image/${call.output_format ?? 'jpeg'};base64,${call.result}`;
