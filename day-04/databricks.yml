@@ -1,6 +1,12 @@
 bundle:
   name: aogc-day-04
 
+# The builder chat documents the day; it isn't app code.
+sync:
+  exclude:
+    - conversation.json
+    - prompts.md
+
 variables:
   app_name:
     description: Name of the Databricks App (unique per workspace)
