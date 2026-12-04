@@ -17,7 +17,7 @@ Genie app builder keeps each app's chat in WSFS, not in the app source:
 
 In a `turn`, `items` holds `message` items (`role: user|assistant`), `function_call` items, and `function_call_result` items (matched by `callId`). User message `content` is a plain string. A result can keep a second copy of its output in `clientData.toolOutputInfo`.
 
-**One app can have several sessions.** Each "new chat" in the builder is its own session, e.g. day 11 has one for building the game and a second for a `/design` rendering playground. Sessions share the app and its git branch, so a later session continues the earlier one's code.
+**One app can have several sessions.** Each "new chat" in the builder is its own session, e.g. day 12 has one for building the game and a second for a `/design` rendering playground. Sessions share the app and its git branch, so a later session continues the earlier one's code.
 
 **This folder outlives the app.** Deleting the app leaves `.app-builder/<app id>/` in place (days 1–5 were deleted). Find the ID by session title, then pass `--app-id <id> --creator <email>`:
 

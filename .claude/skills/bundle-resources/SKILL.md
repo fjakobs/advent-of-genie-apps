@@ -9,7 +9,7 @@ Every `day-NN/databricks.yml` must deploy to **any** workspace. The bundle **cre
 
 ## Wiring rules
 
-- **Exclude the docs from sync.** `conversation.json`, `prompts.md`, and `attachments/` aren't app code. Uploading them slows deploys, and attached screenshots made the app's source snapshot fail (`Failed to snapshot source code. An unexpected error occurred`, day 11). List only paths that exist: `validate --strict` fails on a pattern that matches nothing (e.g. `attachments` in a day without attachments):
+- **Exclude the docs from sync.** `conversation.json`, `prompts.md`, and `attachments/` aren't app code. Uploading them slows deploys, and attached screenshots made the app's source snapshot fail (`Failed to snapshot source code. An unexpected error occurred`, day 12). List only paths that exist: `validate --strict` fails on a pattern that matches nothing (e.g. `attachments` in a day without attachments):
   ```yaml
   sync:
     exclude:
@@ -21,8 +21,8 @@ Every `day-NN/databricks.yml` must deploy to **any** workspace. The bundle **cre
 - **Hardcoded IDs:** Genie app builder often puts IDs straight into `app.yaml` (e.g. `DATABRICKS_GENIE_SPACE_ID: value: "01f1…"`). Grep the source for 32-character hex IDs and warehouse IDs, and switch each one to `valueFrom: <resource name>`.
 - The source app's `.resources` (from `databricks apps get`) can be `null` even when the code needs resources. Trust `app.yaml` and the code.
 - **On-behalf-of-user scopes** (`user_api_scopes`): set them only when code runs as the signed-in user. `*.obo.sql` queries need `sql`. The AppKit `genie()` plugin always runs as the user and needs `dashboards.genie`. `serving()` with `.asUser(req)` needs `model-serving`.
-- **Leftover scaffold resources:** the AppKit template's `app.yaml` can keep a `valueFrom:` (e.g. `DATABRICKS_WAREHOUSE_ID` → `sql-warehouse`) after the builder drops the plugin that used it. If no code reads the variable and no plugin needs it, remove the entry instead of creating the resource (day 11).
-- **pnpm apps:** if the build fails with `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH … "pnpmfileChecksum" configuration doesn't match`, delete the `pnpmfileChecksum:` line from `pnpm-lock.yaml`. The builder's sandbox has an (empty) pnpmfile that the Apps build doesn't (day 7).
+- **Leftover scaffold resources:** the AppKit template's `app.yaml` can keep a `valueFrom:` (e.g. `DATABRICKS_WAREHOUSE_ID` → `sql-warehouse`) after the builder drops the plugin that used it. If no code reads the variable and no plugin needs it, remove the entry instead of creating the resource (day 12).
+- **pnpm apps:** if the build fails with `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH … "pnpmfileChecksum" configuration doesn't match`, delete the `pnpmfileChecksum:` line from `pnpm-lock.yaml`. The builder's sandbox has an (empty) pnpmfile that the Apps build doesn't (day 8).
 - **One workspace per local checkout.** `day-NN/.databricks/` caches bundle state per *target*, not per workspace. Deploying the same folder with a different `-p` reuses the other workspace's resource IDs (day 1 on Azure dogfood looked for the E2 Lakebase project). To deploy to a second workspace, use a fresh clone, or move `.databricks/` aside and put it back afterwards.
 - **Workspace support varies.** Azure dogfood (`azure-dogfood` profile) rejects Lakebase (`Lakebase is currently not supported for this workspace`), so days with Lakebase can't run there.
 - **Check endpoints with `get`, not `list`:** `databricks serving-endpoints list` is paged in big workspaces and can miss endpoints. Use `databricks serving-endpoints get <name>`.
@@ -120,7 +120,7 @@ resources:
 |---|---|
 | `serving_endpoint` / AppKit `serving()` plugin with a `databricks-*` system endpoint | **No `serving_endpoint` app resource.** App creation rejects system Foundation Model endpoints with `RESOURCE_DOES_NOT_EXIST: Endpoint with name '…' does not exist` and leaves the app in `ERROR`, even though the endpoint exists. Keep Genie's static `DATABRICKS_SERVING_ENDPOINT_NAME: value: 'databricks-…'` in `app.yaml` (system endpoint names are the same in every workspace). If the plugin calls `.asUser(req)`, add `user_api_scopes: [model-serving]`. Reference: `day-04/databricks.yml`. |
 | Foundation Model calls from code (e.g. `/serving-endpoints/responses`) | No resource. The app service principal can call `system.ai.*` pay-per-token endpoints. |
-| AI Functions REST API (`POST /api/2.0/ai-functions/ai-decide` etc.) | No resource and no user scope when the server calls it as the app service principal (`getExecutionContext().client.config.authenticate(headers)`). Verified on day 11, ~1 s per call. Prefer it to SQL `ai_decide()`: that needs a warehouse, cold-starts, and stalls under parallel calls. Reference: `day-11/server/aiDecide.ts`. |
+| AI Functions REST API (`POST /api/2.0/ai-functions/ai-decide` etc.) | No resource and no user scope when the server calls it as the app service principal (`getExecutionContext().client.config.authenticate(headers)`). Verified on day 12, ~1 s per call. Prefer it to SQL `ai_decide()`: that needs a warehouse, cold-starts, and stalls under parallel calls. Reference: `day-12/server/aiDecide.ts`. |
 | `uc_securable` / volume | Create the schema and volume in the bundle under a `catalog` variable. |
 | Anything you can't create (job, secret, …) | Variable with no default. Document it in the day's README. Ask the user if unsure. |
 
@@ -138,11 +138,11 @@ curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
 ```
 
 ```bash
-# AI Functions via the app (day 11)
+# AI Functions via the app (day 12)
 curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"state":"Obstacle ahead at x=0.15, open space to the left."}' https://<app-url>/api/ai-decide
 ```
 
-WebSockets work through the Apps proxy with the same bearer token. Use Node's built-in `WebSocket` (`new WebSocket(url, { headers: { Authorization: `Bearer ${token}` } })`, Node 22+) with `wss://<app-url>/<path>`; no package install is needed (day 7).
+WebSockets work through the Apps proxy with the same bearer token. Use Node's built-in `WebSocket` (`new WebSocket(url, { headers: { Authorization: `Bearer ${token}` } })`, Node 22+) with `wss://<app-url>/<path>`; no package install is needed (day 8).
 
 Check `databricks apps logs <app> -p e2-dogfood --tail-lines 60 | grep '\[APP\]'` for startup errors.
