@@ -192,11 +192,16 @@ def write(args, info, sessions, out, link):
     multi = len(sessions) > 1
     body, count = [], 0
     seen = set()
-    for i, s in enumerate(sessions, 1):
+    i = 0
+    for s in sessions:
+        prompts = list(user_prompts(s, seen))
+        if not prompts:
+            continue  # e.g. a new chat opened but never used
+        i += 1
         if multi:
             when = datetime.fromisoformat(s["createdAt"].replace("Z", "+00:00")).strftime("%Y-%m-%d") if s["createdAt"] else ""
             body.append(f"## Session {i} ({when}): {redact(s['title'], creator)}\n")
-        for ts, text, clicked in user_prompts(s, seen):
+        for ts, text, clicked in prompts:
             body.append(render_prompt(ts, redact(text, creator), link, 3 if multi else 2, clicked))
             count += 1
     (out / "prompts.md").write_text("\n".join(header + body).rstrip() + "\n")
