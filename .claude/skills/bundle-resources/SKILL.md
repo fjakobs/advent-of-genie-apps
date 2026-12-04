@@ -114,6 +114,22 @@ resources:
 - In `app.yaml`, use `DATABRICKS_GENIE_SPACE_ID` with `valueFrom: genie-space`. Add `dashboards.genie` to `user_api_scopes`.
 - Reference: `day-02/databricks.yml`.
 
+## Genie One (MCP service on an HTTP connection)
+
+Genie One can't connect to an app's `/mcp` URL. It only lists MCP services registered in Unity Catalog, which it reaches through Unity Gateway. Register the app with a per-user OAuth HTTP connection plus an MCP service on that connection. Reference: `day-07/databricks.yml`.
+
+- **In the bundle:** a `schemas` resource for the connection and service, under a `catalog` variable (default `main`). On `dbc-b699`, which has no `main`, use `--var catalog=gaoc` (the project's catalog there, on Default Storage).
+- **In a bundle `scripts:` entry** (`databricks bundle run genie_one`), because bundles have no `connections` resource and the connection needs the app's URL from the first deploy. Bundle `mcp_services` would need the connection to exist at deploy time. The script:
+  - creates the connection with `databricks api post /api/2.1/unity-catalog/connections`, using `connection_type: HTTP` and `parent: schemas/<cat>.<schema>`. Its options are `host` (the app URL), `port: "443"`, `base_path: "/mcp/"`, `client_id`, `authorization_endpoint` and `token_endpoint` (the workspace's `/oidc/v1/authorize` and `/oidc/v1/token`), `oauth_scope: "all-apis offline_access"`, and `oauth_credential_exchange_method: header_and_body`.
+  - creates the service with `databricks api post "/api/2.1/unity-catalog/mcp-services?parent=schemas/<cat>.<schema>&mcp_service_id=<id>"` and the body `{"config": {"source_connection": {"name": "connections/<cat>.<schema>.<id>"}, "include_tool_selectors": ["*"]}}`.
+  - checks each one first with `databricks api get …/connections/<full name>` and `…/mcp-services/<full name>`, so it's safe to rerun.
+- **OAuth client:** a public account OAuth app (custom app integration, `confidential: false`) whose redirect URLs include `<workspace>/login/oauth/http.html`. An account admin creates it. Pass its ID as a variable with an empty default, so `bundle deploy` doesn't need it. On `dbc-b699` it's `cbfa6a4c-3b0c-4cc7-beaf-52155e4577d4`.
+- **Script environment:** scripts get `DATABRICKS_HOST` and the CLI auth. `${workspace.host}` is empty when the host comes from a profile.
+- **Per-user sign-in:** the first gateway call fails with `-32006 You're not signed in`. Each user opens `<host>/mcp-service-login?name=<cat>.<schema>.<id>` once.
+- **The app sees the real user:** the Apps proxy sets `x-forwarded-user` from the user's token, so per-user data works as in the standalone app.
+- **Network:** Unity Gateway calls the app's public URL. An account network policy that restricts `apps_runtime` (as on e2-dogfood) makes every call fail with `-32007 App access denied`. Use a workspace without it (e.g. `dbc-b699`, `4168069192326300`).
+- **Smoke test:** `POST <host>/ai-gateway/mcp-services/<cat>.<schema>.<id>` with `initialize`, `tools/list` and `tools/call` JSON-RPC bodies, `Authorization: Bearer <token>` and `accept: application/json, text/event-stream`.
+
 ## Other resources
 
 | Source resource | In the bundle |
