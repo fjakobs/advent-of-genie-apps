@@ -31,6 +31,8 @@ BASE64_RE = re.compile(r"[A-Za-z0-9+/]{1000,}={0,2}")
 # Messages the builder injects into the chat as user turns: status updates, not typed by the user.
 HARNESS_RE = re.compile(r"<(context-state|task-result|system-reminder)\b.*?</\1>", re.S)
 BUILDER_NOTE_PREFIX = "App Builder note, not from the user:"
+# When a chat gets long, the builder replaces it with a summary it writes itself, sent as a user turn.
+COMPACT_SUMMARY_PREFIX = "This conversation is being continued from earlier messages that were summarized"
 # A UI action (e.g. picking a design); the text outside the block is the label the user clicked.
 BUILDER_ACTION_RE = re.compile(r"<builder-instructions>.*?</builder-instructions>", re.S)
 LIST_CMD_RE = re.compile(r"databricks\s+(?:[\w-]+\s+)?list\b")
@@ -116,7 +118,7 @@ def user_prompts(session, seen):
                     continue
                 seen.add(key)
                 text = HARNESS_RE.sub("", text).replace("\u2060", "").strip()
-                if not text or text.startswith(BUILDER_NOTE_PREFIX):
+                if not text or text.startswith((BUILDER_NOTE_PREFIX, COMPACT_SUMMARY_PREFIX)):
                     continue
                 clicked = bool(BUILDER_ACTION_RE.search(text))
                 text = BUILDER_ACTION_RE.sub("", text).strip()
@@ -210,7 +212,7 @@ def write(args, info, sessions, out, link):
         i += 1
         if multi:
             when = datetime.fromisoformat(s["createdAt"].replace("Z", "+00:00")).strftime("%Y-%m-%d") if s["createdAt"] else ""
-            body.append(f"## Session {i} ({when}): {redact(s['title'], creator)}\n")
+            body.append(f"## Session {i} ({when}): {redact(FILE_TAGS_RE.sub("", s['title']), creator)}\n")
         for ts, text, clicked in prompts:
             body.append(render_prompt(ts, redact(text, creator), link, 3 if multi else 2, clicked))
             count += 1
