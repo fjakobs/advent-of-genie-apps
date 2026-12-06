@@ -24,7 +24,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 ATTACHED_RE = re.compile(r"^Attached files \(read them with your file tools\):\n((?:- .*\n)+)\n?")
-FILE_TAGS_RE = re.compile(r"^(?:\[[^\]\n]+\.[A-Za-z0-9]+\])+")
+# Tags like [design-system.txt] the builder adds for attached files, at the start or end of the prompt.
+FILE_TAGS_RE = re.compile(r"^(?:\[[^\]\n]+\.[A-Za-z0-9]+\])+|(?:\[[^\]\n]+\.[A-Za-z0-9]+\])+\s*$")
 INSPECT_RE = re.compile(r"<inspect>(.*?)</inspect>\s*", re.S)
 BASE64_RE = re.compile(r"[A-Za-z0-9+/]{1000,}={0,2}")
 # Messages the builder injects into the chat as user turns: status updates, not typed by the user.
