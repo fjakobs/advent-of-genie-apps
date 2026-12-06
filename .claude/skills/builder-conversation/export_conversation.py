@@ -35,6 +35,7 @@ BUILDER_NOTE_PREFIX = "App Builder note, not from the user:"
 COMPACT_SUMMARY_PREFIX = "This conversation is being continued from earlier messages that were summarized"
 # A UI action (e.g. picking a design); the text outside the block is the label the user clicked.
 BUILDER_ACTION_RE = re.compile(r"<builder-instructions>.*?</builder-instructions>", re.S)
+HEADING_RE = re.compile(r"^(#{1,6}\s)", re.M)
 LIST_CMD_RE = re.compile(r"databricks\s+(?:[\w-]+\s+)?list\b")
 
 
@@ -154,6 +155,8 @@ def render_prompt(ts, text, link, level, clicked=False):
         out += [f"_Attached: {', '.join(attachments)}_", ""]
     for el in inspected:
         out += [f"_Selected element: {el}_", ""]
+    # Markdown headings inside a prompt would mix with prompts.md's own headings: show them as text.
+    text = HEADING_RE.sub(r"\\\1", text)
     # Hard line breaks between consecutive lines keep the prompt's own line structure in rendered markdown.
     lines = text.splitlines()
     out += [l + "  " if l and i + 1 < len(lines) and lines[i + 1] else l for i, l in enumerate(lines)] + [""]
@@ -212,7 +215,7 @@ def write(args, info, sessions, out, link):
         i += 1
         if multi:
             when = datetime.fromisoformat(s["createdAt"].replace("Z", "+00:00")).strftime("%Y-%m-%d") if s["createdAt"] else ""
-            body.append(f"## Session {i} ({when}): {redact(FILE_TAGS_RE.sub("", s['title']), creator)}\n")
+            body.append(f"## Session {i} ({when}): {redact(FILE_TAGS_RE.sub("", s['title']).lstrip("# "), creator)}\n")
         for ts, text, clicked in prompts:
             body.append(render_prompt(ts, redact(text, creator), link, 3 if multi else 2, clicked))
             count += 1
