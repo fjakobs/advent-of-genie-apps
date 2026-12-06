@@ -82,6 +82,8 @@ resources:
 ```
 
 - Queries must only use data that exists in every workspace (e.g. `samples.*`). If they don't, ask the user.
+- **Data the app needs that isn't in `samples`:** create the schema in the bundle under `catalog` and `schema` variables, and fill it with a bundle job (a notebook in `jobs/`, serverless, run once with `databricks bundle run <job>` before the app's first start). Grant the app `USE_SCHEMA` and `SELECT` with `grants` on the schema (`principal: ${resources.apps.app.service_principal_client_id}`). The bundle can't grant `USE CATALOG`; document the one-time `databricks grants update catalog` in the day's README. Without it the build fails with `INSUFFICIENT_PERMISSIONS` in typegen. Reference: `day-14/`.
+- **Table names in `config/queries/` can't use a variable.** AppKit has no default catalog or schema for analytics queries, and the build runs typegen (`DESCRIBE QUERY`) against the real tables. Pass `<catalog>.<schema>` to the app as an env var from the bundle's `apps.app.config.env` (`value: ${var.catalog}.${resources.schemas.<key>.name}`), and rewrite the qualified names in a `prebuild` script before `appkit generate-types`. App env vars are available during the build. `config.env` *replaces* the `env` list in `app.yaml`, so repeat every entry there (`value_from:` for resources). Reference: `day-14/scripts/use-space-weather-schema.mjs`.
 - A new serverless warehouse in E2 Dogfood can be stuck in `STARTING` ("Cluster Start-up Delayed") for about 30 minutes. That's dogfood capacity, not the config. Wait for `databricks warehouses get <id>` to show `RUNNING` before deciding queries are broken.
 - Reference: `day-02/databricks.yml`.
 
