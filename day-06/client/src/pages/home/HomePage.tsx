@@ -182,7 +182,8 @@ export default function HomePage() {
     useHomeData();
 
   const [pinned, setPinned] = useState<number | null>(null);
-  const [revealed, setRevealed] = useState(0);
+  // Votes stay sealed until Santa clicks them, in any order.
+  const [revealedIds, setRevealedIds] = useState<ElfId[]>([]);
   const [tool, setTool] = useState<Tool>(null);
   const [askElf, setAskElf] = useState<ElfId>('penny');
   const [question, setQuestion] = useState('');
@@ -199,13 +200,11 @@ export default function HomePage() {
   const [doneId, setDoneId] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
   const [playKey, setPlayKey] = useState(0);
-  const [voteDone, setVoteDone] = useState(0);
   const minutesRef = useRef<HTMLOListElement>(null);
   const voice = useVoice();
   const startedRef = useRef('');
   const holdTokenRef = useRef(0);
   const quietRef = useRef<string | null>(null);
-  const lastRevealedRef = useRef(0);
 
   const messages = session?.messages ?? [];
   const votes = session?.votes ?? [];
@@ -229,6 +228,7 @@ export default function HomePage() {
           ? current.speaker
           : null;
   const stances = latestStances(visible);
+  const revealed = votes.filter((v) => revealedIds.includes(v.elf)).length;
   const allRevealed = votes.length > 0 && revealed >= votes.length;
   const showVotes = (votes.length > 0 || busy === 'vote') && caughtUp;
   const showRecommendation = Boolean(session?.recommendation) && allRevealed && caughtUp;
@@ -237,7 +237,7 @@ export default function HomePage() {
   const phaseIndex = session ? phases.findIndex((p) => p.id === phase) : -1;
   const canAct = Boolean(session) && session?.status === 'open' && !busy;
   const shownVotes = [...votes].sort((a, b) => a.order - b.order);
-  const revealedVotes = shownVotes.slice(0, revealed);
+  const revealedVotes = shownVotes.filter((v) => revealedIds.includes(v.elf));
   const forCount = revealedVotes.filter((v) => v.position === 'for').length;
   const againstCount = revealedVotes.filter((v) => v.position === 'against').length;
   const hasChamber = images.includes('chamber');
@@ -272,37 +272,20 @@ export default function HomePage() {
     return () => window.clearTimeout(t);
   }, [paused, waiting, shown, doneId, releasedLine]);
 
-  // Reveal the votes one by one, each after the previous one has been read.
-  useEffect(() => {
-    if (!caughtUp || paused || revealed >= votes.length) return;
-    if (voice.enabled && revealed > 0 && voteDone < revealed) return;
-    const prevVote = revealed > 0 ? shownVotes[revealed - 1] : undefined;
-    const delay = revealed === 0 ? 500 : voice.enabled ? 500 : readingMs(prevVote?.rationale ?? '');
-    const t = window.setTimeout(() => setRevealed(revealed + 1), delay);
-    return () => window.clearTimeout(t);
-  }, [caughtUp, paused, revealed, votes.length, voice.enabled, voteDone, shownVotes]);
-
-  // Announce each vote as its card flips, then the recommendation.
-  useEffect(() => {
-    const prev = lastRevealedRef.current;
-    lastRevealedRef.current = revealed;
-    if (!voice.enabled || !session || revealed !== prev + 1) return;
-    const v = [...session.votes].sort((a, b) => a.order - b.order)[revealed - 1];
-    const n = revealed;
+  /** Flips one sealed vote; with voices on, the elf reads it, and the clerk reads the recommendation after the last one. */
+  const revealVote = (elf: ElfId) => {
+    if (!session || revealedIds.includes(elf)) return;
+    const next = [...revealedIds, elf];
+    setRevealedIds(next);
+    if (!voice.enabled) return;
+    const v = session.votes.find((x) => x.elf === elf);
     if (v) {
-      voice.speak(
-        { id: `vote-${session.id}-${v.elf}`, speaker: v.elf, text: `${elfMap[v.elf].name} votes ${v.position}. ${v.rationale}` },
-        () => setVoteDone(n),
-      );
+      voice.speak({ id: `vote-${session.id}-${v.elf}`, speaker: v.elf, text: `${elfMap[v.elf].name} votes ${v.position}. ${v.rationale}` });
     }
-    if (revealed === session.votes.length && session.recommendation) {
-      voice.speak({
-        id: `rec-${session.id}`,
-        speaker: 'santa',
-        text: `The council recommends: ${session.recommendation.headline}`,
-      });
+    if (session.recommendation && session.votes.every((x) => next.includes(x.elf))) {
+      voice.speak({ id: `rec-${session.id}`, speaker: 'santa', text: `The council recommends: ${session.recommendation.headline}` });
     }
-  }, [revealed, voice, session]);
+  };
 
   /** Shows every line received so far at once, silently. */
   const catchUp = () => {
@@ -369,8 +352,7 @@ export default function HomePage() {
     setReleased(0);
     setDoneId(null);
     setPaused(false);
-    setRevealed(0);
-    setVoteDone(0);
+    setRevealedIds([]);
     setStatus(`The council is convening on: ${label}`);
     void actions.start(input);
   };
@@ -397,9 +379,7 @@ export default function HomePage() {
         setReleased(s.messages.length);
         setDoneId(last?.id ?? null);
         setPaused(false);
-        lastRevealedRef.current = s.votes.length;
-        setRevealed(s.votes.length);
-        setVoteDone(s.votes.length);
+        setRevealedIds(s.votes.map((v) => v.elf));
         setStatus(`Opened the session on: ${s.title}`);
       }
     });
@@ -456,8 +436,7 @@ export default function HomePage() {
     withSession((s) => {
       setTool(null);
       setPinned(null);
-      setRevealed(0);
-      setVoteDone(0);
+      setRevealedIds([]);
       setStatus('Another round of debate begins.');
       void actions.debate(s.id);
     });
@@ -466,8 +445,7 @@ export default function HomePage() {
     withSession((s) => {
       catchUp();
       setTool(null);
-      setRevealed(0);
-      setVoteDone(0);
+      setRevealedIds([]);
       setStatus('You called the vote.');
       void actions.vote(s.id);
     });
@@ -1035,17 +1013,24 @@ export default function HomePage() {
                 {votes.length === 0
                   ? 'The elves are deciding…'
                   : revealed < votes.length
-                    ? `Revealing vote ${revealed + 1} of ${votes.length}`
+                    ? `Click a sealed vote to reveal it (${revealed} of ${votes.length} revealed)`
                     : `${forCount} for, ${againstCount} against`}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                {(votes.length > 0 ? shownVotes : []).map((v, i) => {
+                {(votes.length > 0 ? shownVotes : []).map((v) => {
                   const elf = elfMap[v.elf];
-                  const flipped = i < revealed;
+                  const flipped = revealedIds.includes(v.elf);
                   return (
-                    <div key={v.elf} className="[perspective:1000px]">
+                    <button
+                      key={v.elf}
+                      type="button"
+                      onClick={() => revealVote(v.elf)}
+                      disabled={flipped}
+                      aria-label={flipped ? `${elf.name} votes ${v.position}` : `Reveal ${elf.name}'s vote`}
+                      className="cursor-pointer rounded-xl text-left [perspective:1000px] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default"
+                    >
                       <div
                         className="grid transition-transform duration-700 [transform-style:preserve-3d] motion-reduce:transition-none"
                         style={{ transform: flipped ? 'rotateY(180deg)' : 'rotateY(0deg)' }}
@@ -1056,7 +1041,7 @@ export default function HomePage() {
                         >
                           <ElfPortrait elf={elf} size="sm" image={images.includes(elf.id)} />
                           <span className="text-[15px] font-semibold">{elf.name}</span>
-                          <span className="text-[13px] text-secondary-foreground/70">Sealed vote</span>
+                          <span className="text-[13px] text-secondary-foreground/70">Sealed vote · click to reveal</span>
                         </div>
                         <div
                           aria-hidden={!flipped}
@@ -1076,7 +1061,7 @@ export default function HomePage() {
                           )}
                         </div>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
                 {votes.length === 0 &&
