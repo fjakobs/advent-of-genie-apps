@@ -9,6 +9,7 @@ An advent calendar of 24 Databricks Apps, one per day. Each app is built with Ge
 | [03](day-03/) | Secret Santa Organizer |
 | [04](day-04/) | Who Stole Santa's Cookies? |
 | [05](day-05/) | Santa's NYC Delivery Time Machine |
+| [06](day-06/) | The AI Elf Council |
 
 ## Deploy an app to your workspace
 
