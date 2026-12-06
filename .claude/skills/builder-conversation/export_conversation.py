@@ -78,10 +78,15 @@ def tracked_in_shared(name):
     return subprocess.run(["git", "-C", str(REPO_ROOT), "ls-files", "--error-unmatch", rel], capture_output=True).returncode == 0
 
 
+def attachment_name(path):
+    """File name the user attached: <...>/attachments/<session id>/<uuid>__<name> -> <name>."""
+    return path.rsplit("/", 1)[-1].split("__", 1)[-1]
+
+
 def attachment_link(path, attachments_dir, out):
     """Markdown link for an attached file: shared/ if it's a tracked shared file with the same bytes, else a copy in <out>/attachments/."""
     rel = path.split("/attachments/", 1)[-1]  # <session id>/<uuid>__<name>
-    name = rel.rsplit("/", 1)[-1].split("__", 1)[-1]
+    name = attachment_name(path)
     src = attachments_dir / rel
     shared = REPO_ROOT / "shared" / name
     if tracked_in_shared(name) and (not src.exists() or src.read_bytes() == shared.read_bytes()):
@@ -123,8 +128,12 @@ def render_prompt(ts, text, link, level, clicked=False):
     attachments = []
     m = ATTACHED_RE.match(text)
     if m:
-        attachments = [link(line[2:]) for line in m.group(1).splitlines()]
+        paths = [line[2:] for line in m.group(1).splitlines()]
+        attachments = [link(p) for p in paths]
         text = text[m.end():]
+        # The builder can also put an attached file's [name] tag mid-sentence, where the cursor was.
+        for p in paths:
+            text = text.replace(f"[{attachment_name(p)}]", "")
     text = FILE_TAGS_RE.sub("", text)
     inspected = []
     for raw in INSPECT_RE.findall(text):
