@@ -22,7 +22,7 @@ Every `day-NN/databricks.yml` must deploy to **any** workspace. The bundle **cre
 - The source app's `.resources` (from `databricks apps get`) can be `null` even when the code needs resources. Trust `app.yaml` and the code.
 - **On-behalf-of-user scopes** (`user_api_scopes`): set them only when code runs as the signed-in user. `*.obo.sql` queries need `sql`. The AppKit `genie()` plugin always runs as the user and needs `dashboards.genie`. `serving()` with `.asUser(req)` needs `model-serving`.
 - **Leftover scaffold resources:** the AppKit template's `app.yaml` can keep a `valueFrom:` (e.g. `DATABRICKS_WAREHOUSE_ID` → `sql-warehouse`) after the builder drops the plugin that used it. If no code reads the variable and no plugin needs it, remove the entry instead of creating the resource (day 12).
-- **pnpm apps:** if the build fails with `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH … "pnpmfileChecksum" configuration doesn't match`, delete the `pnpmfileChecksum:` line from `pnpm-lock.yaml`. The builder's sandbox has an (empty) pnpmfile that the Apps build doesn't (day 8).
+- **pnpm apps:** if the build fails with `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH … "pnpmfileChecksum" configuration doesn't match`, delete the `pnpmfileChecksum:` line from `pnpm-lock.yaml`. The builder's sandbox has an (empty) pnpmfile that the Apps build doesn't (day 9).
 - **One workspace per local checkout.** `day-NN/.databricks/` caches bundle state per *target*, not per workspace. Deploying the same folder with a different `-p` reuses the other workspace's resource IDs (day 1 on Azure dogfood looked for the E2 Lakebase project). To deploy to a second workspace, use a fresh clone, or move `.databricks/` aside and put it back afterwards.
 - **Workspace support varies.** Azure dogfood (`azure-dogfood` profile) rejects Lakebase (`Lakebase is currently not supported for this workspace`), so days with Lakebase can't run there.
 - **Check endpoints with `get`, not `list`:** `databricks serving-endpoints list` is paged in big workspaces and can miss endpoints. Use `databricks serving-endpoints get <name>`.
@@ -118,7 +118,7 @@ resources:
 
 ## Genie One (MCP service on an HTTP connection)
 
-Genie One can't connect to an app's `/mcp` URL. It only lists MCP services registered in Unity Catalog, which it reaches through Unity Gateway. Register the app with a per-user OAuth HTTP connection plus an MCP service on that connection. Reference: `day-07/databricks.yml`.
+Genie One can't connect to an app's `/mcp` URL. It only lists MCP services registered in Unity Catalog, which it reaches through Unity Gateway. Register the app with a per-user OAuth HTTP connection plus an MCP service on that connection. Reference: `day-08/databricks.yml`.
 
 - **In the bundle:** a `schemas` resource for the connection and service, under a `catalog` variable (default `main`). On `dbc-b699`, which has no `main`, use `--var catalog=gaoc` (the project's catalog there, on Default Storage).
 - **In a bundle `scripts:` entry** (`databricks bundle run genie_one`), because bundles have no `connections` resource and the connection needs the app's URL from the first deploy. Bundle `mcp_services` would need the connection to exist at deploy time. The script:
@@ -161,6 +161,6 @@ curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"state":"Obstacle ahead at x=0.15, open space to the left."}' https://<app-url>/api/ai-decide
 ```
 
-WebSockets work through the Apps proxy with the same bearer token. Use Node's built-in `WebSocket` (`new WebSocket(url, { headers: { Authorization: `Bearer ${token}` } })`, Node 22+) with `wss://<app-url>/<path>`; no package install is needed (day 8).
+WebSockets work through the Apps proxy with the same bearer token. Use Node's built-in `WebSocket` (`new WebSocket(url, { headers: { Authorization: `Bearer ${token}` } })`, Node 22+) with `wss://<app-url>/<path>`; no package install is needed (day 9).
 
 Check `databricks apps logs <app> -p e2-dogfood --tail-lines 60 | grep '\[APP\]'` for startup errors.
