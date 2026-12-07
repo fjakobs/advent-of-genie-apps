@@ -1,0 +1,27 @@
+Earth imagery bundled with Santa's Aurora Observatory (served by the app itself, no external
+asset server at runtime).
+
+NASA imagery (public domain as works of NASA; see https://www.nasa.gov/nasa-brand-center/images-and-media/)
+-------------------------------------------------------------------------------------------------------
+Originals: Unity Catalog volume main.gaoc.earth_assets (unchanged). Optimized copies in nasa/ were
+produced offline by scripts/preprocess_nasa.py (resized, night background removed, point cloud
+sampled); nasa/manifest.json records the source SHA-256 checksums.
+
+- nasa/day_{8k,4k,2k}.jpg: Blue Marble Next Generation (July 2004 monthly composite).
+  Credit: NASA Earth Observatory; Blue Marble Next Generation produced by Reto Stockli,
+  NASA Goddard Space Flight Center.
+  https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/
+- nasa/night_{8k,4k,2k}.jpg and nasa/lights_*.bin (city-light point clouds): Black Marble 2016
+  (annual nighttime composite, Suomi NPP VIIRS).
+  Credit: NASA Earth Observatory; image processing: Joshua Stevens (SSAI); scientist:
+  Miguel Roman (NASA/GSFC); Suomi NPP VIIRS data.
+  https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/
+
+Other layers
+------------
+- clouds.png: Natural Earth III "Fair weather" cloud map by Tom Patterson, www.shadedrelief.com
+  (public domain), derived from the NASA Blue Marble (2002) cloud map; transparent PNG by
+  Bjørn Sandvik (github.com/turban/webgl-earth), shipped in the three-globe examples.
+- earth-water.png (ocean mask for sun glint) and earth-topology.png (terrain relief): example
+  assets of the three-globe npm package (https://github.com/vasturiano/three-globe, MIT licence),
+  version 2.45.7; original source of the elevation map not stated there.

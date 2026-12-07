@@ -1,0 +1,91 @@
+bundle:
+  name: aogc-day-07
+
+# The builder chat documents the day; it isn't app code.
+sync:
+  exclude:
+    - conversation.json
+    - prompts.md
+    - attachments
+
+variables:
+  app_name:
+    description: Name of the Databricks App (unique per workspace)
+    default: aogc-day-07
+  catalog:
+    description: >-
+      Existing Unity Catalog catalog for the space-weather tables. The app's build points
+      the queries in config/queries/ at <catalog>.<schema> (scripts/use-space-weather-schema.mjs).
+    default: main
+  schema:
+    description: Schema the bundle creates for the space-weather tables
+    default: aogc_day_07
+
+resources:
+  sql_warehouses:
+    warehouse:
+      name: Advent of Genie Apps · Day 7 (${var.app_name})
+      cluster_size: 2X-Small
+      warehouse_type: PRO
+      enable_serverless_compute: true
+      max_num_clusters: 1
+      # Scale to zero: stop after 5 idle minutes.
+      auto_stop_mins: 5
+
+  # Holds space_weather_scales and planetary_kp, which the import_space_weather job fills.
+  schemas:
+    space_weather:
+      name: ${var.schema}
+      catalog_name: ${var.catalog}
+      comment: NOAA SWPC space-weather observations for Advent of Genie Apps day 7
+      grants:
+        # The analytics queries run as the app's service principal.
+        - principal: ${resources.apps.app.service_principal_client_id}
+          privileges:
+            - USE_SCHEMA
+            - SELECT
+
+  # One-time import of NOAA SWPC scales and planetary Kp (1994 to now). Safe to rerun:
+  # it merges new observations without deleting history. Run with `databricks bundle run import_space_weather`.
+  jobs:
+    import_space_weather:
+      name: Advent of Genie Apps · Day 7 NOAA space-weather import (${var.app_name})
+      tasks:
+        - task_key: import
+          # No cluster: runs on serverless compute.
+          notebook_task:
+            notebook_path: ./jobs/noaa_space_weather_import.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${resources.schemas.space_weather.name}
+
+  apps:
+    app:
+      name: ${var.app_name}
+      description: Santa's Aurora Observatory, a 3D Earth with NOAA space weather (Advent of Genie Apps, day 7)
+      source_code_path: .
+      # Replaces the env list in app.yaml (which keeps the defaults for local runs).
+      config:
+        command: ['pnpm', 'run', 'start']
+        env:
+          - name: DATABRICKS_WAREHOUSE_ID
+            value_from: sql-warehouse
+          # System databricks-* endpoints can't be app resources, so the name is a static value.
+          - name: DATABRICKS_SERVING_ENDPOINT_NAME
+            value: databricks-claude-opus-5-5
+          # Read by scripts/use-space-weather-schema.mjs during the build.
+          - name: SPACE_WEATHER_SCHEMA
+            value: ${var.catalog}.${resources.schemas.space_weather.name}
+      # The analytics queries and the briefing model run as the app's service principal.
+      # No serving_endpoint resource: app creation rejects system databricks-* endpoints,
+      # so the endpoint name is a static value (config.env above).
+      resources:
+        # Name must match `valueFrom: sql-warehouse` in app.yaml.
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${resources.sql_warehouses.warehouse.id}
+            permission: CAN_USE
+
+targets:
+  default:
+    default: true

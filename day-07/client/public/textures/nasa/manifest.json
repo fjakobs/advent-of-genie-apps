@@ -1,0 +1,78 @@
+{
+  "version": 3,
+  "sources": {
+    "day": "dea8b4dc8a4f93f5f8bce0c8c85a508a178e7901e9ed8e6bf86e6ce7ef6d61e2",
+    "night": "230aac448ae68c358be433dd518888cccb3a85ccf66f7b44326441c324ad6725",
+    "gray": "3fbc8aae3529dc1ebfcf3aa9361bd3dfc11d19950a6af6d8ed2df61bd8b0134d"
+  },
+  "projection": "Equirectangular EPSG:4326, north-up, lon -180..180 left to right",
+  "day": {
+    "8k": {
+      "file": "day_8k.jpg",
+      "width": 8192,
+      "height": 4096,
+      "bytes": 2942359
+    },
+    "4k": {
+      "file": "day_4k.jpg",
+      "width": 4096,
+      "height": 2048,
+      "bytes": 1027325
+    },
+    "2k": {
+      "file": "day_2k.jpg",
+      "width": 2048,
+      "height": 1024,
+      "bytes": 294868
+    }
+  },
+  "night": {
+    "8k": {
+      "file": "night_8k.jpg",
+      "width": 8192,
+      "height": 4096,
+      "bytes": 1194329
+    },
+    "4k": {
+      "file": "night_4k.jpg",
+      "width": 4096,
+      "height": 2048,
+      "bytes": 441168
+    },
+    "2k": {
+      "file": "night_2k.jpg",
+      "width": 2048,
+      "height": 1024,
+      "bytes": 121490
+    }
+  },
+  "points": {
+    "60k": {
+      "file": "lights_60k.bin",
+      "count": 60000,
+      "bytes": 360000
+    },
+    "120k": {
+      "file": "lights_120k.bin",
+      "count": 120000,
+      "bytes": 720000
+    },
+    "250k": {
+      "file": "lights_250k.bin",
+      "count": 250000,
+      "bytes": 1500000
+    },
+    "500k": {
+      "file": "lights_500k.bin",
+      "count": 500000,
+      "bytes": 3000000
+    },
+    "1m": {
+      "file": "lights_1m.bin",
+      "count": 1000000,
+      "bytes": 6000000
+    }
+  },
+  "point_format": "uint16 lon (0..65535 -> -180..180), uint16 lat (0..65535 -> -90..90), uint8 intensity, uint8 seed",
+  "light_threshold": 8
+}
