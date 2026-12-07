@@ -1,0 +1,249 @@
+@import "@databricks/appkit-ui/styles.css";
+
+:root {
+  --radius: 0px;
+  --background: #FFFFFF;
+  --foreground: #1F1F1D;
+  --card: #FFFFFF;
+  --card-foreground: #1F1F1D;
+  --popover: #FFFFFF;
+  --popover-foreground: #1F1F1D;
+  --primary: #2A2A28;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F3F0EA;
+  --secondary-foreground: #1F1F1D;
+  --muted: #F6F4F0;
+  --muted-foreground: #6A6964;
+  --accent: #F3F0EA;
+  --accent-foreground: #1F1F1D;
+  --destructive: #B3261E;
+  --destructive-foreground: #FFFFFF;
+  --success: #2F6B4F;
+  --success-foreground: #FFFFFF;
+  --warning: #8B5D14;
+  --warning-foreground: #FFFFFF;
+  --border: #E9E7E2;
+  --input: #D9D6CF;
+  --ring: #2A2A28;
+
+  /* Collection + boutique tokens */
+  --navy: #0B2026;
+  --lava: #FF3621;
+  --gold: #B8925E;
+  --gold-soft: #F6EEE2;
+  --gold-ink: #7A5A2E;
+  --berry: #A63C50;
+  --ice: #F7F6F3;
+  --stage: #F4F4F6;
+  --shadow-card: 0 1px 2px rgba(31, 31, 29, 0.04);
+  --shadow-hover: 0 12px 32px rgba(31, 31, 29, 0.10);
+  --shadow-dialog: 0 24px 64px rgba(31, 31, 29, 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #141413;
+    --foreground: #F4F2EE;
+    --card: #1C1C1A;
+    --card-foreground: #F4F2EE;
+    --popover: #1C1C1A;
+    --popover-foreground: #F4F2EE;
+    --primary: #F4F2EE;
+    --primary-foreground: #141413;
+    --secondary: #2A2926;
+    --secondary-foreground: #F4F2EE;
+    --muted: #22211F;
+    --muted-foreground: #B3B0A8;
+    --accent: #2A2926;
+    --accent-foreground: #F4F2EE;
+    --destructive: #FF8A80;
+    --destructive-foreground: #141413;
+    --success: #7CC9A2;
+    --success-foreground: #141413;
+    --warning: #FFCC73;
+    --warning-foreground: #141413;
+    --border: rgba(255, 255, 255, 0.10);
+    --input: rgba(255, 255, 255, 0.22);
+    --ring: #F4F2EE;
+    --gold: #D9B47E;
+    --gold-soft: #2E271C;
+    --gold-ink: #F0D6A8;
+    --ice: #1C1C1A;
+    --stage: #1F1F1E;
+  }
+}
+
+@theme inline {
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-gold-ink: var(--gold-ink);
+  --color-berry: var(--berry);
+  --color-lava: var(--lava);
+  --color-ice: var(--ice);
+  --color-stage: var(--stage);
+  --font-sans: 'DM Sans', 'Inter', system-ui, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
+  --shadow-card: var(--shadow-card);
+  --shadow-hover: var(--shadow-hover);
+  --shadow-dialog: var(--shadow-dialog);
+}
+
+html,
+body {
+  font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Advent of Genie global header (identical across the collection) ---------- */
+.advent-header {
+  height: 76px;
+  background: #0B2026;
+  color: #FFFFFF;
+  border-top: 3px solid #FF3621;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.advent-header__inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  height: 100%;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.advent-header__identity { display: flex; align-items: center; flex-shrink: 0; }
+.advent-header__logo { width: 32px; height: 32px; fill: #FF3621; flex-shrink: 0; }
+.advent-header__divider { width: 1px; height: 24px; margin: 0 16px; background: rgba(255, 255, 255, 0.25); }
+.advent-header__collection {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #FFFFFF;
+}
+.advent-header__app-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #D8E4E4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+.advent-header__day {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 184, 90, 0.65);
+  background: rgba(232, 184, 90, 0.12);
+  color: #FFE3A2;
+  font-family: 'DM Mono', monospace;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 8px 12px;
+  white-space: nowrap;
+  margin-left: auto;
+}
+@media (max-width: 1023px) {
+  .advent-header__inner { padding: 0 24px; }
+}
+@media (max-width: 639px) {
+  .advent-header { height: 64px; }
+  .advent-header__inner { padding: 0 16px; gap: 8px; }
+  .advent-header__logo { width: 27px; height: 27px; }
+  .advent-header__collection { font-size: 12px; }
+  .advent-header__divider { margin: 0 8px; }
+  .advent-header__app-title { display: none; }
+  .advent-header__day { font-size: 11px; padding: 8px; }
+}
+
+/* ---------- App details ---------- */
+.subbar { top: 76px; }
+@media (max-width: 639px) { .subbar { top: 64px; } }
+.pb-tabbar { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+.tabbar { padding-bottom: env(safe-area-inset-bottom); }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Subtle snow-dot texture behind the fitting room stage */
+.stage-texture {
+  background-color: var(--stage);
+  background-image:
+    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 70% 40%, rgba(255, 255, 255, 0) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 40% 80%, rgba(255, 255, 255, 0) 0 1.5px, transparent 2px);
+  background-size: 90px 90px, 130px 130px, 110px 110px;
+}
+
+.gold-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+@keyframes fade-up {
+  from { transform: translateY(8px); }
+  to { transform: translateY(0); }
+}
+.animate-fade-up { animation: fade-up 360ms cubic-bezier(0.2, 0, 0, 1); }
+
+@keyframes reveal {
+  from { opacity: 0.4; transform: scale(1.02); filter: blur(6px); }
+  to { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+.animate-reveal { animation: reveal 700ms cubic-bezier(0.2, 0, 0, 1) both; }
+
+@keyframes sparkle {
+  0% { opacity: 0; transform: translateY(0) scale(0.4); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-60px) scale(1); }
+}
+.sparkle { animation: sparkle 900ms ease-out both; }
+
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(100deg, transparent 30%, rgba(184, 146, 94, 0.18) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.8s linear infinite;
+}
+
+.masonry { column-gap: 16px; }
+.masonry > * { break-inside: avoid; margin-bottom: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up, .animate-reveal, .sparkle, .shimmer { animation: none; }
+}
+
+/* Background swatches */
+.swatch-white { background: #FFFFFF; }
+.swatch-cream { background: #F3EEE6; }
+.swatch-grey { background: #E9E9EA; }
+.swatch-sand { background: #E4D7C5; }
+.swatch-blush { background: #F2DEDB; }
+.swatch-festive { background: radial-gradient(circle at 30% 35%, #F7D98B 0 12%, transparent 13%), radial-gradient(circle at 70% 65%, #E9B75E 0 10%, transparent 11%), #6E2A22; }
+.swatch-original { background: repeating-linear-gradient(45deg, #E9E7E2 0 6px, #FFFFFF 6px 12px); }
+
+@keyframes progress-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+.progress-indeterminate { animation: progress-slide 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .progress-indeterminate { animation: none; width: 100%; opacity: 0.4; }
+}
