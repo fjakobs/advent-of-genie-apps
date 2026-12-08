@@ -1,0 +1,43 @@
+bundle:
+  name: aogc-discount-disaster
+
+# The builder chat documents the day; it isn't app code.
+sync:
+  exclude:
+    - conversation.json
+    - prompts.md
+
+variables:
+  app_name:
+    description: Name of the Databricks App (unique per workspace)
+    default: aogc-discount-disaster
+
+resources:
+  sql_warehouses:
+    warehouse:
+      name: Advent of Genie Apps · The Holiday Discount Disaster (${var.app_name})
+      cluster_size: 2X-Small
+      warehouse_type: PRO
+      enable_serverless_compute: true
+      max_num_clusters: 1
+      # Scale to zero: stop after 5 idle minutes.
+      auto_stop_mins: 5
+
+  apps:
+    app:
+      name: ${var.app_name}
+      description: The Holiday Discount Disaster, a holiday retail pricing game (Advent of Genie Apps)
+      source_code_path: .
+      # The analytics query (holiday_baseline.obo.sql) runs as the signed-in user.
+      user_api_scopes:
+        - sql
+      resources:
+        # Name must match `valueFrom:` in app.yaml.
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${resources.sql_warehouses.warehouse.id}
+            permission: CAN_USE
+
+targets:
+  default:
+    default: true

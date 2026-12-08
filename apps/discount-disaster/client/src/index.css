@@ -1,0 +1,379 @@
+@import "@databricks/appkit-ui/styles.css";
+
+/* ============================================================
+   ADVENT OF GENIE APPS — "Lakehouse Wonderland" design tokens
+   The Holiday Discount Disaster (WONDER mode, Day 11 / 24)
+   ============================================================ */
+:root {
+  /* Core brand */
+  --color-lava: #ff3621;
+  --color-navy: #0b2026;
+  --color-oat: #f9f7f4;
+  --color-oat-medium: #eeede9;
+  --color-white: #ffffff;
+
+  /* Holiday accents */
+  --color-evergreen: #176b53;
+  --color-evergreen-dark: #10513f;
+  --color-evergreen-soft: #eaf4f0;
+  --color-gold: #e8b85a;
+  --color-gold-bright: #ffcc73;
+  --color-gold-dark: #8b5d14;
+  --color-gold-soft: #fff4d8;
+  --color-berry: #a63c50;
+  --color-ice: #eaf3f7;
+
+  /* Semantic */
+  --color-text: #0b2026;
+  --color-text-muted: #526269;
+  --color-border: #dddcd5;
+  --color-primary: #c92c1b;
+  --color-primary-hover: #a92315;
+  --color-success: #176b53;
+  --color-warning: #8b5d14;
+  --color-error: #b3261e;
+
+  /* Dark stage */
+  --stage-bg: #071a22;
+  --stage-panel: #173c43;
+  --stage-panel-solid: #122e34;
+  --stage-text: #fff8eb;
+  --stage-text-muted: #a9c3c4;
+
+  /* Fonts */
+  --font-sans: "DM Sans", "Inter", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --shadow-card: 0 4px 16px rgba(11, 32, 38, 0.06);
+  --shadow-hover: 0 10px 28px rgba(11, 32, 38, 0.12);
+  --shadow-dialog: 0 24px 64px rgba(11, 32, 38, 0.18);
+  --glow-gold: 0 0 32px rgba(232, 184, 90, 0.28);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--stage-bg);
+  color: var(--stage-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Tabular numerals everywhere numbers matter */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* ---- The cinematic game stage ---------------------------------- */
+.wonder-stage {
+  position: relative;
+  min-height: calc(100vh - 76px);
+  background:
+    radial-gradient(circle at 72% 12%, rgba(25, 125, 91, 0.45), transparent 46%),
+    radial-gradient(circle at 12% 82%, rgba(255, 54, 33, 0.16), transparent 42%),
+    radial-gradient(circle at 50% -10%, rgba(232, 184, 90, 0.14), transparent 40%),
+    linear-gradient(145deg, #071a22 0%, #0b2026 52%, #10483f 120%);
+  overflow: hidden;
+}
+
+/* Frosted dark-glass panel */
+.glass {
+  background: linear-gradient(180deg, rgba(23, 60, 67, 0.72), rgba(18, 46, 52, 0.82));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(12px);
+}
+.glass-xl {
+  border-radius: var(--radius-xl);
+}
+
+/* Festive category card */
+.festive-card {
+  position: relative;
+  background: linear-gradient(180deg, rgba(23, 60, 67, 0.78), rgba(16, 42, 48, 0.9));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-lg);
+  transition:
+    transform 180ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 180ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 180ms cubic-bezier(0.2, 0, 0, 1);
+  overflow: hidden;
+}
+.festive-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(232, 184, 90, 0.12), transparent 60%);
+  opacity: 0;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+.festive-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+}
+.festive-card:hover::before {
+  opacity: 1;
+}
+.festive-card--profit {
+  border-color: rgba(23, 107, 83, 0.6);
+  box-shadow: 0 0 24px rgba(23, 107, 83, 0.22);
+}
+.festive-card--loss {
+  border-color: rgba(179, 38, 30, 0.55);
+  box-shadow: 0 0 24px rgba(179, 38, 30, 0.2);
+}
+
+/* Gold eyebrow / overline */
+.eyebrow {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Primary magical CTA (lava bg, navy text per spec) */
+.btn-magic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: var(--radius-md);
+  background: var(--color-lava);
+  color: var(--color-navy);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(255, 54, 33, 0.28);
+  transition:
+    transform 120ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 120ms ease,
+    filter 120ms ease;
+}
+.btn-magic:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+  box-shadow: 0 14px 34px rgba(255, 54, 33, 0.36);
+}
+.btn-magic:active {
+  transform: translateY(0);
+}
+.btn-magic:disabled {
+  background: #4a5a5a;
+  color: #9bb0b0;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.btn-gold {
+  background: var(--color-gold-bright);
+  color: var(--color-navy);
+  box-shadow: var(--glow-gold);
+}
+.btn-ghost-ice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-md);
+  background: rgba(234, 243, 247, 0.08);
+  color: var(--stage-text);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.btn-ghost-ice:hover {
+  background: rgba(234, 243, 247, 0.16);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+/* ---- Discount slider (restyle AppKit slider) ------------------- */
+.disc-slider [data-slot="slider-track"] {
+  background: rgba(255, 255, 255, 0.16);
+  height: 8px;
+}
+.disc-slider [data-slot="slider-range"] {
+  background: linear-gradient(90deg, var(--color-evergreen), var(--color-gold-bright));
+}
+.disc-slider [data-slot="slider-thumb"] {
+  background: var(--color-white);
+  border: 2px solid var(--color-gold-bright);
+  box-shadow: 0 0 12px rgba(232, 184, 90, 0.5);
+  width: 20px;
+  height: 20px;
+}
+
+/* ---- Animations ------------------------------------------------ */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.rise-in {
+  animation: rise-in 420ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  60% {
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.pop-in {
+  animation: pop-in 460ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+.shimmer-gold {
+  background: linear-gradient(
+    100deg,
+    var(--color-gold) 20%,
+    #fff2cf 45%,
+    var(--color-gold-bright) 55%,
+    var(--color-gold) 80%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 3.2s linear infinite;
+}
+
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(-2deg);
+  }
+}
+.float-soft {
+  animation: float-soft 4.5s ease-in-out infinite;
+}
+
+@keyframes snow-fall {
+  0% {
+    transform: translateY(-10vh) translateX(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--snow-opacity, 0.8);
+  }
+  100% {
+    transform: translateY(110vh) translateX(var(--snow-drift, 20px));
+    opacity: 0;
+  }
+}
+.snowflake {
+  position: absolute;
+  top: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  pointer-events: none;
+  animation: snow-fall linear infinite;
+  will-change: transform;
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105vh) rotate(720deg);
+    opacity: 1;
+  }
+}
+.confetti {
+  position: absolute;
+  top: 0;
+  width: 9px;
+  height: 14px;
+  pointer-events: none;
+  animation: confetti-fall linear forwards;
+  will-change: transform;
+}
+
+/* Number count pulse */
+@keyframes value-pulse {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.value-pulse {
+  animation: value-pulse 320ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in,
+  .pop-in,
+  .float-soft,
+  .shimmer-gold,
+  .snowflake,
+  .confetti,
+  .value-pulse {
+    animation: none !important;
+  }
+}
+
+/* Thin scrollbars inside dark panels */
+.thin-scroll::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
