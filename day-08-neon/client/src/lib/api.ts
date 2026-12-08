@@ -120,11 +120,22 @@ async function streamed<T>(url: string, body: unknown, schema: z.ZodType<T>): Pr
   return ok.data;
 }
 
+/** Upload directly to the private bucket; the API issues a constrained PUT and confirms its metadata. */
+async function uploadImage(image: string, kind: 'items' | 'photos' | 'hair'): Promise<string> {
+  const blob = await (await fetch(image)).blob();
+  if (blob.size < 1 || blob.size > 8 * 1024 * 1024) throw new Error('Image must be at most 8 MB');
+  const upload = await fetchJson('/api/uploads', json('POST', { mime: blob.type, size: blob.size, kind }), z.object({ id: z.string(), url: z.string().url() }), fail('Preparing upload'));
+  const response = await fetch(upload.url, { method: 'PUT', headers: { 'Content-Type': blob.type }, body: blob });
+  if (!response.ok) throw new Error(`Uploading image failed (${response.status})`);
+  await fetchOrThrow(`/api/uploads/${upload.id}/confirm`, json('POST', {}), fail('Confirming upload'));
+  return upload.id;
+}
+
 export const api = {
   profile: () => fetchJson('/api/profile', undefined, Profile, fail('Loading profile')),
   updateSettings: (patch: { background?: string; activePhotoId?: string | null }) =>
     fetchJson('/api/settings', json('PUT', patch), Profile, fail('Saving settings')),
-  addPhoto: (image: string) => fetchJson('/api/photos', json('POST', { image }), BodyPhoto, fail('Uploading photo')),
+  addPhoto: async (image: string) => fetchJson('/api/photos', json('POST', { image: await uploadImage(image, 'photos') }), BodyPhoto, fail('Uploading photo')),
   restylePhoto: (id: string, background?: string) => fetchJson(`/api/photos/${id}/restyle`, json('POST', { background }), Profile, fail('Restyling photo')),
   deletePhoto: (id: string) => fetchJson(`/api/photos/${id}`, { method: 'DELETE' }, Profile, fail('Deleting photo')),
   restyleAll: (target: 'items' | 'photos' | 'all') =>
@@ -132,17 +143,19 @@ export const api = {
   deleteEverything: () => fetchOrThrow('/api/me', { method: 'DELETE' }, fail('Deleting data')),
 
   items: () => fetchJson('/api/items', undefined, z.array(Item), fail('Loading wardrobe')),
-  addItem: (image: string, hint?: string) => streamed('/api/items', { image, hint }, z.object({ item: Item })),
+  addItem: async (image: string, hint?: string) => streamed('/api/items', { image: await uploadImage(image, 'items'), hint }, z.object({ item: Item })),
   updateItem: (id: string, patch: Partial<Pick<Item, 'category' | 'name' | 'color'>>) =>
     fetchJson(`/api/items/${id}`, json('PATCH', patch), Item, fail('Saving item')),
   restyleItem: (id: string, background?: string) => fetchJson(`/api/items/${id}/restyle`, json('POST', { background }), Item, fail('Restyling item')),
   deleteItem: (id: string) => fetchOrThrow(`/api/items/${id}`, { method: 'DELETE' }, fail('Deleting item')),
 
   hairstyles: () => fetchJson('/api/hairstyles', undefined, z.array(Hairstyle), fail('Loading hairstyles')),
-  addHairstyle: (body: { name: string; notes: string; photos: { angle: Angle; image: string }[] }) =>
-    fetchOrThrow('/api/hairstyles', json('POST', body), fail('Saving hairstyle')),
-  addHairPhoto: (id: string, angle: Angle, image: string) =>
-    fetchOrThrow(`/api/hairstyles/${id}/photos`, json('POST', { angle, image }), fail('Adding photo')),
+  addHairstyle: async (body: { name: string; notes: string; photos: { angle: Angle; image: string }[] }) => {
+    const photos = await Promise.all(body.photos.map(async (photo) => ({ ...photo, image: await uploadImage(photo.image, 'hair') })));
+    return fetchOrThrow('/api/hairstyles', json('POST', { ...body, photos }), fail('Saving hairstyle'));
+  },
+  addHairPhoto: async (id: string, angle: Angle, image: string) =>
+    fetchOrThrow(`/api/hairstyles/${id}/photos`, json('POST', { angle, image: await uploadImage(image, 'hair') }), fail('Adding photo')),
   deleteHairPhoto: (id: string) => fetchOrThrow(`/api/hair-photos/${id}`, { method: 'DELETE' }, fail('Deleting photo')),
   deleteHairstyle: (id: string) => fetchOrThrow(`/api/hairstyles/${id}`, { method: 'DELETE' }, fail('Deleting hairstyle')),
 

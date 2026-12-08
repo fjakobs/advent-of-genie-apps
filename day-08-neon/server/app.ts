@@ -6,7 +6,7 @@ import { registerRoutes } from './routes.js';
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '25mb' }));
+app.use(express.json({ limit: '128kb' }));
 app.get('/health', (_req, res) => { res.json({ ok: true }); });
 app.post('/api/session', createSession);
 app.delete('/api/session', clearSession);

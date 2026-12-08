@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { migrateLegacyImages } from './migration.js';
 
 export type Query = (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }>;
 
@@ -17,7 +18,8 @@ export async function initSchema(query: Query): Promise<void> {
     CREATE SCHEMA IF NOT EXISTS fitting;
     CREATE TABLE IF NOT EXISTS fitting.profiles (
       user_id TEXT PRIMARY KEY,
-      image BYTEA NOT NULL,
+      image_key TEXT,
+      image_size BIGINT,
       mime TEXT NOT NULL,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
@@ -28,7 +30,8 @@ export async function initSchema(query: Query): Promise<void> {
       name TEXT NOT NULL,
       color TEXT NOT NULL DEFAULT '',
       description TEXT NOT NULL DEFAULT '',
-      image BYTEA NOT NULL,
+      image_key TEXT,
+      image_size BIGINT,
       mime TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
@@ -45,14 +48,16 @@ export async function initSchema(query: Query): Promise<void> {
       hairstyle_id UUID NOT NULL REFERENCES fitting.hairstyles(id) ON DELETE CASCADE,
       user_id TEXT NOT NULL,
       angle TEXT NOT NULL,
-      image BYTEA NOT NULL,
+      image_key TEXT,
+      image_size BIGINT,
       mime TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS fitting.looks (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       user_id TEXT NOT NULL,
-      image BYTEA NOT NULL,
+      image_key TEXT,
+      image_size BIGINT,
       mime TEXT NOT NULL,
       item_ids UUID[] NOT NULL DEFAULT '{}',
       hairstyle_id UUID,
@@ -72,9 +77,11 @@ export async function initSchema(query: Query): Promise<void> {
     CREATE TABLE IF NOT EXISTS fitting.body_photos (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       user_id TEXT NOT NULL,
-      image BYTEA NOT NULL,
+      image_key TEXT,
+      image_size BIGINT,
       mime TEXT NOT NULL,
-      original BYTEA NOT NULL,
+      original_key TEXT,
+      original_size BIGINT,
       original_mime TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'ready',
       error TEXT NOT NULL DEFAULT '',
@@ -84,18 +91,63 @@ export async function initSchema(query: Query): Promise<void> {
     );
     CREATE INDEX IF NOT EXISTS body_photos_user_idx ON fitting.body_photos(user_id, created_at DESC);
     ALTER TABLE fitting.items
-      ADD COLUMN IF NOT EXISTS original BYTEA,
+      ADD COLUMN IF NOT EXISTS original_key TEXT,
+      ADD COLUMN IF NOT EXISTS original_size BIGINT,
       ADD COLUMN IF NOT EXISTS original_mime TEXT,
       ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ready',
       ADD COLUMN IF NOT EXISTS error TEXT NOT NULL DEFAULT '',
       ADD COLUMN IF NOT EXISTS background TEXT NOT NULL DEFAULT '',
       ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
-    UPDATE fitting.items SET original = image, original_mime = mime WHERE original IS NULL;
-    INSERT INTO fitting.body_photos (user_id, image, mime, original, original_mime)
-      SELECT p.user_id, p.image, p.mime, p.image, p.mime FROM fitting.profiles p
-      WHERE NOT EXISTS (SELECT 1 FROM fitting.body_photos b WHERE b.user_id = p.user_id);
+    CREATE TABLE IF NOT EXISTS fitting.uploads (
+      id UUID PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      object_key TEXT NOT NULL,
+      mime TEXT NOT NULL,
+      size BIGINT NOT NULL,
+      kind TEXT NOT NULL,
+      expires_at TIMESTAMPTZ NOT NULL,
+      confirmed BOOLEAN NOT NULL DEFAULT false
+    );
+    CREATE TABLE IF NOT EXISTS fitting.object_deletions (
+      user_id TEXT NOT NULL, object_key TEXT NOT NULL, PRIMARY KEY (user_id, object_key)
+    );
+    CREATE OR REPLACE FUNCTION fitting.queue_deleted_images() RETURNS trigger LANGUAGE plpgsql AS $$
+    DECLARE k TEXT; oldrow JSONB := to_jsonb(OLD); newrow JSONB;
+    BEGIN
+      IF TG_OP = 'UPDATE' THEN newrow := to_jsonb(NEW); END IF;
+      FOREACH k IN ARRAY ARRAY[oldrow->>'image_key', oldrow->>'original_key'] LOOP
+        IF k IS NOT NULL AND (TG_OP = 'DELETE' OR (k IS DISTINCT FROM newrow->>'image_key' AND k IS DISTINCT FROM newrow->>'original_key')) THEN
+          INSERT INTO fitting.object_deletions(user_id, object_key) VALUES (OLD.user_id, k) ON CONFLICT DO NOTHING;
+        END IF;
+      END LOOP;
+      IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+      RETURN NEW;
+    END $$;
+    ALTER TABLE fitting.profiles ADD COLUMN IF NOT EXISTS image_key TEXT, ADD COLUMN IF NOT EXISTS image_size BIGINT, ADD COLUMN IF NOT EXISTS migrated_body BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE fitting.items ADD COLUMN IF NOT EXISTS image_key TEXT, ADD COLUMN IF NOT EXISTS image_size BIGINT;
+    ALTER TABLE fitting.hair_photos ADD COLUMN IF NOT EXISTS image_key TEXT, ADD COLUMN IF NOT EXISTS image_size BIGINT;
+    ALTER TABLE fitting.looks ADD COLUMN IF NOT EXISTS image_key TEXT, ADD COLUMN IF NOT EXISTS image_size BIGINT;
+    ALTER TABLE fitting.body_photos ADD COLUMN IF NOT EXISTS image_key TEXT, ADD COLUMN IF NOT EXISTS image_size BIGINT,
+      ADD COLUMN IF NOT EXISTS original_key TEXT, ADD COLUMN IF NOT EXISTS original_size BIGINT;
+    DO $$ DECLARE t TEXT; BEGIN
+      FOREACH t IN ARRAY ARRAY['profiles','items','hair_photos','looks','body_photos'] LOOP
+        EXECUTE format('DROP TRIGGER IF EXISTS queue_deleted_images ON fitting.%I', t);
+        EXECUTE format('CREATE TRIGGER queue_deleted_images AFTER DELETE OR UPDATE ON fitting.%I FOR EACH ROW EXECUTE FUNCTION fitting.queue_deleted_images()', t);
+      END LOOP;
+    END $$;
+    -- Legacy NOT NULL constraints would reject new key-only inserts before the
+    -- separate drop migration. Relaxing them is compatible with the old app.
+    DO $$ DECLARE t TEXT; c TEXT; BEGIN
+      FOREACH t IN ARRAY ARRAY['profiles','items','hair_photos','looks','body_photos'] LOOP
+        FOREACH c IN ARRAY ARRAY['image','original'] LOOP
+          IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='fitting' AND table_name=t AND column_name=c) THEN
+            EXECUTE format('ALTER TABLE fitting.%I ALTER COLUMN %I DROP NOT NULL', t, c);
+          END IF;
+        END LOOP;
+      END LOOP;
+    END $$;
   `);
-
+  await migrateLegacyImages(query);
 }
 
 const ts = z.union([z.date(), z.string()]).transform((v) => (v instanceof Date ? v.toISOString() : v));
@@ -149,10 +201,8 @@ export const LookRow = z.object({
 });
 export type LookRow = z.infer<typeof LookRow>;
 
-export const ImageRow = z.object({ image: z.instanceof(Buffer), mime: z.string() });
-
 export async function listItems(query: Query, userId: string): Promise<ItemRow[]> {
-  const { rows } = await query('SELECT id, category, name, color, description, status, error, background, original IS NOT NULL AS has_original, created_at, updated_at FROM fitting.items WHERE user_id = $1 ORDER BY created_at DESC', [userId]);
+  const { rows } = await query('SELECT id, category, name, color, description, status, error, background, original_key IS NOT NULL AS has_original, created_at, updated_at FROM fitting.items WHERE user_id = $1 ORDER BY created_at DESC', [userId]);
   return z.array(ItemRow).parse(rows);
 }
 
@@ -174,8 +224,4 @@ export function decodeDataUrl(dataUrl: string): { mime: string; bytes: Buffer } 
   const data = m?.[2];
   if (!mime || !data) return null;
   return { mime, bytes: Buffer.from(data, 'base64') };
-}
-
-export function toDataUrl(row: z.infer<typeof ImageRow>): string {
-  return `data:${row.mime};base64,${row.image.toString('base64')}`;
 }
