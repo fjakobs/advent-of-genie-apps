@@ -50,6 +50,8 @@ For the stylist and vision calls, the default is `gpt-5-5`; image generation use
 
 ## Deploy to Vercel
 
+The linked Vercel project deploys the `day-08-neon` branch to production on push.
+
 1. Import this branch in Vercel and set the project root directory to `day-08-neon`. Use Node 22 or newer. `vercel.json` builds the Vite client and routes `/api/*` to the Express function. No deployment happens when building locally.
 2. Add `DATABASE_URL` (pooled), `NEON_AUTH_BASE_URL`, `VITE_NEON_AUTH_URL` (the same public Auth URL), `NEON_AI_GATEWAY_BASE_URL`, and `NEON_AI_GATEWAY_TOKEN` as environment variables for the appropriate Vercel environments. Add model overrides if needed. Do not put credentials in client-prefixed variables. Vite embeds `VITE_NEON_AUTH_URL` during the build, so redeploy after changing it.
 3. Add the deployed domain to Neon Auth trusted domains, review the production checklist and then deploy through the Vercel dashboard. Verify sign-up, sign-in, photo privacy, database routes and an AI operation.
