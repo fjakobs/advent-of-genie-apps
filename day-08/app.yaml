@@ -1,0 +1,9 @@
+command: ['pnpm', 'run', 'start']
+health_check:
+  path: /health
+env:
+  # System databricks-* endpoints can't be app resources, so the name is a static value.
+  - name: DATABRICKS_SERVING_ENDPOINT_NAME
+    value: "databricks-claude-opus-5-5"
+  - name: LAKEBASE_ENDPOINT
+    valueFrom: postgres
