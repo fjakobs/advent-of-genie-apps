@@ -2,7 +2,7 @@ import express from 'express';
 import { createServer, type Server } from 'node:http';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { createSession, requireSession } from './auth.js';
+import { createSession, requireSession, loadAccess, requireApproval, requireAdmin } from './auth.js';
 import { registerRoutes } from './routes.js';
 
 let jwks: Server;
@@ -11,6 +11,10 @@ let appUrl: string;
 let valid: string;
 let badAudience: string;
 let lastQueryUser: unknown;
+let role: string | null = 'user';
+let banned: boolean | null = false;
+let missing = false;
+let dbDown = false;
 beforeAll(async () => {
   const keys = await generateKeyPair('EdDSA');
   const key = { ...(await exportJWK(keys.publicKey)), kid: 'test', alg: 'EdDSA' };
@@ -26,8 +30,16 @@ beforeAll(async () => {
   const app = express();
   app.use(express.json());
   app.post('/api/session', createSession);
-  app.get('/api/protected', requireSession, (_req, res) => { res.json({ user: res.locals.userId }); });
   app.use('/api', requireSession);
+  app.use('/api', loadAccess(async (_sql, params) => {
+    expect(params?.[0]).toBe('user-123');
+    if (dbDown) throw new Error('DB down');
+    return { rows: missing ? [] : [{ role, banned }] };
+  }));
+  app.get('/api/access', (_req, res) => res.json({ role: res.locals.role }));
+  app.use('/api', requireApproval);
+  app.get('/api/admin/users', requireAdmin, (_req, res) => res.json([]));
+  app.get('/api/protected', (_req, res) => { res.json({ user: res.locals.userId }); });
   registerRoutes(app, async (_sql, params) => { lastQueryUser = params?.[0]; return { rows: [] }; });
   appServer = app.listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => appServer.once('listening', resolve));
@@ -37,12 +49,12 @@ beforeAll(async () => {
 });
 afterAll(() => { jwks?.close(); appServer?.close(); });
 
-describe('Neon token authentication', () => {
+describe('Neon authentication and approval', () => {
   test('rejects anonymous requests and spoofed identity headers', async () => {
     const res = await fetch(`${appUrl}/api/protected`, { headers: { 'x-forwarded-user': 'victim' } });
     expect(res.status).toBe(401);
   });
-  test('validates issuer and audience before issuing a same-origin HttpOnly cookie', async () => {
+  test('uses current role and ban state on every request', async () => {
     const session = (token: string, origin = appUrl) => fetch(`${appUrl}/api/session`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify({ token }) });
     expect((await session(valid, 'http://evil.example')).status).toBe(403);
     expect((await session(badAudience)).status).toBe(401);
@@ -51,12 +63,27 @@ describe('Neon token authentication', () => {
     const cookie = response.headers.get('set-cookie');
     expect(cookie).toContain('HttpOnly');
     expect(cookie).toContain('SameSite=Strict');
-    const protectedResponse = await fetch(`${appUrl}/api/protected`, { headers: { Cookie: cookie!.split(';')[0]! } });
-    expect(protectedResponse.status).toBe(200);
-    expect(await protectedResponse.json()).toEqual({ user: 'user-123' });
-    const items = await fetch(`${appUrl}/api/items`, { headers: { Cookie: cookie!.split(';')[0]!, 'x-forwarded-user': 'victim' } });
-    expect(items.status).toBe(200);
-    expect(await items.json()).toEqual([]);
+    const get = (route: string) => fetch(`${appUrl}${route}`, { headers: { Cookie: cookie!.split(';')[0]!, 'x-forwarded-user': 'victim' } });
+    expect((await get('/api/access')).status).toBe(200);
+    expect(await (await get('/api/access')).json()).toEqual({ role: 'pending' });
+    expect((await get('/api/protected')).status).toBe(403);
+    expect((await get('/api/admin/users')).status).toBe(403);
+    role = 'approved';
+    banned = null;
+    expect((await get('/api/protected')).status).toBe(200);
+    expect((await get('/api/admin/users')).status).toBe(403);
+    expect((await get('/api/items')).status).toBe(200);
     expect(lastQueryUser).toBe('user-123');
+    role = 'admin';
+    expect((await get('/api/admin/users')).status).toBe(200);
+    banned = true;
+    expect((await get('/api/access')).status).toBe(403);
+    expect((await get('/api/protected')).status).toBe(403);
+    expect((await get('/api/admin/users')).status).toBe(403);
+    banned = false; missing = true;
+    expect((await get('/api/protected')).status).toBe(403);
+    missing = false; dbDown = true;
+    expect((await get('/api/protected')).status).toBe(503);
+    dbDown = false;
   });
 });

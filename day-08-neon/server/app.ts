@@ -1,6 +1,6 @@
 import express from 'express';
 import pg from 'pg';
-import { createSession, clearSession, requireSession } from './auth.js';
+import { createSession, clearSession, requireSession, loadAccess, requireApproval, requireAdmin } from './auth.js';
 import { initSchema, type Query } from './db.js';
 import { registerRoutes } from './routes.js';
 
@@ -22,6 +22,20 @@ const query: Query = async (sql, params) => {
   const result = await pool.query(sql, params);
   return { rows: result.rows };
 };
+app.use('/api', loadAccess(query));
+app.get('/api/access', (_req, res) => {
+  res.set('Cache-Control', 'no-store').json({ role: res.locals.role });
+});
+app.use('/api', requireApproval);
+app.get('/api/admin/users', requireAdmin, async (req, res) => {
+  const offset = Number(req.query.offset ?? 0);
+  if (!Number.isSafeInteger(offset) || offset < 0) { res.status(400).json({ error: 'Invalid offset' }); return; }
+  try {
+    const result = await query('SELECT id, name, email, role, banned FROM neon_auth."user" ORDER BY "createdAt" DESC, id LIMIT 51 OFFSET $1', [offset]);
+    res.set('Cache-Control', 'no-store').json({ users: result.rows.slice(0, 50), hasMore: result.rows.length > 50 });
+  } catch { res.status(503).json({ error: 'Unable to list users' }); }
+});
+
 async function initialize() {
   if (!pool) {
     if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not configured');

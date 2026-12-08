@@ -1,5 +1,6 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { Request, Response, NextFunction } from 'express';
+import type { Query } from './db.js';
 
 const cookieName = 'fitting_session';
 let keySet: ReturnType<typeof createRemoteJWKSet> | undefined;
@@ -9,7 +10,7 @@ async function verify(token: string): Promise<string> {
   keySet ??= createRemoteJWKSet(new URL(`${base}/.well-known/jwks.json`));
   const origin = new URL(base).origin;
   const { payload } = await jwtVerify(token, keySet, { algorithms: ['EdDSA'], issuer: origin, audience: origin });
-  if (!payload.sub || !payload.exp || payload.role !== 'authenticated' || payload.banned === true) throw new Error('Invalid user claims');
+  if (!payload.sub || !payload.exp || payload.role !== 'authenticated') throw new Error('Invalid user claims');
   return payload.sub;
 }
 const cookieOptions = { httpOnly: true, sameSite: 'strict' as const, secure: process.env.NODE_ENV === 'production', path: '/' };
@@ -32,4 +33,28 @@ export async function requireSession(req: Request, res: Response, next: NextFunc
   if (!token) { res.status(401).json({ error: 'Not signed in' }); return; }
   try { res.locals.userId = await verify(token); next(); }
   catch { res.status(401).json({ error: 'Not signed in' }); }
+}
+
+// The JWT's role is the Postgres role "authenticated", not the Better Auth
+// user role. Consult authoritative state on every request, including bans.
+export function loadAccess(query: Query) {
+  return async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await query('SELECT role, banned FROM neon_auth."user" WHERE id::text = $1', [res.locals.userId]);
+      const user = result.rows[0] as { role?: unknown; banned?: unknown } | undefined;
+      if (!user || (user.banned !== false && user.banned !== null)) { res.status(403).json({ error: 'Access denied' }); return; }
+      res.locals.role = user.role === 'admin' ? 'admin' : user.role === 'approved' ? 'approved' : 'pending';
+      next();
+    } catch {
+      res.status(503).json({ error: 'Unable to check access' });
+    }
+  };
+}
+export function requireApproval(_req: Request, res: Response, next: NextFunction) {
+  if (res.locals.role !== 'admin' && res.locals.role !== 'approved') { res.status(403).json({ error: 'Waiting for approval' }); return; }
+  next();
+}
+export function requireAdmin(_req: Request, res: Response, next: NextFunction) {
+  if (res.locals.role !== 'admin') { res.status(403).json({ error: 'Admin access required' }); return; }
+  next();
 }
