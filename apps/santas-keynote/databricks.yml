@@ -15,7 +15,7 @@ variables:
 resources:
   sql_warehouses:
     warehouse:
-      name: Advent of Genie Apps · Santa's Keynote: Reindeer vs. Electric Drones (${var.app_name})
+      name: Advent of Genie Apps · Santa's Keynote (${var.app_name})
       cluster_size: 2X-Small
       warehouse_type: PRO
       enable_serverless_compute: true
