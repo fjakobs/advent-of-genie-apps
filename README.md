@@ -36,16 +36,16 @@ To remove everything, run `databricks bundle destroy -p my-ws`. This deletes the
 - `shared/` holds prompts that Genie app builder gets for every app:
   - `advent-of-genie-design-system.txt` is the shared visual design system ("Lakehouse Wonderland").
   - `image-generation.md` covers generating or editing one image from a button click.
-- `.claude/commands/` holds Claude Code commands: `/import-day <N>`, `/lakebase-scale-to-zero <N>`, `/publish-day <N>`, and `/linkedin-post <N>`.
-- `.claude/skills/builder-conversation/` is a Claude Code skill that exports a day's Genie app builder chat into `day-NN/conversation.json` and its prompts into `day-NN/prompts.md`.
-- `.claude/skills/bundle-resources/` is a Claude Code skill describing how each day declares its resources (Lakebase, SQL warehouse, Genie space) so it deploys anywhere.
+- `.claude/commands/` holds Claude Code commands: `/import-app <source app>`, `/publish-app <app> <N>`, `/lakebase-scale-to-zero <day or app>`, and `/linkedin-post <day or app>`.
+- `.claude/skills/builder-conversation/` is a Claude Code skill that exports an app's Genie app builder chat into `conversation.json` and its prompts into `prompts.md`.
+- `.claude/skills/bundle-resources/` is a Claude Code skill describing how each app declares its resources (Lakebase, SQL warehouse, Genie space) so it deploys anywhere.
 - `.claude/skills/linkedin-post/` is a Claude Code skill for writing the LinkedIn post that announces a day.
-- `scripts/restack-days.sh` rebases the unpublished day branches into a stack.
+- `scripts/assign-day.sh` gives an unpublished app its day number when it's published.
 
 ## Adding and publishing an app
 
-Each unpublished day lives on a local-only branch `day-NN`. The branches are stacked: `day-01` on `main`, and each later branch on the one before. Only `main` is ever pushed.
+Each unpublished app lives on a local-only branch `app/<slug>` (e.g. `app/santas-keynote`), based on `main`, in the folder `apps/<slug>/`. Apps don't have a day number until they're published, so the order can change at any time. Only `main` is ever pushed.
 
 1. Build the app in Genie app builder in the `advent-of-genie-code` space, giving it the app-specific prompt plus the relevant files from `shared/`.
-2. In Claude Code, run `/import-day <N>`. It commits to `day-NN` and restacks the later branches.
-3. On the day, run `/publish-day <N>`. It fast-forwards `main` to `day-NN`, pushes `main`, and restacks the remaining days.
+2. In Claude Code, run `/import-app <source app>`. It creates `app/<slug>` from `main` and commits the app there.
+3. On the day, run `/publish-app <slug> <N>`. It rebases the branch onto `main`, moves the app to `day-NN/`, renames its resources to `aogc-day-NN`, sets the day in the app's header, adds the README row, and pushes `main`.

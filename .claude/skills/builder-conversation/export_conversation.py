@@ -8,7 +8,7 @@ because tool output in the transcript can list other users' resources. Output of
 `databricks … list` commands is dropped for the same reason, and base64 payloads
 (screenshots the builder looked at) are dropped to keep the file small.
 
-Usage: export_conversation.py --app aogc-day-1 --day 1 --out day-01 [--profile e2-dogfood]
+Usage: export_conversation.py --app gaoc-day16 --title "Christmas Party Fitting Room" --out apps/<slug> [--profile e2-dogfood]
        [--app-id <id> --creator <email>]   # if the app has been deleted
 """
 import argparse
@@ -166,7 +166,7 @@ def render_prompt(ts, text, link, level, clicked=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--app", required=True)
-    ap.add_argument("--day", required=True, type=int)
+    ap.add_argument("--title", required=True, help='heading of prompts.md: the app name, or "Day N" once published')
     ap.add_argument("--out", required=True)
     ap.add_argument("--profile", default="e2-dogfood")
     ap.add_argument("--app-id", help="app ID, for an app that has been deleted (its builder chat stays in WSFS)")
@@ -197,7 +197,7 @@ def write(args, info, sessions, out, link):
     (out / "conversation.json").write_text(redact(json.dumps(conversation, indent=2, ensure_ascii=False), creator) + "\n")
 
     header = [
-        f"# Day {args.day} — Prompts",
+        f"# {args.title} — Prompts",
         "",
         f"Everything typed into Genie app builder while building `{args.app}`, in order. "
         "The full chat, including the builder's replies and tool calls, is in [`conversation.json`](conversation.json).",

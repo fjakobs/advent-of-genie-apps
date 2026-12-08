@@ -9,11 +9,11 @@ One post per day, announcing that day's app. Every post has the same shape, so t
 
 ## Gather the facts first
 
-Base every claim on the repo, not on memory. Read, on the branch that has the day (`main` if it's published, else `day-NN`):
+Base every claim on the repo, not on memory. Read the app's folder: `day-NN/` on `main` if it's published, else `apps/<slug>/` on the branch `app/<slug>`:
 
-- `day-NN/README.md` for what the app does and the resources the bundle creates.
-- `day-NN/prompts.md` for how it was built: the first prompt, and how many follow-ups there were and what they asked for.
-- `day-NN/databricks.yml`, `app.yaml`, and `server/` to confirm which Databricks services the app really uses (e.g. the analytics plugin means Databricks SQL; `genie()` means AI/BI Genie; a model name means Foundation Model APIs or Unity Gateway).
+- `README.md` for what the app does and the resources the bundle creates.
+- `prompts.md` for how it was built: the first prompt, and how many follow-ups there were and what they asked for.
+- `databricks.yml`, `app.yaml`, and `server/` to confirm which Databricks services the app really uses (e.g. the analytics plugin means Databricks SQL; `genie()` means AI/BI Genie; a model name means Foundation Model APIs or Unity Gateway).
 
 ## Format
 
@@ -30,7 +30,7 @@ Keep the whole post short: about 150–200 words.
 ## Check before handing it over
 
 - Every feature and service in the post appears in the day's code or README.
-- If the day isn't published yet (no `day-NN/` on `main`), tell the user the GitHub link won't work until they run `/publish-day N`.
+- If the app isn't published yet (it's still in `apps/<slug>/`), it has no day number: ask which day it will be for the title, and tell the user the GitHub link won't work until they run `/publish-app <slug> <N>`.
 - Use the project name exactly: "Advent of Genie Apps".
 
 ## Example

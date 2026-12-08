@@ -1,13 +1,13 @@
 ---
-description: Make sure a day's Lakebase project scales to zero, in the bundle and on any deployed endpoint
-argument-hint: <day number> [CLI profile, default e2-dogfood]
+description: Make sure an app's Lakebase project scales to zero, in the bundle and on any deployed endpoint
+argument-hint: <day number, app name, or folder> [CLI profile, default e2-dogfood]
 ---
 
-Make sure the Lakebase compute for day $ARGUMENTS scales to zero. Use `day-NN/` (zero-padded), and the CLI profile from the arguments, or `e2-dogfood` if none is given.
+Make sure the Lakebase compute for $ARGUMENTS scales to zero. The app's folder is `day-NN/` (zero-padded) for a published day, or `apps/<slug>/` on the `app/<slug>` branch for an unpublished app. Use the CLI profile from the arguments, or `e2-dogfood` if none is given.
 
 ## 1. Bundle
 
-In `day-NN/databricks.yml`, every `postgres_projects` resource must have:
+In the app folder's `databricks.yml`, every `postgres_projects` resource must have:
 
 ```yaml
       # Scale to zero: suspend compute after 5 idle minutes; resumes on the next connection.
