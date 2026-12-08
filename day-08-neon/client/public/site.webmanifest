@@ -1,6 +1,7 @@
 {
-  "name": "app",
-  "short_name": "app",
+  "name": "Christmas Party Fitting Room",
+  "short_name": "Fitting room",
+  "start_url": "/",
   "icons": [
     {
       "src": "/favicon-192x192.png",

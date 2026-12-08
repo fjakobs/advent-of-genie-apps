@@ -1,7 +1,7 @@
 import { createAuthClient } from '@neon/neon-js/auth';
 import { BetterAuthReactAdapter } from '@neon/neon-js/auth/react/adapters';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { AdventHeader } from './components/AdventHeader';
+import { AppBar, SessionContext } from './components/AppBar';
 
 const authUrl = import.meta.env.VITE_NEON_AUTH_URL;
 const auth = authUrl ? createAuthClient(authUrl, { adapter: BetterAuthReactAdapter({ fetchOptions: { credentials: 'include' } }) }) : null;
@@ -40,8 +40,8 @@ function AdminPage({ onClose }: { onClose: () => void }) {
     finally { setBusy(false); }
   }
   return <div className="min-h-screen bg-background text-foreground">
-    <AdventHeader appTitle="Christmas Party Fitting Room" day={8} />
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <AppBar />
+    <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-12">
       <button className="mb-6 underline" onClick={onClose}>Back to fitting room</button>
       <h1 className="text-3xl font-bold">Manage access</h1>
       <p className="mt-3 text-muted-foreground">Approve people you know before they use the fitting room. Banned accounts remain blocked.</p>
@@ -146,16 +146,16 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
   if (loading) return <p className="p-8">Checking your session…</p>;
   if (access === 'admin' && adminPage) return <AdminPage onClose={() => setAdminPage(false)} />;
-  if (access === 'approved' || access === 'admin') return <><div className="fixed right-4 top-2 z-50 flex gap-2">{access === 'admin' && <button className="rounded bg-background px-3 py-1 text-sm" onClick={() => setAdminPage(true)}>Manage access</button>}<button className="rounded bg-background px-3 py-1 text-sm" onClick={() => void signOut()}>Sign out</button></div>{children}</>;
-  if (access !== 'signed-out') return <div className="min-h-screen bg-background text-foreground"><AdventHeader appTitle="Christmas Party Fitting Room" day={8} /><main className="mx-auto max-w-md px-6 py-16"><h1 className="mb-3 text-3xl font-bold">{access === 'pending' ? 'Waiting for approval' : access === 'denied' ? 'Access denied' : 'Unable to check access'}</h1><p className="mb-6 text-muted-foreground">{access === 'pending' ? 'An administrator must approve your account before you can use the fitting room.' : access === 'denied' ? 'This account cannot access the fitting room. Contact an administrator.' : 'Please check your connection and try again.'}</p><div className="flex gap-5"><button className="underline" onClick={() => void refresh()}>Check again</button><button className="underline" onClick={() => void signOut()}>Sign out</button></div></main></div>;
+  if (access === 'approved' || access === 'admin') return <SessionContext.Provider value={{ isAdmin: access === 'admin', openAdmin: () => setAdminPage(true), signOut: () => void signOut() }}>{children}</SessionContext.Provider>;
+  if (access !== 'signed-out') return <div className="min-h-screen bg-background text-foreground"><AppBar /><main className="mx-auto max-w-md px-4 py-8 sm:px-6 sm:py-16"><h1 className="mb-3 text-3xl font-bold">{access === 'pending' ? 'Waiting for approval' : access === 'denied' ? 'Access denied' : 'Unable to check access'}</h1><p className="mb-6 text-muted-foreground">{access === 'pending' ? 'An administrator must approve your account before you can use the fitting room.' : access === 'denied' ? 'This account cannot access the fitting room. Contact an administrator.' : 'Please check your connection and try again.'}</p><div className="flex gap-5"><button className="underline" onClick={() => void refresh()}>Check again</button><button className="underline" onClick={() => void signOut()}>Sign out</button></div></main></div>;
   return <div className="min-h-screen bg-background text-foreground">
-    <AdventHeader appTitle="Christmas Party Fitting Room" day={8} />
-    <main className="mx-auto max-w-md px-6 py-16">
+    <AppBar />
+    <main className="mx-auto max-w-md px-4 py-8 sm:px-6 sm:py-16">
       <h1 className="mb-3 text-3xl font-bold">{signUp ? 'Create an account' : 'Sign in'}</h1>
       <p className="mb-6 text-muted-foreground">An administrator must approve your account before you can use the fitting room.</p>
       {!auth ? <p>Neon Auth is not configured. Set VITE_NEON_AUTH_URL and rebuild.</p> : verification ? <form className="grid gap-4" onSubmit={(e) => void verifyEmail(e)}>
         <p>Verify {email} using the code sent to your inbox.</p>
-        <label>Verification code<input className="mt-1 w-full rounded border border-border bg-background p-3" autoComplete="one-time-code" inputMode="numeric" value={otp} onChange={(e) => setOtp(e.target.value)} required /></label>
+        <label>Verification code<input className="mt-1 w-full rounded border border-border bg-background p-3 text-base" autoComplete="one-time-code" inputMode="numeric" value={otp} onChange={(e) => setOtp(e.target.value)} required /></label>
         {message && <p role="status">{message}</p>}
         <button className="rounded bg-foreground p-3 font-semibold text-background" disabled={busy}>Verify email</button>
         <button type="button" className="underline" disabled={busy} onClick={() => void sendCode()}>Send another code</button>
@@ -163,8 +163,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </form> : <form className="grid gap-4" onSubmit={(e) => void submit(e)}>
         <button type="button" className="rounded border border-border p-3 font-semibold" disabled={busy} onClick={() => void googleSignIn()}>Continue with Google</button>
         <p className="text-center text-sm text-muted-foreground">or use email</p>
-        <label>Email<input className="mt-1 w-full rounded border border-border bg-background p-3" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-        <label>Password<input className="mt-1 w-full rounded border border-border bg-background p-3" type="password" autoComplete={signUp ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+        <label>Email<input className="mt-1 w-full rounded border border-border bg-background p-3 text-base" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+        <label>Password<input className="mt-1 w-full rounded border border-border bg-background p-3 text-base" type="password" autoComplete={signUp ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         {message && <p role="status">{message}</p>}
         <button className="rounded bg-foreground p-3 font-semibold text-background" type="submit" disabled={busy}>{busy ? 'Please wait…' : signUp ? 'Sign up' : 'Sign in'}</button>
         <button type="button" className="underline" onClick={() => { setSignUp(!signUp); setMessage(''); }}>{signUp ? 'Already have an account? Sign in' : 'Need an account? Sign up'}</button>

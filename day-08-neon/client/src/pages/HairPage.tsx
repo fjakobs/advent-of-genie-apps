@@ -104,7 +104,7 @@ function HairCard({ hair, selected, onSelect }: { hair: Hairstyle; selected: boo
               type="button"
               aria-label={`Delete ${p.angle} photo`}
               onClick={() => void run(() => api.deleteHairPhoto(p.id))}
-              className="absolute top-1 right-1 grid size-7 place-items-center rounded-full bg-card/90 text-foreground opacity-100 shadow-card sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
+              className="absolute top-1 right-1 grid size-9 place-items-center rounded-full bg-card/90 text-foreground opacity-100 shadow-card [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100"
             >
               <X className="size-3.5" />
             </button>

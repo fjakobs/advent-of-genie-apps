@@ -197,7 +197,7 @@ export function FittingRoomPage() {
             if (item) add(item);
           }}
           className={cn(
-            'relative mx-auto aspect-[2/3] w-full overflow-hidden border-2 bg-stage transition-all duration-200 lg:aspect-auto lg:h-[calc(100vh-400px)] lg:min-h-[440px]',
+            'relative mx-auto aspect-[2/3] w-full overflow-hidden border-2 bg-stage transition-all duration-200 lg:aspect-auto lg:h-[calc(100dvh-400px)] lg:min-h-[440px]',
             dropActive ? 'border-foreground' : 'border-transparent',
           )}
         >
@@ -484,7 +484,7 @@ export function FittingRoomPage() {
             </Button>
           </div>
         ) : (
-          <div className="mt-3 flex flex-col gap-5 lg:max-h-[calc(100vh-300px)] lg:overflow-y-auto lg:pr-1">
+          <div className="mt-3 flex flex-col gap-5 lg:max-h-[calc(100dvh-300px)] lg:overflow-y-auto lg:pr-1">
             {GROUPS.map((g) => {
               const groupItems = items.filter((i) => g.cats.includes(i.category));
               if (groupItems.length === 0) return null;

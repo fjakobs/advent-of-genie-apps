@@ -38,7 +38,7 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-background p-4">
+        <div className="min-h-dvh bg-background p-4">
           <Card className="max-w-2xl mx-auto mt-8">
             <CardHeader>
               <CardTitle className="text-destructive">Application Error</CardTitle>

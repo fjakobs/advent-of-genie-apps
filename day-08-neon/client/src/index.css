@@ -121,82 +121,14 @@
 
 html,
 body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
   font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-/* ---------- Advent of Genie global header (identical across the collection) ---------- */
-.advent-header {
-  height: 76px;
-  background: #0B2026;
-  color: #FFFFFF;
-  border-top: 3px solid #FF3621;
-  position: sticky;
-  top: 0;
-  z-index: 50;
-}
-.advent-header__inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  height: 100%;
-  padding: 0 32px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.advent-header__identity { display: flex; align-items: center; flex-shrink: 0; }
-.advent-header__logo { width: 32px; height: 32px; fill: #FF3621; flex-shrink: 0; }
-.advent-header__divider { width: 1px; height: 24px; margin: 0 16px; background: rgba(255, 255, 255, 0.25); }
-.advent-header__collection {
-  font-family: 'DM Sans', sans-serif;
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: #FFFFFF;
-}
-.advent-header__app-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: #D8E4E4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-  flex: 1;
-}
-.advent-header__day {
-  min-height: 36px;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  border: 1px solid rgba(232, 184, 90, 0.65);
-  background: rgba(232, 184, 90, 0.12);
-  color: #FFE3A2;
-  font-family: 'DM Mono', monospace;
-  font-weight: 700;
-  font-size: 12px;
-  padding: 8px 12px;
-  white-space: nowrap;
-  margin-left: auto;
-}
-@media (max-width: 1023px) {
-  .advent-header__inner { padding: 0 24px; }
-}
-@media (max-width: 639px) {
-  .advent-header { height: 64px; }
-  .advent-header__inner { padding: 0 16px; gap: 8px; }
-  .advent-header__logo { width: 27px; height: 27px; }
-  .advent-header__collection { font-size: 12px; }
-  .advent-header__divider { margin: 0 8px; }
-  .advent-header__app-title { display: none; }
-  .advent-header__day { font-size: 11px; padding: 8px; }
-}
-
 /* ---------- App details ---------- */
-.subbar { top: 76px; }
-@media (max-width: 639px) { .subbar { top: 64px; } }
+.app-bar { padding-top: env(safe-area-inset-top); }
 .pb-tabbar { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 .tabbar { padding-bottom: env(safe-area-inset-bottom); }
 

@@ -16,13 +16,13 @@ export function Button({ asChild, variant = 'default', className, ...props }: Bu
     ghost: 'hover:bg-accent hover:text-accent-foreground',
     destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
   };
-  return <Component className={cn('inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0', variants[variant], className)} {...props} />;
+  return <Component className={cn('inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap px-4 py-2 text-sm sm:h-9 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0', variants[variant], className)} {...props} />;
 }
 export function Input({ className, ...props }: React.ComponentProps<'input'>) {
-  return <input className={cn('h-9 w-full border border-input bg-background px-3 py-1 text-sm shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50', className)} {...props} />;
+  return <input className={cn('h-11 w-full border border-input bg-background px-3 py-1 text-base shadow-sm sm:h-9 sm:text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50', className)} {...props} />;
 }
 export function Textarea({ className, ...props }: React.ComponentProps<'textarea'>) {
-  return <textarea className={cn('min-h-20 w-full border border-input bg-background px-3 py-2 text-sm shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50', className)} {...props} />;
+  return <textarea className={cn('min-h-20 w-full border border-input bg-background px-3 py-2 text-base shadow-sm sm:text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50', className)} {...props} />;
 }
 export function Label({ className, ...props }: React.ComponentProps<'label'>) { return <label className={cn('text-sm font-medium', className)} {...props} />; }
 export function Spinner({ className, ...props }: React.ComponentProps<typeof LoaderCircle>) { return <LoaderCircle aria-label="Loading" className={cn('size-4 animate-spin', className)} {...props} />; }

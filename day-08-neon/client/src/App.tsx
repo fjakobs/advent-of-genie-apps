@@ -1,7 +1,7 @@
 import { createBrowserRouter, isRouteErrorResponse, Link, NavLink, Outlet, RouterProvider, useRouteError } from 'react-router';
 import { Button, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui';
-import { CircleUserRound, Heart, ScanFace, Scissors, Shirt, Sparkles, TriangleAlert, WandSparkles } from 'lucide-react';
-import { AdventHeader } from './components/AdventHeader';
+import { CircleUserRound, Heart, LogOut, ScanFace, Scissors, Shirt, ShieldCheck, Sparkles, TriangleAlert, WandSparkles } from 'lucide-react';
+import { AppBar, useSession, Wordmark } from './components/AppBar';
 import { DataProvider } from './lib/DataProvider';
 import { cn } from './lib/utils';
 import { FittingRoomPage } from './pages/FittingRoomPage';
@@ -11,8 +11,6 @@ import { StylistPage } from './pages/StylistPage';
 import { DiscoverPage } from './pages/DiscoverPage';
 import { LookbookPage } from './pages/LookbookPage';
 import { ProfilePage } from './pages/ProfilePage';
-
-const APP_TITLE = 'Christmas Party Fitting Room';
 
 const TABS = [
   { to: '/wardrobe', label: 'Wardrobe', icon: Shirt },
@@ -24,30 +22,29 @@ const TABS = [
 ];
 
 function Layout() {
+  const session = useSession();
   return (
-    <div className="pb-tabbar flex min-h-screen flex-col bg-background text-foreground">
-      <AdventHeader appTitle={APP_TITLE} day={8} />
-      <div className="subbar sticky z-40 border-b border-border bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="min-w-0 truncate text-[22px] font-extrabold tracking-[-0.03em] italic">
-            fitting room<span className="text-gold">.</span>
-            <h1 className="sr-only">{APP_TITLE}</h1>
-          </Link>
-          <div className="flex items-center gap-1">
-            <NavLink to="/lookbook" aria-label="Favorites" className="grid size-11 place-items-center rounded-full hover:bg-muted">
-              <Heart className="size-5" />
-            </NavLink>
-            <NavLink to="/profile" aria-label="Profile and privacy" className="grid size-11 place-items-center rounded-full hover:bg-muted">
-              <CircleUserRound className="size-5" />
-            </NavLink>
-          </div>
-        </div>
-      </div>
-      <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div className="pb-tabbar flex min-h-dvh flex-col bg-background text-foreground">
+      <AppBar brand={<Link to="/"><Wordmark /></Link>}>
+        {session?.isAdmin && (
+          <button type="button" onClick={session.openAdmin} aria-label="Manage access" className="grid size-11 place-items-center rounded-full hover:bg-muted">
+            <ShieldCheck className="size-5" />
+          </button>
+        )}
+        <NavLink to="/profile" aria-label="Profile and privacy" className="grid size-11 place-items-center rounded-full hover:bg-muted">
+          <CircleUserRound className="size-5" />
+        </NavLink>
+        {session && (
+          <button type="button" onClick={session.signOut} aria-label="Sign out" className="grid size-11 place-items-center rounded-full hover:bg-muted">
+            <LogOut className="size-5" />
+          </button>
+        )}
+      </AppBar>
+      <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
         <Outlet />
       </main>
       <footer className="pb-6 text-center text-xs text-muted-foreground">
-        Advent of Genie Apps · Your photos are private to your account and can be deleted anytime.
+        Your photos are private to your account and can be deleted anytime.
       </footer>
       <nav aria-label="Sections" className="tabbar fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur">
         <div className="mx-auto grid h-[72px] max-w-[1200px] grid-cols-6 px-2 sm:px-6 lg:px-8">
@@ -77,8 +74,8 @@ function RouteErrorPage() {
   const error = useRouteError();
   const notFound = isRouteErrorResponse(error) && error.status === 404;
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <AdventHeader appTitle={APP_TITLE} day={8} />
+    <div className="flex min-h-dvh flex-col bg-background">
+      <AppBar brand={<Link to="/"><Wordmark /></Link>} />
       <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">

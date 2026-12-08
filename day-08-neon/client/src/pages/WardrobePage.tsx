@@ -158,7 +158,7 @@ export function WardrobePage() {
                     )}
                     <Button
                       variant={inOutfit ? 'secondary' : 'default'}
-                      className="absolute inset-x-2 bottom-2 h-10 translate-y-0 opacity-100 transition-all duration-200 sm:translate-y-2 sm:opacity-0 sm:group-focus-within:translate-y-0 sm:group-focus-within:opacity-100 sm:group-hover:translate-y-0 sm:group-hover:opacity-100"
+                      className="absolute inset-x-2 bottom-2 h-10 translate-y-0 opacity-100 transition-all duration-200 [@media(hover:hover)]:translate-y-2 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:translate-y-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100"
                       aria-pressed={inOutfit}
                       onClick={() => setSelection((s) => (inOutfit ? withoutItem(s, item.id) : withItem(s, item, items)))}
                     >
