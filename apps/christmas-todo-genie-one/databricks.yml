@@ -36,7 +36,7 @@ resources:
     mcp:
       name: ${var.mcp_schema}
       catalog_name: ${var.catalog}
-      comment: Genie One MCP service for Advent of Genie Apps: AI Christmas To-Do Manager in Genie One
+      comment: Genie One MCP service for the AI Christmas To-Do Manager (Advent of Genie Apps)
 
   postgres_projects:
     db:
@@ -90,7 +90,7 @@ scripts:
       else
         databricks api post /api/2.1/unity-catalog/connections --json "{
           \"name\": \"$SERVICE_ID\", \"parent\": \"schemas/$SCHEMA\", \"connection_type\": \"HTTP\",
-          \"comment\": \"Advent of Genie Apps: AI Christmas To-Do Manager in Genie One: Christmas to-do list ($APP_NAME)\",
+          \"comment\": \"Advent of Genie Apps: Christmas to-do list ($APP_NAME)\",
           \"options\": {\"host\": \"$APP_URL\", \"port\": \"443\", \"base_path\": \"/mcp/\",
             \"client_id\": \"$CLIENT_ID\",
             \"authorization_endpoint\": \"$W/oidc/v1/authorize\", \"token_endpoint\": \"$W/oidc/v1/token\",
@@ -101,7 +101,7 @@ scripts:
         echo "MCP service $NAME already exists"
       else
         databricks api post "/api/2.1/unity-catalog/mcp-services?parent=schemas/$SCHEMA&mcp_service_id=$SERVICE_ID" --json "{
-          \"comment\": \"Advent of Genie Apps: AI Christmas To-Do Manager in Genie One: Christmas to-do list ($APP_NAME)\",
+          \"comment\": \"Advent of Genie Apps: Christmas to-do list ($APP_NAME)\",
           \"config\": {\"source_connection\": {\"name\": \"connections/$NAME\"}, \"include_tool_selectors\": [\"*\"]}}" >/dev/null
         echo "Registered MCP service $NAME"
       fi
