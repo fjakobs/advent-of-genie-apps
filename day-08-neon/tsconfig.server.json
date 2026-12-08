@@ -11,8 +11,6 @@
   },
   "include": [
     "server/**/*",
-    "shared/**/*",
-    "config/**/*",
     "api/**/*",
     "neon.ts"
   ],

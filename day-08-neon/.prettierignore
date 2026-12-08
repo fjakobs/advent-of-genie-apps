@@ -6,7 +6,6 @@ dist
 build
 client/dist
 .next
-.databricks/
 
 # Environment files
 .env

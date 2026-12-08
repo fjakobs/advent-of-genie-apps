@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Button, Spinner } from '@databricks/appkit-ui/react';
+import { Button, Spinner } from '@/components/ui';
 import { ImagePlus } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { CameraButton } from './CameraCapture';

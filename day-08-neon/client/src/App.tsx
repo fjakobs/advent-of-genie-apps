@@ -1,5 +1,5 @@
 import { createBrowserRouter, isRouteErrorResponse, Link, NavLink, Outlet, RouterProvider, useRouteError } from 'react-router';
-import { Button, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@databricks/appkit-ui/react';
+import { Button, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui';
 import { CircleUserRound, Heart, ScanFace, Scissors, Shirt, Sparkles, TriangleAlert, WandSparkles } from 'lucide-react';
 import { AdventHeader } from './components/AdventHeader';
 import { DataProvider } from './lib/DataProvider';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Input, Label, Spinner } from '@databricks/appkit-ui/react';
+import { Button, Input, Label, Spinner } from '@/components/ui';
 import { ChevronLeft, ChevronRight, Heart, Lock, LockOpen, Plus, Shuffle, Sparkles, UserRound, X } from 'lucide-react';
 import { Link } from 'react-router';
 import { Photo, StatusLine, Star, StudioState } from '../components/bits';

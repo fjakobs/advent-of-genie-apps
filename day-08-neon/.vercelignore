@@ -3,8 +3,6 @@
 !.env.example
 .neon
 .vercel/
-.databricks/
-.appkit/
 node_modules/
 client/dist/
 dist/

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Spinner } from '@databricks/appkit-ui/react';
+import { Button, Spinner } from '@/components/ui';
 import { Check, Palette, Wand2 } from 'lucide-react';
 import { api, attempt, BACKGROUNDS, backgroundLabel } from '../lib/api';
 import { useStore } from '../lib/store-context';

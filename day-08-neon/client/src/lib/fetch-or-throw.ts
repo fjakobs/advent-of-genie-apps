@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// AppKit plugins and the template's routes send `{ error }` in their JSON error responses.
+// API routes send `{ error }` in their JSON error responses.
 const ServerErrorSchema = z.object({ error: z.string() });
 
 /** Fetches `url` and throws on an error status, with the server's message or `fallback`. */

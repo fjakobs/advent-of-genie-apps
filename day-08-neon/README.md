@@ -1,6 +1,6 @@
 # Day 8 — Christmas Party Fitting Room
 
-An AI-powered personal wardrobe and virtual fitting room. This branch runs the React/Express app on Vercel, using Neon Postgres, Managed Better Auth, and Neon AI Gateway rather than Databricks Apps. The builder chat and prompts are in `conversation.json` and `prompts.md`.
+An AI-powered personal wardrobe and virtual fitting room. This branch runs the React/Express app on Vercel, using Postgres on Neon, Managed Better Auth, and Neon AI Gateway. See the [original app](../day-08/) for its builder history.
 
 ## Neon setup
 
@@ -20,7 +20,7 @@ Create `.env` before linking (`touch .env && chmod 600 .env`). The CLI writes th
 
 Before use, configure the intended domain as a trusted domain in Neon Auth (allow localhost for development). Sign-up is email/password. For production follow [Neon's Auth checklist](https://neon.com/docs/auth/production-checklist), including email verification and a custom email provider. This direct browser-to-Neon Auth integration uses cross-site cookies; browsers that block third-party cookies may prevent sign-in. A same-origin auth proxy or custom shared domain is needed for those browsers.
 
-The app verifies Neon-signed, 15-minute JWTs using the Auth JWKS, issuer and audience, and keeps them in an HttpOnly SameSite cookie for API and image requests. Databricks identity headers are ignored. Data is scoped by the verified Auth subject. Neon sessions and app JWTs are separate: a revoked or signed-out JWT can remain valid until its short expiry. Do not use this as a substitute for immediate session revocation. Existing Databricks user IDs do not map automatically to Neon users.
+The app verifies Neon-signed, 15-minute JWTs using the Auth JWKS, issuer and audience, and keeps them in an HttpOnly SameSite cookie for API and image requests. Data is scoped by the verified Auth subject. Neon sessions and app JWTs are separate: a revoked or signed-out JWT can remain valid until its short expiry. Do not use this as a substitute for immediate session revocation. Existing user IDs from the original app do not map automatically to Neon users.
 
 ## Run locally
 

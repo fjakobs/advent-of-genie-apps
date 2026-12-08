@@ -28,8 +28,6 @@ export default defineConfig({
       'react-dom',
       'react/jsx-dev-runtime',
       'react/jsx-runtime',
-      '@databricks/appkit-ui/react',
-      '@databricks/appkit-ui/react/beta',
       'lucide-react',
     ],
   },

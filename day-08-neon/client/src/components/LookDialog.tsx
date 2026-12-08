@@ -1,4 +1,4 @@
-import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@databricks/appkit-ui/react';
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui';
 import { BookHeart, Heart, Shirt, Trash2 } from 'lucide-react';
 import { hairImage, itemImage, lookImage, type Look } from '../lib/api';
 import { useLookActions, useOpenInFittingRoom } from '../lib/look-hooks';

@@ -10,7 +10,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
-} from '@databricks/appkit-ui/react';
+} from '@/components/ui';
 import { Check, Lock, RotateCcw, Trash2, UserRound, Wand2 } from 'lucide-react';
 import { BackgroundPicker } from '../components/BackgroundPicker';
 import { DropZone, PageIntro, Photo, PhotoPicker, StatusLine, StudioState } from '../components/bits';

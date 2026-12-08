@@ -13,6 +13,4 @@ overrides:
 allowBuilds:
   '@ast-grep/napi': true
   esbuild: true
-  '@databricks/appkit': true
-  '@databricks/appkit-ui': true
   protobufjs: true

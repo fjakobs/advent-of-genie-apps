@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
   Spinner,
-} from '@databricks/appkit-ui/react';
+} from '@/components/ui';
 import { ChevronDown, RotateCcw, Shirt, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { BackgroundPicker } from '../components/BackgroundPicker';

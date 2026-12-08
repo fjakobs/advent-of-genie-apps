@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@databricks/appkit-ui/react';
+import { Button } from '@/components/ui';
 import { BookHeart, Compass } from 'lucide-react';
 import { Link } from 'react-router';
 import { PageIntro, Photo } from '../components/bits';

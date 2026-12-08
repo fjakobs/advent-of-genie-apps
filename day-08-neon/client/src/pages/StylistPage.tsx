@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Input, Label, Spinner, Textarea } from '@databricks/appkit-ui/react';
+import { Button, Input, Label, Spinner, Textarea } from '@/components/ui';
 import { Send, Shirt, WandSparkles } from 'lucide-react';
 import { PageIntro, Photo, StatusLine } from '../components/bits';
 import { useOpenInFittingRoom } from '../lib/look-hooks';

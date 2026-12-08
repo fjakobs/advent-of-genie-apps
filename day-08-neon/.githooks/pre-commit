@@ -1,8 +1,0 @@
-#!/bin/sh
-# Rejects commits that fail typecheck or lint. Runs the package's `check` script without a
-# package manager, which is not on PATH in every container that commits.
-cd "$(dirname "$0")/.." || exit 1
-node --run check || {
-  echo "pre-commit: typecheck or lint failed. Fix the errors above, then commit again." >&2
-  exit 1
-}

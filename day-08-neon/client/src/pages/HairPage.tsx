@@ -11,7 +11,7 @@ import {
   Label,
   Spinner,
   Textarea,
-} from '@databricks/appkit-ui/react';
+} from '@/components/ui';
 import { Plus, Scissors, Trash2, X } from 'lucide-react';
 import { PageIntro, Photo, PhotoPicker, StatusLine } from '../components/bits';
 import { CameraButton } from '../components/CameraCapture';
