@@ -1,0 +1,27 @@
+bundle:
+  name: aogc-alpine-showdown
+
+# The builder chat and its attachments document the day; they aren't app code.
+sync:
+  exclude:
+    - conversation.json
+    - prompts.md
+    - attachments
+
+variables:
+  app_name:
+    description: Name of the Databricks App (unique per workspace)
+    default: aogc-alpine-showdown
+
+resources:
+  apps:
+    app:
+      name: ${var.app_name}
+      description: Alpine Showdown, a ski race against an AI_DECIDE-driven opponent (Advent of Genie Apps)
+      source_code_path: .
+      # No resources or user scopes: the AI racer calls the AI Functions REST API
+      # (/api/2.0/ai-functions/ai-decide) as the app's service principal.
+
+targets:
+  default:
+    default: true
