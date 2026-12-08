@@ -6,7 +6,7 @@ The AI Christmas To-Do Manager, now also available inside Genie One. The same ap
 - **Resources the bundle creates:** a Lakebase Postgres project (`aogc-christmas-todo-genie-one`). The app creates its schema on first start, and every task is private to the signed-in user, in the app and over MCP.
 - **Model:** `databricks-claude-sonnet-4-5` (Foundation Model pay-per-token endpoint), called as the signed-in user for the standalone app's AI features
 - **Genie One:** the bundle also creates a Unity Catalog schema, and `databricks bundle run genie_one` adds a Unity Catalog HTTP connection to the app's `/mcp/` endpoint, with per-user OAuth, plus an MCP service on it. Genie One only lists MCP services registered in Unity Catalog, so it can't connect to the app's URL directly. See below.
-- **How it was built:** the prompts typed into Genie app builder are in [`prompts.md`](prompts.md), and the full builder chat is in [`conversation.json`](conversation.json). The builder started from a copy of day 6's source.
+- **How it was built:** the prompts typed into Genie app builder are in [`prompts.md`](prompts.md), and the full builder chat is in [`conversation.json`](conversation.json). The builder started from a copy of the AI Christmas To-Do Manager's source.
 
 See the [main README](../README.md#deploy-an-app-to-your-workspace) for how to deploy.
 
