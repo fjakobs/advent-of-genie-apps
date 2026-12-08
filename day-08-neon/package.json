@@ -15,8 +15,8 @@
     "build": "node --run build:server && node --run build:client",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "db:migrate-images": "tsx --env-file-if-exists=.env server/migrate-cli.ts",
-    "db:drop-legacy-bytes": "tsx --env-file-if-exists=.env server/migrate-cli.ts --drop-legacy-bytes"
+    "db:migrate-images": "tsx server/migrate-cli.ts",
+    "db:drop-legacy-bytes": "tsx server/migrate-cli.ts --drop-legacy-bytes"
   },
   "keywords": [],
   "author": "",
