@@ -1,0 +1,44 @@
+bundle:
+  name: aogc-santas-keynote
+
+# The builder chat and its attachments document the day; they aren't app code.
+sync:
+  exclude:
+    - conversation.json
+    - prompts.md
+
+variables:
+  app_name:
+    description: Name of the Databricks App (unique per workspace)
+    default: aogc-santas-keynote
+
+resources:
+  sql_warehouses:
+    warehouse:
+      name: Advent of Genie Apps · Santa's Keynote: Reindeer vs. Electric Drones (${var.app_name})
+      cluster_size: 2X-Small
+      warehouse_type: PRO
+      enable_serverless_compute: true
+      max_num_clusters: 1
+      # Scale to zero: stop after 5 idle minutes.
+      auto_stop_mins: 5
+
+  apps:
+    app:
+      name: ${var.app_name}
+      description: "Santa's Keynote, a live presentation with audience polls (Advent of Genie Apps)"
+      source_code_path: .
+      # The telemetry query (reindeer_deliveries.obo.sql) runs as the signed-in user.
+      # Slide artwork needs no resource: it was generated with databricks-gpt-5.
+      user_api_scopes:
+        - sql
+      resources:
+        # Name must match `valueFrom:` in app.yaml.
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${resources.sql_warehouses.warehouse.id}
+            permission: CAN_USE
+
+targets:
+  default:
+    default: true
