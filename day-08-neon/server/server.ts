@@ -1,6 +1,6 @@
 import path from 'node:path';
 import express from 'express';
-import app from './app';
+import app from './app.js';
 
 const client = path.resolve(process.cwd(), 'client/dist');
 app.use(express.static(client));

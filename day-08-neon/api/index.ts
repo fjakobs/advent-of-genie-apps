@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import app from '../server/app';
+import app from '../server/app.js';
 
 export default function handler(req: IncomingMessage, res: ServerResponse) {
   // Vercel rewrites preserve the target path in a query parameter.

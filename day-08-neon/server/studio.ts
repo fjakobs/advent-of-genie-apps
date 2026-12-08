@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { generateImage } from './ai';
-import { ImageRow, decodeDataUrl, toDataUrl, type Query } from './db';
+import { generateImage } from './ai.js';
+import { ImageRow, decodeDataUrl, toDataUrl, type Query } from './db.js';
 
 /** Background presets the user can pick for cleaned-up photos. `original` keeps the photo as uploaded. */
 export const BACKGROUND_PRESETS = {

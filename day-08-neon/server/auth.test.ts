@@ -2,8 +2,8 @@ import express from 'express';
 import { createServer, type Server } from 'node:http';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { createSession, requireSession } from './auth';
-import { registerRoutes } from './routes';
+import { createSession, requireSession } from './auth.js';
+import { registerRoutes } from './routes.js';
 
 let jwks: Server;
 let appServer: Server;

@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import handler from '../api/index';
+import handler from '../api/index.js';
 let server: Server;
 let url: string;
 beforeAll(async () => {

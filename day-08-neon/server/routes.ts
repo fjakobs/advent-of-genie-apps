@@ -1,7 +1,7 @@
 import type { Application, NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
-import { askAboutImage, chat, extractJson, generateImage, type ImageRef } from './ai';
-import { Background, describeBackground, getBackground, processBodyPhoto, processItem, restyleAll } from './studio';
+import { askAboutImage, chat, extractJson, generateImage, type ImageRef } from './ai.js';
+import { Background, describeBackground, getBackground, processBodyPhoto, processItem, restyleAll } from './studio.js';
 import {
   Angle,
   BodyPhotoRow,
@@ -16,7 +16,7 @@ import {
   toDataUrl,
   type HairRow,
   type Query,
-} from './db';
+} from './db.js';
 
 const DataUrl = z.string().startsWith('data:image/').max(12_000_000);
 const Uuid = z.string().uuid();

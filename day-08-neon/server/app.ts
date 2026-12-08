@@ -1,8 +1,8 @@
 import express from 'express';
 import pg from 'pg';
-import { createSession, clearSession, requireSession } from './auth';
-import { initSchema, type Query } from './db';
-import { registerRoutes } from './routes';
+import { createSession, clearSession, requireSession } from './auth.js';
+import { initSchema, type Query } from './db.js';
+import { registerRoutes } from './routes.js';
 
 const app = express();
 app.disable('x-powered-by');

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { askAboutImage, chat, generateImage } from './ai';
+import { askAboutImage, chat, generateImage } from './ai.js';
 
 afterEach(() => { vi.unstubAllGlobals(); delete process.env.NEON_AI_GATEWAY_BASE_URL; delete process.env.NEON_AI_GATEWAY_TOKEN; });
 describe('Neon AI Gateway', () => {
