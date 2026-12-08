@@ -35,7 +35,7 @@ corepack pnpm run dev
 
 Open http://localhost:8000, sign up or sign in, and add a photo. The dev server serves the built client; rebuild after client changes. Set `PORT` in `.env` to change the port. The database role must be able to create the `fitting` schema and tables on first use. Initialization runs under a Postgres advisory transaction lock. Database photos remain in Postgres; ensure the project has appropriate storage, backup and access policies.
 
-For the stylist and vision calls, the default is `claude-opus-5-5`; image generation uses `gemini-3-1-flash-image`. Override `NEON_STYLIST_MODEL`, `NEON_VISION_MODEL`, and `NEON_IMAGE_MODEL` if necessary. Check the models enabled for your account using Neon's `/v1/models` endpoint before choosing overrides. Gateway requests may incur charges and send user photos and wardrobe details to the model provider; review the provider terms and privacy policy. The application does not implement a per-user cost limit, so restrict access and configure spend limits before making it public.
+For the stylist and vision calls, the default is `gpt-5-5`; image generation uses `gemini-nano-banana-2-1`. Override `NEON_STYLIST_MODEL`, `NEON_VISION_MODEL`, and `NEON_IMAGE_MODEL` if necessary. Check the models enabled for your account using Neon's `/v1/models` endpoint before choosing overrides. Gateway requests may incur charges and send user photos and wardrobe details to the model provider; review the provider terms and privacy policy. The application does not implement a per-user cost limit, so restrict access and configure spend limits before making it public.
 
 ## Deploy to Vercel
 

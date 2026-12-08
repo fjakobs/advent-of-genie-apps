@@ -28,7 +28,7 @@ async function complete(model: string, messages: unknown[]): Promise<Content> {
 }
 export interface ImageRef { label: string; dataUrl: string }
 export async function generateImage(prompt: string, refs: ImageRef[]): Promise<string> {
-  const content = await complete(process.env.NEON_IMAGE_MODEL || 'gemini-3-1-flash-image', [{ role: 'user', content: [
+  const content = await complete(process.env.NEON_IMAGE_MODEL || 'gemini-nano-banana-2-1', [{ role: 'user', content: [
     { type: 'text', text: prompt },
     ...refs.flatMap((ref) => [{ type: 'text', text: ref.label }, { type: 'image_url', image_url: { url: ref.dataUrl } }]),
   ] }]);
@@ -37,13 +37,13 @@ export async function generateImage(prompt: string, refs: ImageRef[]): Promise<s
   return image;
 }
 export async function askAboutImage(prompt: string, dataUrl: string): Promise<string> {
-  return textOf(await complete(process.env.NEON_VISION_MODEL || 'claude-opus-5-5', [{ role: 'user', content: [
+  return textOf(await complete(process.env.NEON_VISION_MODEL || 'gpt-5-5', [{ role: 'user', content: [
     { type: 'text', text: prompt }, { type: 'image_url', image_url: { url: dataUrl } },
   ] }]));
 }
 export interface ChatMessage { role: 'system' | 'user' | 'assistant'; content: string }
 export async function chat(messages: ChatMessage[]): Promise<string> {
-  return textOf(await complete(process.env.NEON_STYLIST_MODEL || 'claude-opus-5-5', messages));
+  return textOf(await complete(process.env.NEON_STYLIST_MODEL || 'gpt-5-5', messages));
 }
 export function extractJson(text: string): unknown {
   const start = text.indexOf('{');
