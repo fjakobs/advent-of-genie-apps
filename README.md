@@ -11,7 +11,7 @@ An advent calendar of 24 Databricks Apps, one per day. Each app is built with Ge
 | [05](day-05/) | Santa's NYC Delivery Time Machine |
 | [06](day-06/) | The AI Elf Council |
 | [07](day-07/) | Santa's Aurora Observatory: Is It Safe to Fly? |
-| [08](day-08/) | Christmas Party Fitting Room |
+| [08](day-08-neon/) | Christmas Party Fitting Room |
 
 ## Deploy an app to your workspace
 

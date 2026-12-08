@@ -1,0 +1,17 @@
+# Local credentials and project links must never be uploaded.
+.env*
+!.env.example
+.neon
+.vercel/
+.databricks/
+.appkit/
+node_modules/
+client/dist/
+dist/
+build/
+.smoke-test/
+test-results/
+playwright-report/
+conversation.json
+prompts.md
+attachments/

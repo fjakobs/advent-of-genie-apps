@@ -24,7 +24,7 @@ The app verifies Neon-signed, 15-minute JWTs using the Auth JWKS, issuer and aud
 
 ## Run locally
 
-Use Node 22.23.4 or newer and Corepack. In `day-08/`:
+Use Node 22.23.4 or newer and Corepack. In `day-08-neon/`:
 
 ```sh
 corepack pnpm install --frozen-lockfile
@@ -39,7 +39,7 @@ For the stylist and vision calls, the default is `claude-opus-5-5`; image genera
 
 ## Deploy to Vercel
 
-1. Import this branch in Vercel and set the project root directory to `day-08`. Use Node 22 or newer. `vercel.json` builds the Vite client and routes `/api/*` to the Express function. No deployment happens when building locally.
+1. Import this branch in Vercel and set the project root directory to `day-08-neon`. Use Node 22 or newer. `vercel.json` builds the Vite client and routes `/api/*` to the Express function. No deployment happens when building locally.
 2. Add `DATABASE_URL` (pooled), `NEON_AUTH_BASE_URL`, `VITE_NEON_AUTH_URL` (the same public Auth URL), `NEON_AI_GATEWAY_BASE_URL`, and `NEON_AI_GATEWAY_TOKEN` as environment variables for the appropriate Vercel environments. Add model overrides if needed. Do not put credentials in client-prefixed variables. Vite embeds `VITE_NEON_AUTH_URL` during the build, so redeploy after changing it.
 3. Add the deployed domain to Neon Auth trusted domains, review the production checklist and then deploy through the Vercel dashboard. Verify sign-up, sign-in, photo privacy, database routes and an AI operation.
 
