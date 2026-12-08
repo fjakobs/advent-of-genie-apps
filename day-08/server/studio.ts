@@ -27,23 +27,18 @@ export async function getBackground(query: Query, userId: string): Promise<strin
   return z.array(z.object({ background: z.string() })).parse(rows)[0]?.background ?? 'white';
 }
 
-// ---------- Tiny in-process job queue (limits concurrent image generations) ----------
-const MAX_CONCURRENT = 3;
-let running = 0;
+// Await jobs before responding so they are not abandoned by serverless runtimes.
 const waiting: (() => void)[] = [];
-
-function enqueue(task: () => Promise<void>) {
-  const run = () => {
-    running++;
-    task()
-      .catch((err: unknown) => console.error('[fitting-room] studio job failed', err))
-      .finally(() => {
-        running--;
-        waiting.shift()?.();
-      });
-  };
-  if (running < MAX_CONCURRENT) run();
-  else waiting.push(run);
+let running = 0;
+async function enqueue(task: () => Promise<void>): Promise<void> {
+  if (running >= 3) await new Promise<void>((resolve) => waiting.push(resolve));
+  else running++;
+  try { await task(); }
+  finally {
+    const next = waiting.shift();
+    if (next) next();
+    else running--;
+  }
 }
 
 function friendly(err: unknown): string {
@@ -55,8 +50,8 @@ function friendly(err: unknown): string {
 const ItemInfo = z.object({ category: z.string(), name: z.string(), color: z.string(), description: z.string() });
 
 /** Turns a worn-garment photo into an e-commerce product shot. */
-export function processItem(query: Query, userId: string, itemId: string, background: string) {
-  enqueue(async () => {
+export async function processItem(query: Query, userId: string, itemId: string, background: string) {
+  await enqueue(async () => {
     const { rows } = await query(
       'SELECT category, name, color, description, original AS image, original_mime AS mime FROM fitting.items WHERE id = $1 AND user_id = $2',
       [itemId, userId],
@@ -82,8 +77,8 @@ Background: ${describeBackground(background)}. Soft, even, diffused studio light
 }
 
 /** Turns a full-body snapshot into a clean studio fashion photo of the same person. */
-export function processBodyPhoto(query: Query, userId: string, photoId: string, background: string) {
-  enqueue(async () => {
+export async function processBodyPhoto(query: Query, userId: string, photoId: string, background: string) {
+  await enqueue(async () => {
     const { rows } = await query('SELECT original AS image, original_mime AS mime FROM fitting.body_photos WHERE id = $1 AND user_id = $2', [photoId, userId]);
     const row = z.array(ImageRow).parse(rows)[0];
     if (!row) return;
@@ -106,33 +101,6 @@ Replace the surroundings with ${describeBackground(background)}. Soft, flatterin
       ]);
     }
   });
-}
-
-const Pending = z.array(z.object({ id: z.string(), user_id: z.string(), background: z.string() }));
-
-/**
- * Queues restyling for photos uploaded before post-processing existed (they have no background yet),
- * using each owner's chosen background. Owners who picked "original" are skipped.
- */
-export async function backfillStudio(query: Query): Promise<void> {
-  const items = await query(
-    `UPDATE fitting.items i SET status = 'processing', error = '', updated_at = NOW()
-     FROM (SELECT x.id, COALESCE(s.background, 'white') AS bg FROM fitting.items x
-           LEFT JOIN fitting.settings s ON s.user_id = x.user_id
-           WHERE x.background = '' AND x.original IS NOT NULL AND COALESCE(s.background, 'white') <> 'original' LIMIT 500) t
-     WHERE i.id = t.id RETURNING i.id, i.user_id, t.bg AS background`,
-  );
-  for (const r of Pending.parse(items.rows)) processItem(query, r.user_id, r.id, r.background);
-  const photos = await query(
-    `UPDATE fitting.body_photos b SET status = 'processing', error = '', updated_at = NOW()
-     FROM (SELECT x.id, COALESCE(s.background, 'white') AS bg FROM fitting.body_photos x
-           LEFT JOIN fitting.settings s ON s.user_id = x.user_id
-           WHERE x.background = '' AND COALESCE(s.background, 'white') <> 'original' LIMIT 200) t
-     WHERE b.id = t.id RETURNING b.id, b.user_id, t.bg AS background`,
-  );
-  for (const r of Pending.parse(photos.rows)) processBodyPhoto(query, r.user_id, r.id, r.background);
-  const n = items.rows.length + photos.rows.length;
-  if (n) console.log(`[fitting-room] queued ${n} existing photo(s) for studio restyling`);
 }
 
 /** Re-applies the given background to every item and/or full-body photo of one user. Returns how many were queued. */
@@ -161,7 +129,7 @@ export async function restyleAll(query: Query, userId: string, target: 'items' |
       "UPDATE fitting.items SET status = 'processing', error = '', updated_at = NOW() WHERE user_id = $1 AND original IS NOT NULL AND status <> 'processing' AND background <> $2 RETURNING id",
       [userId, background],
     );
-    for (const { id } of Ids.parse(r.rows)) processItem(query, userId, id, background);
+    await Promise.all(Ids.parse(r.rows).map(({ id }) => processItem(query, userId, id, background)));
     n += r.rows.length;
   }
   if (target !== 'items') {
@@ -169,7 +137,7 @@ export async function restyleAll(query: Query, userId: string, target: 'items' |
       "UPDATE fitting.body_photos SET status = 'processing', error = '', updated_at = NOW() WHERE user_id = $1 AND status <> 'processing' AND background <> $2 RETURNING id",
       [userId, background],
     );
-    for (const { id } of Ids.parse(r.rows)) processBodyPhoto(query, userId, id, background);
+    await Promise.all(Ids.parse(r.rows).map(({ id }) => processBodyPhoto(query, userId, id, background)));
     n += r.rows.length;
   }
   return n;

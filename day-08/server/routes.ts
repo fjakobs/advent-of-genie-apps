@@ -31,30 +31,18 @@ class HttpError extends Error {
 }
 
 function userId(req: Request): string {
-  const id = req.header('x-forwarded-user')?.trim();
-  if (id) return id;
-  if (process.env.NODE_ENV === 'development') return 'local-dev-user';
-  throw new HttpError(401, 'Not signed in');
+  return req.res!.locals.userId as string;
 }
 
-function hostname(value: string | undefined): string | null {
-  if (!value) return null;
-  const first = value.split(',')[0]?.trim() ?? '';
-  try {
-    return new URL(first.includes('://') ? first : `http://${first}`).hostname;
-  } catch {
-    return null;
-  }
-}
-
-/** Rejects state-changing requests from a foreign Origin. */
+/** Reject browser writes from other origins; identity headers are never trusted. */
 function sameOrigin(req: Request, res: Response, next: NextFunction) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const origin = req.header('origin');
   if (!origin) return next();
-  const expected = hostname(req.header('x-forwarded-host')) ?? hostname(req.header('host'));
-  if (hostname(origin) !== expected) return res.status(403).json({ error: 'Forbidden' });
-  next();
+  try {
+    if (new URL(origin).host === req.header('host')) return next();
+  } catch { /* Reject malformed origins. */ }
+  return res.status(403).json({ error: 'Forbidden' });
 }
 
 type Handler = (req: Request, res: Response) => Promise<void>;
@@ -102,7 +90,7 @@ function sendImage(res: Response, rows: unknown[]) {
     res.status(404).end();
     return;
   }
-  res.setHeader('Cache-Control', 'private, max-age=86400');
+  res.setHeader('Cache-Control', 'private, no-store');
   res.type(parsed.mime).send(parsed.image);
 }
 
@@ -179,8 +167,8 @@ export function registerRoutes(app: Application, query: Query) {
          ON CONFLICT (user_id) DO UPDATE SET active_photo_id = COALESCE(fitting.settings.active_photo_id, EXCLUDED.active_photo_id)`,
         [uid, photo.id],
       );
-      if (restyle) processBodyPhoto(query, uid, photo.id, bg);
-      res.status(201).json(photo);
+      if (restyle) await processBodyPhoto(query, uid, photo.id, bg);
+      res.status(201).json(restyle ? (await loadProfile(uid)).photos.find((p) => p.id === photo.id) : photo);
     }),
   );
 
@@ -200,7 +188,7 @@ export function registerRoutes(app: Application, query: Query) {
           "UPDATE fitting.body_photos SET status = 'processing', error = '', updated_at = NOW() WHERE id = $1 AND user_id = $2 AND status <> 'processing' RETURNING id",
           [id, uid],
         );
-        if (rows[0]) processBodyPhoto(query, uid, id, bg);
+        if (rows[0]) await processBodyPhoto(query, uid, id, bg);
       }
       res.json(await loadProfile(uid));
     }),
@@ -298,8 +286,8 @@ Reply with JSON only: {"category": one of ${CATEGORIES.map((c) => `"${c}"`).join
           [uid, info.category, info.name.slice(0, 80), info.color.slice(0, 80), info.description.slice(0, 400), img.bytes, img.mime, restyle ? 'processing' : 'ready', restyle ? bg : 'original'],
         );
         const item = ItemRow.parse(rows[0]);
-        if (restyle) processItem(query, uid, item.id, bg);
-        return { item };
+        if (restyle) await processItem(query, uid, item.id, bg);
+        return { item: restyle ? (await listItems(query, uid)).find((i) => i.id === item.id) : item };
       });
     }),
   );
@@ -341,7 +329,10 @@ Reply with JSON only: {"category": one of ${CATEGORIES.map((c) => `"${c}"`).join
            WHERE id = $1 AND user_id = $2 AND original IS NOT NULL AND status <> 'processing' RETURNING id, category, name, color, description, status, error, background, original IS NOT NULL AS has_original, created_at, updated_at`,
           [id, uid],
         ));
-        if (rows[0]) processItem(query, uid, id, bg);
+        if (rows[0]) {
+          await processItem(query, uid, id, bg);
+          rows = (await listItems(query, uid)).filter((i) => i.id === id);
+        }
       }
       if (!rows[0]) throw new HttpError(409, 'This item can’t be restyled right now.');
       res.json(ItemRow.parse(rows[0]));

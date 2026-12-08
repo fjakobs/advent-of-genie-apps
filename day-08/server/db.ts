@@ -95,9 +95,7 @@ export async function initSchema(query: Query): Promise<void> {
       SELECT p.user_id, p.image, p.mime, p.image, p.mime FROM fitting.profiles p
       WHERE NOT EXISTS (SELECT 1 FROM fitting.body_photos b WHERE b.user_id = p.user_id);
   `);
-  // Jobs don't survive a restart: anything still marked as processing was interrupted.
-  await query("UPDATE fitting.items SET status = 'failed', error = 'Interrupted — try again.' WHERE status = 'processing'");
-  await query("UPDATE fitting.body_photos SET status = 'failed', error = 'Interrupted — try again.' WHERE status = 'processing'");
+
 }
 
 const ts = z.union([z.date(), z.string()]).transform((v) => (v instanceof Date ? v.toISOString() : v));

@@ -47,7 +47,7 @@ function Layout() {
         <Outlet />
       </main>
       <footer className="pb-6 text-center text-xs text-muted-foreground">
-        Advent of Genie Apps · Built with Databricks · Your photos are private to you and can be deleted anytime.
+        Advent of Genie Apps · Your photos are private to your account and can be deleted anytime.
       </footer>
       <nav aria-label="Sections" className="tabbar fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur">
         <div className="mx-auto grid h-[72px] max-w-[1200px] grid-cols-6 px-2 sm:px-6 lg:px-8">

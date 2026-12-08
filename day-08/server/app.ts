@@ -1,0 +1,51 @@
+import express from 'express';
+import pg from 'pg';
+import { createSession, clearSession, requireSession } from './auth';
+import { initSchema, type Query } from './db';
+import { registerRoutes } from './routes';
+
+const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '25mb' }));
+app.get('/health', (_req, res) => { res.json({ ok: true }); });
+app.post('/api/session', createSession);
+app.delete('/api/session', clearSession);
+app.use('/api', requireSession);
+
+let pool: pg.Pool | undefined;
+let ready: Promise<void> | undefined;
+const query: Query = async (sql, params) => {
+  if (!pool) {
+    if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not configured');
+    pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
+  }
+  const result = await pool.query(sql, params);
+  return { rows: result.rows };
+};
+async function initialize() {
+  if (!pool) {
+    if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not configured');
+    pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('fitting-schema-migration'))");
+    await initSchema(async (sql, params) => ({ rows: (await client.query(sql, params)).rows }));
+    // A serverless invocation may be killed mid-job; avoid disturbing live jobs on cold starts.
+    for (const table of ['items', 'body_photos']) {
+      await client.query(`UPDATE fitting.${table} SET status = 'failed', error = 'Interrupted — try again.' WHERE status = 'processing' AND updated_at < NOW() - INTERVAL '15 minutes'`);
+    }
+    await client.query('COMMIT');
+  } catch (err) { await client.query('ROLLBACK'); throw err; }
+  finally { client.release(); }
+}
+app.use('/api', async (_req, res, next) => {
+  try {
+    ready ??= initialize().catch((err: unknown) => { ready = undefined; throw err; });
+    await ready;
+    next();
+  } catch (err) { console.error('[fitting-room] database initialization failed', err instanceof Error ? err.message : 'unknown error'); res.status(503).json({ error: 'Database unavailable' }); }
+});
+registerRoutes(app, query);
+export default app;
