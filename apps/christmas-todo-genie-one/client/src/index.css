@@ -1,0 +1,109 @@
+@import "@databricks/appkit-ui/styles.css";
+
+/* Advent of Genie Apps — Lakehouse Wonderland, business mode */
+:root {
+  --radius: 0.625rem;
+  --background: #f9f7f4;
+  --foreground: #0b2026;
+  --card: #ffffff;
+  --card-foreground: #0b2026;
+  --popover: #ffffff;
+  --popover-foreground: #0b2026;
+  --primary: #c92c1b;
+  --primary-foreground: #ffffff;
+  --secondary: #176b53;
+  --secondary-foreground: #ffffff;
+  --muted: #eeede9;
+  --muted-foreground: #526269;
+  --accent: #eaf4f0;
+  --accent-foreground: #10513f;
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+  --success: #176b53;
+  --success-foreground: #ffffff;
+  --warning: #8b5d14;
+  --warning-foreground: #ffffff;
+  --border: #dddcd5;
+  --input: #b5bdba;
+  --ring: #176b53;
+
+  /* Shared collection header — fixed brand values, identical in both modes */
+  --advent-header-bg: #0b2026;
+  --advent-header-lava: #ff3621;
+  --advent-header-text: #ffffff;
+  --advent-header-subtle: #d8e4e4;
+  --advent-header-divider: rgba(255, 255, 255, 0.25);
+  --advent-day-text: #ffe3a2;
+  --advent-day-border: rgba(232, 184, 90, 0.65);
+  --advent-day-bg: rgba(232, 184, 90, 0.12);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b2026;
+    --foreground: #f9f7f4;
+    --card: #183038;
+    --card-foreground: #f9f7f4;
+    --popover: #183038;
+    --popover-foreground: #f9f7f4;
+    --primary: #ff725f;
+    --primary-foreground: #0b2026;
+    --secondary: #3fa584;
+    --secondary-foreground: #0b2026;
+    --muted: #183038;
+    --muted-foreground: #a9b8bc;
+    --accent: #10483f;
+    --accent-foreground: #eaf4f0;
+    --destructive: #f2867e;
+    --destructive-foreground: #0b2026;
+    --success: #3fa584;
+    --success-foreground: #0b2026;
+    --warning: #e8b85a;
+    --warning-foreground: #0b2026;
+    --border: #2a4650;
+    --input: #3a5660;
+    --ring: #3fa584;
+  }
+}
+
+.advent-header {
+  background-color: var(--advent-header-bg);
+  border-top: 3px solid var(--advent-header-lava);
+}
+.advent-header__mark {
+  fill: var(--advent-header-lava);
+}
+.advent-header__divider {
+  background-color: var(--advent-header-divider);
+}
+.advent-header__collection {
+  color: var(--advent-header-text);
+  letter-spacing: 0.06em;
+}
+.advent-header__app-title {
+  color: var(--advent-header-subtle);
+}
+.advent-header__day {
+  color: var(--advent-day-text);
+  border-color: var(--advent-day-border);
+  background-color: var(--advent-day-bg);
+}
+
+/* Milestone celebration: a short burst of gold stars (disabled for reduced motion). */
+@keyframes elf-burst {
+  0% { transform: translate(-50%, -50%) rotate(var(--elf-angle)) translateY(0) scale(0.4); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(-50%, -50%) rotate(var(--elf-angle)) translateY(-56px) scale(1); opacity: 0; }
+}
+.elf-burst { opacity: 0; animation: elf-burst 800ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+.elf-burst-0 { --elf-angle: 0deg; }
+.elf-burst-1 { --elf-angle: 45deg; }
+.elf-burst-2 { --elf-angle: 90deg; }
+.elf-burst-3 { --elf-angle: 135deg; }
+.elf-burst-4 { --elf-angle: 180deg; }
+.elf-burst-5 { --elf-angle: 225deg; }
+.elf-burst-6 { --elf-angle: 270deg; }
+.elf-burst-7 { --elf-angle: 315deg; }
+@media (prefers-reduced-motion: reduce) {
+  .elf-burst { animation: none; display: none; }
+}

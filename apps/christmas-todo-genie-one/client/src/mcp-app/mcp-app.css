@@ -1,0 +1,60 @@
+/* The MCP App views share the standalone app's theme and Christmas header styles. */
+@import "../index.css";
+
+/* Inside Genie One, follow the host's light/dark theme rather than the OS preference. */
+:root[data-theme="light"] {
+  --background: #f9f7f4;
+  --foreground: #0b2026;
+  --card: #ffffff;
+  --card-foreground: #0b2026;
+  --popover: #ffffff;
+  --popover-foreground: #0b2026;
+  --primary: #c92c1b;
+  --primary-foreground: #ffffff;
+  --secondary: #176b53;
+  --secondary-foreground: #ffffff;
+  --muted: #eeede9;
+  --muted-foreground: #526269;
+  --accent: #eaf4f0;
+  --accent-foreground: #10513f;
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+  --success: #176b53;
+  --success-foreground: #ffffff;
+  --warning: #8b5d14;
+  --warning-foreground: #ffffff;
+  --border: #dddcd5;
+  --input: #b5bdba;
+  --ring: #176b53;
+}
+
+:root[data-theme="dark"] {
+  --background: #0b2026;
+  --foreground: #f9f7f4;
+  --card: #183038;
+  --card-foreground: #f9f7f4;
+  --popover: #183038;
+  --popover-foreground: #f9f7f4;
+  --primary: #ff725f;
+  --primary-foreground: #0b2026;
+  --secondary: #3fa584;
+  --secondary-foreground: #0b2026;
+  --muted: #183038;
+  --muted-foreground: #a9b8bc;
+  --accent: #10483f;
+  --accent-foreground: #eaf4f0;
+  --destructive: #f2867e;
+  --destructive-foreground: #0b2026;
+  --success: #3fa584;
+  --success-foreground: #0b2026;
+  --warning: #e8b85a;
+  --warning-foreground: #0b2026;
+  --border: #2a4650;
+  --input: #3a5660;
+  --ring: #3fa584;
+}
+
+html,
+body {
+  background: var(--background);
+}

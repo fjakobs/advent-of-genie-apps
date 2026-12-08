@@ -1,0 +1,113 @@
+bundle:
+  name: aogc-christmas-todo-genie-one
+
+# The builder chat documents the day; it isn't app code.
+sync:
+  exclude:
+    - conversation.json
+    - prompts.md
+
+variables:
+  app_name:
+    description: Name of the Databricks App (unique per workspace)
+    default: aogc-christmas-todo-genie-one
+  lakebase_project_id:
+    description: ID of the Lakebase Postgres project created for this app (unique per workspace)
+    default: aogc-christmas-todo-genie-one
+  catalog:
+    description: Existing Unity Catalog catalog for the schema that holds the Genie One MCP service
+    default: main
+  mcp_schema:
+    description: Schema the bundle creates for the MCP service
+    default: aogc_christmas_todo_genie_one
+  mcp_service_id:
+    description: Name of the MCP service Genie One shows as a connector (<catalog>.<schema>.<id>)
+    default: christmas_todo
+  oauth_client_id:
+    description: >-
+      Client ID of a public account OAuth app (custom app integration) whose redirect URLs include
+      <workspace>/login/oauth/http.html. Needed only for `bundle run genie_one`.
+    default: ""
+
+resources:
+  # Genie One only lists MCP services registered in Unity Catalog. This schema holds the HTTP
+  # connection and MCP service that `databricks bundle run genie_one` creates.
+  schemas:
+    mcp:
+      name: ${var.mcp_schema}
+      catalog_name: ${var.catalog}
+      comment: Genie One MCP service for Advent of Genie Apps: AI Christmas To-Do Manager in Genie One
+
+  postgres_projects:
+    db:
+      project_id: ${var.lakebase_project_id}
+      display_name: Advent of Genie Apps · AI Christmas To-Do Manager in Genie One
+      pg_version: 17
+      # Scale to zero: suspend compute after 5 idle minutes; resumes on the next connection.
+      default_endpoint_settings:
+        autoscaling_limit_min_cu: 0.5
+        autoscaling_limit_max_cu: 1
+        suspend_timeout_duration: 300s
+
+  apps:
+    app:
+      name: ${var.app_name}
+      description: AI Christmas to-do manager, also usable from Genie One over MCP (Advent of Genie Apps)
+      source_code_path: .
+      # The chat model is called as the signed-in user (serving().asUser(req)).
+      # No serving_endpoint resource: app creation rejects system databricks-* endpoints,
+      # so app.yaml keeps the endpoint name as a static value.
+      user_api_scopes:
+        - model-serving
+      resources:
+        # Name must match `valueFrom: postgres` in app.yaml.
+        # A new project gets a default `production` branch and `databricks-postgres` database.
+        - name: postgres
+          postgres:
+            branch: ${resources.postgres_projects.db.name}/branches/production
+            database: ${resources.postgres_projects.db.name}/branches/production/databases/databricks-postgres
+            permission: CAN_CONNECT_AND_CREATE
+
+# Genie One reaches the app through a Unity Catalog HTTP connection with per-user OAuth and an
+# MCP service on that connection. Bundles can't create connections, and the connection needs the
+# app's URL, so this script creates both after `bundle deploy` and `bundle run app`. Rerunning is safe.
+scripts:
+  genie_one:
+    env:
+      APP_NAME: ${var.app_name}
+      SCHEMA: ${var.catalog}.${var.mcp_schema}
+      SERVICE_ID: ${var.mcp_service_id}
+      CLIENT_ID: ${var.oauth_client_id}
+    content: |
+      set -e
+      [ -n "$CLIENT_ID" ] || { echo "Set --var oauth_client_id=<public OAuth app client ID>" >&2; exit 1; }
+      W=${DATABRICKS_HOST%/}
+      NAME=$SCHEMA.$SERVICE_ID
+      APP_URL=$(databricks apps get "$APP_NAME" -o json | sed -n 's/.*"url": *"\([^"]*\)".*/\1/p' | head -1)
+      [ -n "$APP_URL" ] || { echo "App $APP_NAME has no URL yet; run 'bundle run app' first" >&2; exit 1; }
+      if databricks api get "/api/2.1/unity-catalog/connections/$NAME" >/dev/null 2>&1; then
+        echo "Connection $NAME already exists"
+      else
+        databricks api post /api/2.1/unity-catalog/connections --json "{
+          \"name\": \"$SERVICE_ID\", \"parent\": \"schemas/$SCHEMA\", \"connection_type\": \"HTTP\",
+          \"comment\": \"Advent of Genie Apps: AI Christmas To-Do Manager in Genie One: Christmas to-do list ($APP_NAME)\",
+          \"options\": {\"host\": \"$APP_URL\", \"port\": \"443\", \"base_path\": \"/mcp/\",
+            \"client_id\": \"$CLIENT_ID\",
+            \"authorization_endpoint\": \"$W/oidc/v1/authorize\", \"token_endpoint\": \"$W/oidc/v1/token\",
+            \"oauth_scope\": \"all-apis offline_access\", \"oauth_credential_exchange_method\": \"header_and_body\"}}" >/dev/null
+        echo "Created connection $NAME -> $APP_URL/mcp/"
+      fi
+      if databricks api get "/api/2.1/unity-catalog/mcp-services/$NAME" >/dev/null 2>&1; then
+        echo "MCP service $NAME already exists"
+      else
+        databricks api post "/api/2.1/unity-catalog/mcp-services?parent=schemas/$SCHEMA&mcp_service_id=$SERVICE_ID" --json "{
+          \"comment\": \"Advent of Genie Apps: AI Christmas To-Do Manager in Genie One: Christmas to-do list ($APP_NAME)\",
+          \"config\": {\"source_connection\": {\"name\": \"connections/$NAME\"}, \"include_tool_selectors\": [\"*\"]}}" >/dev/null
+        echo "Registered MCP service $NAME"
+      fi
+      echo "Each user signs in once: $W/mcp-service-login?name=$NAME"
+      echo "Then in Genie One: + > Connectors > Browse connectors > $NAME"
+
+targets:
+  default:
+    default: true
