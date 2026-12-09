@@ -1,0 +1,216 @@
+bundle:
+  name: aogc-recall-emergency
+
+# The builder chat documents the app; the JSONL exports feed the import_data script, not the app.
+sync:
+  exclude:
+    - conversation.json
+    - prompts.md
+    - data
+
+variables:
+  app_name:
+    description: Name of the Databricks App (unique per workspace)
+    default: aogc-recall-emergency
+  lakebase_project_id:
+    description: ID of the Lakebase Postgres project created for this app (unique per workspace)
+    default: aogc-recall-emergency
+  catalog:
+    description: Existing Unity Catalog catalog for the recall-data tables
+    default: main
+  schema:
+    description: Schema the bundle creates for the recall-data tables
+    default: aogc_recall_emergency
+  slack_channel:
+    description: >-
+      Slack channel ID (e.g. C0123ABCDEF) that the app publishes incident notices to, after
+      approval. Leave empty to disable Slack publishing.
+    default: ""
+  slack_channel_name:
+    description: Human-readable name of that Slack channel (shown in the UI)
+    default: ""
+
+resources:
+  sql_warehouses:
+    warehouse:
+      name: Advent of Genie Apps · Santa's Toy Recall Emergency (${var.app_name})
+      cluster_size: 2X-Small
+      warehouse_type: PRO
+      enable_serverless_compute: true
+      max_num_clusters: 1
+      # Scale to zero: stop after 5 idle minutes.
+      auto_stop_mins: 5
+
+  # Holds the six tables the queries in config/queries/ read: cpsc_recalls,
+  # cpsc_recall_products, santa_toy_catalog, santa_warehouses, santa_inventory and
+  # santa_shipments. `databricks bundle run import_data` fills them from data/*.jsonl.
+  schemas:
+    recall_data:
+      name: ${var.schema}
+      catalog_name: ${var.catalog}
+      comment: CPSC recalls and synthetic North Pole operations data for Advent of Genie Apps
+      grants:
+        # The app's build runs typegen (DESCRIBE QUERY) as the app's service principal.
+        - principal: ${resources.apps.app.service_principal_client_id}
+          privileges:
+            - USE_SCHEMA
+            - SELECT
+
+  postgres_projects:
+    db:
+      project_id: ${var.lakebase_project_id}
+      display_name: Advent of Genie Apps · Santa's Toy Recall Emergency
+      pg_version: 17
+      # Scale to zero: suspend compute after 5 idle minutes; resumes on the next connection.
+      default_endpoint_settings:
+        autoscaling_limit_min_cu: 0.5
+        autoscaling_limit_max_cu: 1
+        suspend_timeout_duration: 300s
+
+  apps:
+    app:
+      name: ${var.app_name}
+      description: Santa's Toy Recall Emergency, an AI recall investigation center with Slack publishing (Advent of Genie Apps)
+      source_code_path: .
+      # The analytics queries (*.obo.sql), the model calls and the Slack MCP calls run as the
+      # signed-in user. No serving_endpoint resource: app creation rejects system databricks-*
+      # endpoints, so the endpoint name is a static value (config.env below).
+      user_api_scopes:
+        - sql
+        - model-serving
+        - ai-gateway
+        - mcp.external
+      config:
+        command: ['pnpm', 'run', 'start']
+        env:
+          - name: DATABRICKS_WAREHOUSE_ID
+            value_from: sql-warehouse
+          # System databricks-* endpoints can't be app resources, so the name is a static value.
+          - name: DATABRICKS_SERVING_ENDPOINT_NAME
+            value: databricks-claude-opus-5-5
+          - name: LAKEBASE_ENDPOINT
+            value_from: postgres
+          # Built-in Unity Catalog MCP service for Slack; each user signs in once at
+          # <host>/mcp-service-login?name=system.ai.slack
+          - name: SLACK_MCP_SERVICE
+            value: system.ai.slack
+          - name: SLACK_CHANNEL
+            value: ${var.slack_channel}
+          - name: SLACK_CHANNEL_NAME
+            value: ${var.slack_channel_name}
+          # Read by scripts/use-recall-schema.mjs during the build.
+          - name: RECALL_DATA_SCHEMA
+            value: ${var.catalog}.${resources.schemas.recall_data.name}
+      resources:
+        # Names must match `valueFrom:` in app.yaml.
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${resources.sql_warehouses.warehouse.id}
+            permission: CAN_USE
+        - name: postgres
+          postgres:
+            branch: ${resources.postgres_projects.db.name}/branches/production
+            database: ${resources.postgres_projects.db.name}/branches/production/databases/databricks-postgres
+            permission: CAN_CONNECT_AND_CREATE
+
+# One-time import of the recall-data tables from the JSONL files in data/. Safe to rerun:
+# it recreates each table from the files. Run with `databricks bundle run import_data`
+# after the first deploy and before the app's first start.
+scripts:
+  import_data:
+    env:
+      CATALOG: ${var.catalog}
+      SCHEMA: ${var.schema}
+      WAREHOUSE_NAME: Advent of Genie Apps · Santa's Toy Recall Emergency (${var.app_name})
+    content: |
+      set -e
+      
+      FQN=$CATALOG.$SCHEMA
+      VOL=$FQN.data_files          # volume name for the UC API (dots)
+      VOLPATH=$CATALOG/$SCHEMA/data_files   # volume path for file access (slashes)
+      echo "Importing recall data into $FQN"
+
+      # The bundle's SQL warehouse (looked up by name; scripts can't reference resource IDs).
+      WAREHOUSE_ID=$(databricks warehouses list -o json | jq -r --arg n "$WAREHOUSE_NAME" '.[] | select(.name == $n) | .id' | head -1)
+      [ -n "$WAREHOUSE_ID" ] || { echo "Warehouse not found: $WAREHOUSE_NAME" >&2; exit 1; }
+
+      # Managed volume that holds the uploaded JSONL files.
+      if ! databricks api get "/api/2.1/unity-catalog/volumes/$VOL" >/dev/null 2>&1; then
+        databricks api post /api/2.1/unity-catalog/volumes --json "{
+          \"catalog_name\": \"$CATALOG\", \"schema_name\": \"$SCHEMA\", \"name\": \"data_files\",
+          \"volume_type\": \"MANAGED\",
+          \"comment\": \"JSONL staging for the recall-data tables (Advent of Genie Apps)\"}" >/dev/null
+        echo "Created volume $VOL"
+      else
+        echo "Volume $VOL already exists"
+      fi
+
+      for t in santa_warehouses santa_toy_catalog santa_inventory santa_shipments cpsc_recalls cpsc_recall_products; do
+        echo "Uploading $t.jsonl"
+        databricks fs cp --overwrite "data/$t.jsonl" "dbfs:/Volumes/$VOLPATH/$t.jsonl"
+      done
+
+      # Run one SQL statement and wait for it to finish.
+      sql() {
+        PAYLOAD=$(jq -n --arg s "$1" --arg w "$WAREHOUSE_ID" '{statement: $s, warehouse_id: $w, wait_timeout: "0s"}')
+        ID=$(databricks api post /api/2.0/sql/statements --json "$PAYLOAD" | sed -n 's/.*"statement_id": *"\([^"]*\)".*/\1/p')
+        [ -n "$ID" ] || { echo "Could not submit statement" >&2; return 1; }
+        while :; do
+          S=$(databricks api get "/api/2.0/sql/statements/$ID")
+          ST=$(printf '%s' "$S" | sed -n 's/.*"state": *"\([^"]*\)".*/\1/p' | head -1)
+          case "$ST" in
+            SUCCEEDED) return 0 ;;
+            FAILED|CANCELED|CLOSED)
+              printf '%s' "$S" | grep -o '"message": *"[^"]*"' | head -1 >&2
+              return 1 ;;
+          esac
+          sleep 5
+        done
+      }
+
+      # Each table is rebuilt from its JSONL file with the original column types.
+      sql "CREATE OR REPLACE TABLE $FQN.santa_warehouses AS SELECT
+            warehouse_id, warehouse_name, region, CAST(latitude AS DOUBLE) latitude, CAST(longitude AS DOUBLE) longitude,
+            CAST(capacity_pallets AS BIGINT) capacity_pallets, climate_zone, specialization, description, data_source
+          FROM read_files('/Volumes/$VOLPATH/santa_warehouses.jsonl', format => 'json',
+            schemaHints => 'warehouse_id STRING, warehouse_name STRING, region STRING, latitude DOUBLE, longitude DOUBLE, capacity_pallets BIGINT, climate_zone STRING, specialization STRING, description STRING, data_source STRING')"
+      sql "CREATE OR REPLACE TABLE $FQN.santa_toy_catalog AS SELECT
+            product_id, product_name, category, subcategory, manufacturer, brand, model_number, age_range, material,
+            CAST(weight_grams AS BIGINT) weight_grams, CAST(unit_cost_usd AS DOUBLE) unit_cost_usd, description,
+            CAST(date_introduced AS DATE) date_introduced, is_active, recall_match_type, CAST(linked_recall_id AS BIGINT) linked_recall_id, data_source
+          FROM read_files('/Volumes/$VOLPATH/santa_toy_catalog.jsonl', format => 'json',
+            schemaHints => 'product_id STRING, product_name STRING, category STRING, subcategory STRING, manufacturer STRING, brand STRING, model_number STRING, age_range STRING, material STRING, weight_grams BIGINT, unit_cost_usd DOUBLE, description STRING, date_introduced DATE, is_active BOOLEAN, recall_match_type STRING, linked_recall_id BIGINT, data_source STRING')"
+      sql "CREATE OR REPLACE TABLE $FQN.santa_inventory AS SELECT
+            batch_id, product_id, warehouse_id, lot_number, CAST(quantity_received AS INT) quantity_received,
+            CAST(quantity_on_hand AS INT) quantity_on_hand, CAST(quantity_shipped AS INT) quantity_shipped,
+            CAST(quantity_quarantined AS INT) quantity_quarantined, CAST(received_date AS DATE) received_date,
+            expiry_date, status, supplier_reference, quality_check_passed, notes, data_source
+          FROM read_files('/Volumes/$VOLPATH/santa_inventory.jsonl', format => 'json',
+            schemaHints => 'batch_id STRING, product_id STRING, warehouse_id STRING, lot_number STRING, quantity_received INT, quantity_on_hand INT, quantity_shipped INT, quantity_quarantined INT, received_date DATE, expiry_date STRING, status STRING, supplier_reference STRING, quality_check_passed BOOLEAN, notes STRING, data_source STRING')"
+      sql "CREATE OR REPLACE TABLE $FQN.santa_shipments AS SELECT
+            shipment_id, batch_id, product_id, warehouse_id, CAST(quantity AS INT) quantity,
+            destination_region, destination_id, delivery_method, CAST(ship_date AS DATE) ship_date,
+            CAST(delivery_date AS DATE) delivery_date, status, tracking_number, special_handling, data_source
+          FROM read_files('/Volumes/$VOLPATH/santa_shipments.jsonl', format => 'json',
+            schemaHints => 'shipment_id STRING, batch_id STRING, product_id STRING, warehouse_id STRING, quantity INT, destination_region STRING, destination_id STRING, delivery_method STRING, ship_date DATE, delivery_date DATE, status STRING, tracking_number STRING, special_handling STRING, data_source STRING')"
+      sql "CREATE OR REPLACE TABLE $FQN.cpsc_recalls AS SELECT
+            CAST(recall_id AS BIGINT) recall_id, recall_number, CAST(recall_date AS DATE) recall_date,
+            CAST(last_publish_date AS DATE) last_publish_date, title, description, url, consumer_contact,
+            hazards, injuries, remedies, remedy_options, manufacturers, retailers, importers,
+            manufacturer_countries, product_upcs, image_urls, CAST(num_products AS BIGINT) num_products,
+            data_source, import_timestamp
+          FROM read_files('/Volumes/$VOLPATH/cpsc_recalls.jsonl', format => 'json',
+            schemaHints => 'recall_id BIGINT, recall_number STRING, recall_date DATE, last_publish_date DATE, title STRING, description STRING, url STRING, consumer_contact STRING, hazards STRING, injuries STRING, remedies STRING, remedy_options STRING, manufacturers STRING, retailers STRING, importers STRING, manufacturer_countries STRING, product_upcs STRING, image_urls ARRAY<STRING>, num_products BIGINT, data_source STRING, import_timestamp STRING')"
+      sql "CREATE OR REPLACE TABLE $FQN.cpsc_recall_products AS SELECT
+            CAST(recall_id AS BIGINT) recall_id, recall_number, CAST(recall_date AS DATE) recall_date,
+            CAST(product_index AS BIGINT) product_index, product_name, product_description, product_model,
+            product_type, category_id, number_of_units, recall_title, recall_url, hazards, manufacturers,
+            data_source, import_timestamp
+          FROM read_files('/Volumes/$VOLPATH/cpsc_recall_products.jsonl', format => 'json',
+            schemaHints => 'recall_id BIGINT, recall_number STRING, recall_date DATE, product_index BIGINT, product_name STRING, product_description STRING, product_model STRING, product_type STRING, category_id STRING, number_of_units STRING, recall_title STRING, recall_url STRING, hazards STRING, manufacturers STRING, data_source STRING, import_timestamp STRING')"
+      echo "Recall data imported into $FQN"
+
+
+targets:
+  default:
+    default: true

@@ -1,0 +1,144 @@
+@import "@databricks/appkit-ui/styles.css";
+
+/* Advent of Genie Apps — Lakehouse Wonderland, BUSINESS mode (light only). */
+:root {
+  color-scheme: light;
+  --radius: 0.625rem;
+
+  --background: #f9f7f4;
+  --foreground: #0b2026;
+  --card: #ffffff;
+  --card-foreground: #0b2026;
+  --popover: #ffffff;
+  --popover-foreground: #0b2026;
+  --primary: #c92c1b;
+  --primary-foreground: #ffffff;
+  --secondary: #176b53;
+  --secondary-foreground: #ffffff;
+  --muted: #eeede9;
+  --muted-foreground: #526269;
+  --accent: #eaf4f0;
+  --accent-foreground: #0b2026;
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+  --success: #176b53;
+  --success-foreground: #ffffff;
+  --warning: #8b5d14;
+  --warning-foreground: #ffffff;
+  --border: #dddcd5;
+  --input: #b5bdba;
+  --ring: #176b53;
+
+  --chart-cat-1: #176b53;
+  --chart-cat-2: #ff3621;
+  --chart-cat-3: #245d80;
+  --chart-cat-4: #a63c50;
+  --chart-grid: #eeede9;
+  --chart-axis-label: #526269;
+
+  /* Collection tokens */
+  --lava: #ff3621;
+  --navy: #0b2026;
+  --oat: #f9f7f4;
+  --oat-medium: #eeede9;
+  --evergreen: #176b53;
+  --evergreen-dark: #10513f;
+  --evergreen-soft: #eaf4f0;
+  --gold: #e8b85a;
+  --gold-dark: #8b5d14;
+  --gold-soft: #fff4d8;
+  --berry: #a63c50;
+  --ice: #eaf3f7;
+  --primary-hover: #a92315;
+  --primary-soft: #fff0eb;
+  --info: #245d80;
+  --border-strong: #b5bdba;
+  --header-subtle: #d8e4e4;
+  --day-text: #ffe3a2;
+  --day-border: rgba(232, 184, 90, 0.65);
+  --day-bg: rgba(232, 184, 90, 0.12);
+  --header-divider: rgba(255, 255, 255, 0.25);
+  --surface: #ffffff;
+  --shadow-card: 0 4px 16px rgba(11, 32, 38, 0.06);
+  --shadow-hover: 0 10px 28px rgba(11, 32, 38, 0.12);
+}
+
+@theme inline {
+  --font-sans: 'DM Sans', 'Inter', system-ui, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
+  --color-lava: var(--lava);
+  --color-navy: var(--navy);
+  --color-oat: var(--oat);
+  --color-oat-medium: var(--oat-medium);
+  --color-evergreen: var(--evergreen);
+  --color-evergreen-dark: var(--evergreen-dark);
+  --color-evergreen-soft: var(--evergreen-soft);
+  --color-gold: var(--gold);
+  --color-gold-dark: var(--gold-dark);
+  --color-gold-soft: var(--gold-soft);
+  --color-berry: var(--berry);
+  --color-ice: var(--ice);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-info: var(--info);
+  --color-border-strong: var(--border-strong);
+  --color-header-subtle: var(--header-subtle);
+  --color-day-text: var(--day-text);
+  --color-day-border: var(--day-border);
+  --color-day-bg: var(--day-bg);
+  --color-header-divider: var(--header-divider);
+  --color-surface: var(--surface);
+  --shadow-card: var(--shadow-card);
+  --shadow-hover: var(--shadow-hover);
+}
+
+html,
+body {
+  font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Progressive reveal used across the investigation story. */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.reveal {
+  animation: reveal-up 480ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 54, 33, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(255, 54, 33, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 54, 33, 0);
+  }
+}
+.pulse-lava {
+  animation: pulse-ring 1.8s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .pulse-lava {
+    animation: none;
+  }
+  * {
+    transition-duration: 0ms !important;
+  }
+}
