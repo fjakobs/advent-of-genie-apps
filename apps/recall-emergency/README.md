@@ -22,9 +22,10 @@ fictional simulation on real historical product-safety data.
   safe to rerun).
 - **Slack:** publishing goes through the built-in Unity Catalog MCP service `system.ai.slack`,
   as the signed-in user. Each user signs in once at
-  `<host>/mcp-service-login?name=system.ai.slack`. Set `--var slack_channel=<channel ID>` and
-  `--var slack_channel_name=<#name>` to choose the channel; with the default (empty) the app
-  reports that Slack is not configured instead of publishing.
+  `<host>/mcp-service-login?name=system.ai.slack`. The channel defaults to the builder's test
+  channel; point it at your own with `--var slack_channel=<channel ID>` and
+  `--var slack_channel_name=<#name>`. Until the Slack sign-in is done, publishing fails with a
+  "not signed in" message and the other steps keep working.
 - **How it was built:** the prompts typed into Genie app builder are in
   [`prompts.md`](prompts.md), and the full builder chat is in
   [`conversation.json`](conversation.json).
@@ -39,13 +40,14 @@ in to your workspace, an existing Unity Catalog catalog you can create schemas i
 
    ```bash
    databricks bundle deploy                                  # uses catalog main
-   databricks bundle deploy --var catalog=<cat>              # or another catalog
-   databricks bundle deploy --var slack_channel=C0123ABCDEF \
-     --var slack_channel_name='#my-channel'                   # optional, enables Slack
+   databricks bundle deploy --var catalog=<cat>              # a workspace without main
    ```
 
    This creates the SQL warehouse, the schema, the Lakebase project and the app. Pass the
-   same `--var` options to every later `deploy` and `run`.
+   same `--var` options to every later `deploy` and `run` (including `bundle run app`,
+   which re-applies the app's configuration). The Slack channel variables have defaults
+   (`--var slack_channel=C0123ABCDEF --var slack_channel_name='#my-channel'` overrides
+   them); they must not be empty, or the app rejects its configuration.
 
 2. **Import the recall data.** The app's build checks its queries against the tables, so
    fill them before the first start:

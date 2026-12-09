@@ -24,11 +24,12 @@ variables:
   slack_channel:
     description: >-
       Slack channel ID (e.g. C0123ABCDEF) that the app publishes incident notices to, after
-      approval. Leave empty to disable Slack publishing.
-    default: ""
+      approval. The default is the builder's test channel; point it at your own channel with
+      --var slack_channel=<id>.
+    default: C0CQZSYNSM6
   slack_channel_name:
     description: Human-readable name of that Slack channel (shown in the UI)
-    default: ""
+    default: "#santa-recall-test"
 
 resources:
   sql_warehouses:
