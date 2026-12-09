@@ -1,5 +1,5 @@
 bundle:
-  name: aogc-recall-emergency
+  name: aogc-day-09
 
 # The builder chat documents the app; the JSONL exports feed the import_data script, not the app.
 sync:
@@ -11,16 +11,16 @@ sync:
 variables:
   app_name:
     description: Name of the Databricks App (unique per workspace)
-    default: aogc-recall-emergency
+    default: aogc-day-09
   lakebase_project_id:
     description: ID of the Lakebase Postgres project created for this app (unique per workspace)
-    default: aogc-recall-emergency
+    default: aogc-day-09
   catalog:
     description: Existing Unity Catalog catalog for the recall-data tables
     default: main
   schema:
     description: Schema the bundle creates for the recall-data tables
-    default: aogc_recall_emergency
+    default: aogc_day_09
   slack_channel:
     description: >-
       Slack channel ID (e.g. C0123ABCDEF) that the app publishes incident notices to, after

@@ -1,10 +1,10 @@
 // Points the analytics queries at the recall-data tables' schema before typegen and the build.
-// The queries in config/queries/ name the default, main.aogc_recall_emergency. The bundle sets
+// The queries in config/queries/ name the default, main.aogc_day_09. The bundle sets
 // RECALL_DATA_SCHEMA (<catalog>.<schema>) from its `catalog` and `schema` variables.
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-const DEFAULT = 'main.aogc_recall_emergency';
+const DEFAULT = 'main.aogc_day_09';
 const target = process.env.RECALL_DATA_SCHEMA?.trim() || DEFAULT;
 if (!/^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$/.test(target)) {
   console.error(`RECALL_DATA_SCHEMA must look like <catalog>.<schema>, got "${target}"`);

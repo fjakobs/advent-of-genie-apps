@@ -1,4 +1,4 @@
-# Santa's Toy Recall Emergency
+# Day 9 — Santa's Toy Recall Emergency
 
 An incident-response center for a fictional North Pole emergency: a real historical CPSC toy
 recall hits Santa's inventory. AI extracts product identifiers from the official recall text and
@@ -13,7 +13,7 @@ fictional simulation on real historical product-safety data.
   The queries in `config/queries/` run as the signed-in user on the app's SQL warehouse;
   the model calls (`databricks-claude-opus-5-5`) and the Slack MCP calls do too.
 - **Resources the bundle creates:** a serverless 2X-Small SQL warehouse (auto-stops after 5
-  minutes), the schema `<catalog>.aogc_recall_emergency` (catalog `main` by default) with the
+  minutes), the schema `<catalog>.aogc_day_09` (catalog `main` by default) with the
   six recall-data tables, a `data_files` managed volume for the import, and a Lakebase
   Postgres project (suspends after 5 idle minutes).
 - **Data:** real CPSC recalls (10,111) from SaferProducts.gov plus synthetic North Pole
@@ -61,7 +61,7 @@ in to your workspace, an existing Unity Catalog catalog you can create schemas i
    Many workspaces give that to all account users on `main`. If yours doesn't, grant it once:
 
    ```bash
-   SP=$(databricks apps get aogc-recall-emergency -o json | jq -r .service_principal_client_id)
+   SP=$(databricks apps get aogc-day-09 -o json | jq -r .service_principal_client_id)
    databricks grants update catalog <cat> --json "{\"changes\":[{\"principal\":\"$SP\",\"add\":[\"USE_CATALOG\"]}]}"
    ```
 

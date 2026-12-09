@@ -12,6 +12,7 @@ An advent calendar of 24 Databricks Apps, one per day. Each app is built with Ge
 | [06](day-06/) | The AI Elf Council |
 | [07](day-07/) | Santa's Aurora Observatory: Is It Safe to Fly? |
 | [08](day-08/) | Christmas Party Fitting Room |
+| [09](day-09/) | Santa's Toy Recall Emergency |
 
 ## Deploy an app to your workspace
 

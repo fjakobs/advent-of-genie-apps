@@ -1,4 +1,4 @@
-const DAY = 13;
+const DAY = 9;
 
 /** Shared Advent of Genie Apps collection header (identical across all 24 apps). */
 export function AdventHeader({ appTitle }: { appTitle: string }) {
