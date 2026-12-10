@@ -1,4 +1,4 @@
-# Alpine Showdown: Human vs. AI — Prompts
+# Day 10 — Prompts
 
 Everything typed into Genie app builder while building `gaoc-day-11`, in order. The full chat, including the builder's replies and tool calls, is in [`conversation.json`](conversation.json).
 

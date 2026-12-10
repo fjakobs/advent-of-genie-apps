@@ -22,7 +22,7 @@ export function Header() {
           <span className="aog-middot">·</span>
           <span className="aog-apptitle">Alpine Showdown — Human vs. AI</span>
         </div>
-        <div className="aog-day">DAY 12 / 24</div>
+        <div className="aog-day">DAY 10 / 24</div>
       </div>
     </header>
   );

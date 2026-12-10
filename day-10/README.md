@@ -1,4 +1,4 @@
-# Alpine Showdown: Human vs. AI
+# Day 10 — Alpine Showdown: Human vs. AI
 
 A low-poly downhill ski race on two side-by-side slopes. You steer with the arrow keys (or A/D), and the computer racer is steered by Databricks `AI_DECIDE`: the server sends it the upcoming obstacles and asks it to choose left, right, or straight. Whoever survives longest wins. `/design` is a rendering playground with sliders for the scene.
 

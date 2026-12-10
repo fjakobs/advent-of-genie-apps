@@ -1,5 +1,5 @@
 bundle:
-  name: aogc-alpine-showdown
+  name: aogc-day-10
 
 # The builder chat and its attachments document the day; they aren't app code.
 sync:
@@ -11,7 +11,7 @@ sync:
 variables:
   app_name:
     description: Name of the Databricks App (unique per workspace)
-    default: aogc-alpine-showdown
+    default: aogc-day-10
 
 resources:
   apps:
