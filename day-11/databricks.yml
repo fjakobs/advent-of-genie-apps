@@ -1,5 +1,5 @@
 bundle:
-  name: aogc-discount-disaster
+  name: aogc-day-11
 
 # The builder chat documents the day; it isn't app code.
 sync:
@@ -10,7 +10,7 @@ sync:
 variables:
   app_name:
     description: Name of the Databricks App (unique per workspace)
-    default: aogc-discount-disaster
+    default: aogc-day-11
 
 resources:
   sql_warehouses:

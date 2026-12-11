@@ -135,7 +135,7 @@ export default function App() {
 
   return (
     <>
-      <AdventHeader day={10} total={24} />
+      <AdventHeader day={11} total={24} />
       {loading && (
         <StageMessage>
           <Loader2 className="h-10 w-10 animate-spin" style={{ color: 'var(--color-gold-bright)' }} aria-hidden />
