@@ -15,6 +15,7 @@ An advent calendar of 24 Databricks Apps, one per day. Each app is built with Ge
 | [09](day-09/) | Santa's Toy Recall Emergency |
 | [10](day-10/) | Alpine Showdown: Human vs. AI |
 | [11](day-11/) | The Holiday Discount Disaster |
+| [12](day-12/) | Fractalbricks |
 
 ## Deploy an app to your workspace
 
