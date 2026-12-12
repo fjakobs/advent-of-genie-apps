@@ -1,0 +1,25 @@
+bundle:
+  name: aogc-fractalis-christmas
+
+variables:
+  app_name:
+    description: Name of the Databricks App (unique per workspace)
+    default: aogc-fractalis-christmas
+
+sync:
+  exclude:
+    - conversation.json
+    - prompts.md
+
+resources:
+  apps:
+    app:
+      name: ${var.app_name}
+      description: Advent of Genie Apps · Fractalbricks
+      source_code_path: .
+      user_api_scopes:
+        - model-serving
+
+targets:
+  default:
+    default: true

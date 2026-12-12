@@ -1,0 +1,95 @@
+@import "@databricks/appkit-ui/styles.css";
+
+/*
+ * FRACTALIS is a dark-only film: the same palette in both schemes.
+ * Night (background), frost (foreground), ice (primary), candle-gold (accent).
+ */
+:root,
+.dark {
+  --radius: 0.5rem;
+  --background: oklch(0.09 0.012 260);
+  --foreground: oklch(0.96 0.012 240);
+  --card: oklch(0.14 0.015 260);
+  --card-foreground: oklch(0.96 0.012 240);
+  --popover: oklch(0.14 0.015 260);
+  --popover-foreground: oklch(0.96 0.012 240);
+  --primary: oklch(0.84 0.075 228);
+  --primary-foreground: oklch(0.15 0.03 250);
+  --secondary: oklch(0.2 0.02 255);
+  --secondary-foreground: oklch(0.94 0.012 240);
+  --muted: oklch(0.2 0.02 255);
+  --muted-foreground: oklch(0.74 0.025 245);
+  --accent: oklch(0.82 0.12 82);
+  --accent-foreground: oklch(0.18 0.03 70);
+  --border: oklch(0.96 0.012 240 / 14%);
+  --input: oklch(0.96 0.012 240 / 18%);
+  --ring: oklch(0.84 0.075 228);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.09 0.012 260);
+    --foreground: oklch(0.96 0.012 240);
+    --primary: oklch(0.84 0.075 228);
+    --primary-foreground: oklch(0.15 0.03 250);
+    --accent: oklch(0.82 0.12 82);
+    --accent-foreground: oklch(0.18 0.03 70);
+    --muted-foreground: oklch(0.74 0.025 245);
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  background: var(--background);
+  overflow: hidden;
+}
+
+/* In-film title: letters drift apart while coming into focus, then dissolve. */
+@keyframes fx-title {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.3em;
+    filter: blur(14px);
+  }
+  22% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  78% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    letter-spacing: 0.75em;
+    filter: blur(10px);
+  }
+}
+
+.fx-title {
+  animation: fx-title var(--fx-dur, 6s) cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+
+.fx-glow {
+  text-shadow:
+    0 0 24px oklch(0.84 0.075 228 / 55%),
+    0 0 64px oklch(0.84 0.075 228 / 30%);
+}
+
+.fx-chrome {
+  transition:
+    opacity 700ms ease,
+    transform 700ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-title {
+    animation: none;
+    opacity: 1;
+  }
+  .fx-chrome {
+    transition: none;
+  }
+}
