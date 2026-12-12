@@ -1,5 +1,5 @@
 import type { DirectorAct, DirectorPlan } from '../../../../shared/director';
-import { DIMENSIONAL_PLUNGE, FINALE_PULLBACK, RETURN_PLUNGE, SNOW_APPROACH, TOUR_LENGTH, TOUR_SPEED, bulbOrbit, tourWalk } from '../camera/library';
+import { DIMENSIONAL_PLUNGE, FINALE_PULLBACK, RETURN_PLUNGE, SNOW_APPROACH, bulbOrbit, routeSlice } from '../camera/library';
 import type { FractalParams, Vec3 } from '../fractal/params';
 import { PRESETS, type PresetKey } from '../scenes/presets';
 import type { ActConfig, Instrument, Journey, TransitionStyle } from '../timeline/journey';
@@ -78,19 +78,14 @@ export function compilePlan(plan: DirectorPlan): Journey {
     else boxRuns.push([i]);
   });
   const routeSpan = new Map<number, [number, number]>();
-  // Each run walks the tour at cruising speed, scaled gently by the act's speed knob (a "slow"
-  // act still drifts at a visible pace). Runs longer than the tour turn around and keep going.
   for (const run of boxRuns) {
-    const wanted = run.map((i) => {
-      const a = plan.acts[i];
-      return a ? a.seconds * TOUR_SPEED * (0.75 + 0.5 * a.camera.speed) : 0;
-    });
+    const total = run.reduce((s, i) => s + (plan.acts[i]?.seconds ?? 0), 0);
     let acc = 0;
-    run.forEach((i, k) => {
-      const d = wanted[k] ?? 0;
-      routeSpan.set(i, [acc, acc + d]);
+    for (const i of run) {
+      const d = plan.acts[i]?.seconds ?? 0;
+      routeSpan.set(i, [acc / total, (acc + d) / total]);
       acc += d;
-    });
+    }
   }
 
   let prevScene: PresetKey = 'snowflake';
@@ -111,8 +106,8 @@ export function compilePlan(plan: DirectorPlan): Journey {
     } else if (style === 'dive') {
       camera = RETURN_PLUNGE;
     } else {
-      const [from, to] = routeSpan.get(i) ?? [0, TOUR_LENGTH];
-      camera = { kind: 'spline', fov: a.camera.style === 'plunge' ? 82 : 75, roll: (i % 2 ? -1 : 1) * 0.14, keys: tourWalk(from, to) };
+      const [from, to] = routeSpan.get(i) ?? [0, 1];
+      camera = { kind: 'spline', fov: a.camera.style === 'plunge' ? 82 : 75, roll: (i % 2 ? -1 : 1) * 0.14, keys: routeSlice(from, to) };
     }
     // A plunge into the bulb is its own act, then the orbit continues in the same world.
     if (!isBox(a.scene) && style === 'dive' && a.seconds > 14) {

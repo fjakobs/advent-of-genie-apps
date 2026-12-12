@@ -7,9 +7,9 @@ export interface FrameState {
   params: FractalParams;
   camera: CameraState;
   time: number;
-  /** 0..1, decays after each kick/accent. */
+  /** 0..~0.5, a slow breath (≈ 9 s) that swells glow; deliberately not tied to the music. */
   beat: number;
-  /** Clockwork escapement: added to the Mandelbox twist. */
+  /** Clockwork phase (advances smoothly with time); see gearTwist. */
   tick: number;
   warp: number;
   flash: number;
@@ -136,8 +136,9 @@ export class Renderer {
       alpha: false,
       depth: false,
       powerPreference: 'high-performance',
-      // No preserved buffer: it costs a copy per frame and hurts pacing on some GPUs.
-      preserveDrawingBuffer: false,
+      // No preserved buffer for viewers: it costs a copy per frame and hurts pacing on some GPUs.
+      // The ?agent test mode keeps it so frozen stills stay on screen for inspection.
+      preserveDrawingBuffer: new URLSearchParams(window.location.search).has('agent'),
     });
     if (!gl) throw new Error('WebGL2 is not available in this browser.');
     this.gl = gl;

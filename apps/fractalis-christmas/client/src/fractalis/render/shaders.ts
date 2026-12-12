@@ -147,7 +147,7 @@ vec3 surfaceColor(vec3 p, vec3 n, vec3 rd, float t, vec4 trap, float mat, float 
   float fall = 1.0 / (1.0 + uLantern.w * t * t);
   col += (albedo * (1.0 - metal * 0.6) + F * 0.5) * uLantern.rgb * lan * fall * ao;
   col += uRimCol * fre * ao * 0.9;
-  // Emissive veins from the orbit trap: thin lines glow and pulse with the beat.
+  // Emissive veins from the orbit trap: thin lines glow, swelling slowly (uFx.x is a slow breath).
   float vein = 1.0 - smoothstep(0.0, uMat.w, trap.w);
   col += uEmissive * uMat.z * vein * vein * (0.7 + 0.9 * uFx.x) * mix(1.0, ao, 0.5);
   albedoOut = albedo;

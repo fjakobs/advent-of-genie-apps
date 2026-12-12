@@ -1,4 +1,4 @@
-import { CATHEDRAL_LEG, DIMENSIONAL_PLUNGE, FINALE_PULLBACK, SNOW_APPROACH, TOUR_LENGTH, bulbOrbit, tourWalk } from '../camera/library';
+import { DIMENSIONAL_PLUNGE, FINALE_PULLBACK, SNOW_APPROACH, bulbOrbit, routeSlice } from '../camera/library';
 import type { Journey } from '../timeline/journey';
 
 /**
@@ -33,9 +33,8 @@ export const DEFAULT_JOURNEY: Journey = {
       duration: 17.5,
       transitionIn: 4.5,
       transitionStyle: 'unfold',
-      // Born in the nave as the snowflake unfolds around the lens; out along the right corridor
-      // and across the facade.
-      camera: { kind: 'spline', fov: 76, roll: 0.12, keys: tourWalk(0, CATHEDRAL_LEG) },
+      // Born inside the nave as the snowflake unfolds around the lens; gaze up the vaults.
+      camera: { kind: 'spline', fov: 76, roll: 0.12, keys: routeSlice(0, 4 / 9) },
       music: { intensity: 0.35, instruments: ['bells', 'pads', 'choir', 'bass'] },
     },
     {
@@ -46,9 +45,8 @@ export const DEFAULT_JOURNEY: Journey = {
       duration: 20,
       transitionIn: 14,
       transitionStyle: 'melt',
-      // In through the left portal as the halls turn to gearwork, a turn beneath the vaults, and
-      // back out onto the facade.
-      camera: { kind: 'spline', fov: 74, roll: -0.15, keys: tourWalk(CATHEDRAL_LEG, TOUR_LENGTH) },
+      // The same corridor, now ticking gearwork; out through the portal onto the facade.
+      camera: { kind: 'spline', fov: 74, roll: -0.15, keys: routeSlice(4 / 9, 1) },
       music: { intensity: 0.6, instruments: ['bells', 'pads', 'percussion', 'arp', 'bass'] },
     },
     {

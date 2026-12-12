@@ -187,3 +187,11 @@ let's aim for 30fps as target
 ## 2026-12-12 21:02 UTC
 
 which scene is the soothest?
+
+## 2026-12-12 21:04 UTC
+
+don't make it jump to the beat. most people will watch with sound off
+
+## 2026-12-12 21:04 UTC
+
+and please revert to the initial scene and camera movement

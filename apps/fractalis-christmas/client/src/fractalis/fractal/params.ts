@@ -17,7 +17,7 @@ export interface FractalParams {
   boxFold: number;
   /** Rotation (radians) applied in the xz plane on every iteration: turns halls into gearwork. */
   boxTwist: number;
-  /** Extra twist per musical beat (clockwork escapement ticks). */
+  /** Twist added per tick as the clockwork winds (see gearTwist). */
   boxTick: number;
   /** Fractional iterations (smoothly blended). */
   boxIter: number;
@@ -197,12 +197,9 @@ export function lightDirection(p: FractalParams): Vec3 {
 }
 
 /**
- * Escapement motion for the clockwork: each tick nudges the folds, rocking back and forth over
- * 16 ticks instead of winding without bound — the gears visibly tick, yet the halls the camera
- * flies through never sweep shut. Shared by the GPU uniforms and the CPU distance estimator.
+ * Clockwork motion: the folds keep winding as the tick advances (the original motion).
+ * Shared by the GPU uniforms and the CPU distance estimator.
  */
 export function gearTwist(p: FractalParams, tick: number): number {
-  const x = ((tick % 16) + 16) % 16;
-  const tri = x < 8 ? x : 16 - x;
-  return p.boxTwist + (tri - 4) * p.boxTick;
+  return p.boxTwist + tick * p.boxTick;
 }

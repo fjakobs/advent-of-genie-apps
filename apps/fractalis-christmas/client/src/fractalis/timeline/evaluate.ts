@@ -103,14 +103,8 @@ export interface FxState {
   intensity: number;
 }
 
-function percussionLevel(act: ActConfig): number {
-  return act.music.instruments.includes('percussion') ? 1 : act.music.instruments.includes('arp') ? 0.4 : 0;
-}
-
 export function fxAt(j: Journey, t: number): FxState {
   const loc = locate(j, t);
-  const beatPos = (t * j.bpm) / 60;
-  const beatFrac = beatPos - Math.floor(beatPos);
   const total = journeyDuration(j);
   let warp = 0;
   let flash = 0;
@@ -133,13 +127,12 @@ export function fxAt(j: Journey, t: number): FxState {
     prevAct && loc.trans < 1
       ? prevAct.music.intensity + (loc.act.music.intensity - prevAct.music.intensity) * ease(loc.trans)
       : loc.act.music.intensity;
-  const perc =
-    prevAct && loc.trans < 1
-      ? percussionLevel(prevAct) + (percussionLevel(loc.act) - percussionLevel(prevAct)) * loc.trans
-      : percussionLevel(loc.act);
-  const beat = Math.exp(-beatFrac * 7) * perc * (0.4 + 0.6 * intensity);
-  // Clockwork escapement: the tick count advances in quick snaps on every beat.
-  const tick = Math.floor(beatPos) + ease(beatFrac / 0.18);
+  // Nothing on screen follows the beat: most people watch with the sound off, and a picture that
+  // throbs to music you cannot hear just looks jittery. The "beat" channel is a slow breath
+  // (≈ 9 s), stronger in intense passages; the gears wind at the original pace, but smoothly
+  // instead of snapping on each beat.
+  const beat = (0.5 - 0.5 * Math.cos((t * 2 * Math.PI) / 9)) * (0.15 + 0.35 * intensity);
+  const tick = (t * j.bpm) / 60;
   // Fade in from black and out at the very end.
   const fade = clamp(t / 1.8, 0, 1) * clamp((total - t) / 1.6, 0, 1);
   return { warp, flash, chroma, fade, beat, tick, intensity };

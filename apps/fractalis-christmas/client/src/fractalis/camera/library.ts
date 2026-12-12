@@ -8,99 +8,39 @@ import type { CameraProgram } from '../timeline/journey';
  */
 export type Key = { at: number; pos: Vec3; look: Vec3 };
 
-/**
- * The left corridor: nave → vaults → corridor → left portal → facade. Found by a breadth-first
- * search through free space (clearance ≥ 0.045); holds for both the cathedral and the twisted
- * clockwork geometry.
- */
-const LEFT_CORRIDOR: Vec3[] = [
-  [-0.08, 1.149, -1.324],
-  [-0.177, 1.235, -1.396],
-  [-0.18, 1.375, -1.479],
-  [-0.19, 1.493, -1.59],
-  [-0.247, 1.6375, -1.628],
-  [-0.34, 1.679, -1.742],
-  [-0.38, 1.68, -1.9],
-  [-0.42, 1.62, -2.14],
-];
-/** Its mirror (x → −x). Clear in the cathedral (min 0.033); too tight once the folds twist. */
-const RIGHT_CORRIDOR: Vec3[] = LEFT_CORRIDOR.map((p): Vec3 => [-p[0], p[1], p[2]]);
-/** Outside, across the facade from the right portal to the left one. */
-const FACADE_SKIM: Vec3[] = [
-  [0.3, 1.6, -2.2],
-  [0.1, 1.58, -2.22],
-  [-0.1, 1.58, -2.22],
-  [-0.3, 1.6, -2.2],
+/** One continuous route through the Mandelbox: nave → vaults → corridor → portal → facade. */
+export const INTERIOR_ROUTE: { pos: Vec3; look: Vec3 }[] = [
+  { pos: [0.02, 1.12, -1.36], look: [0, 1.0, 0.4] },
+  { pos: [-0.02, 1.14, -1.31], look: [0.25, 1.35, 0] },
+  { pos: [-0.08, 1.149, -1.324], look: [-0.3, 1.7, -0.7] },
+  { pos: [-0.177, 1.235, -1.396], look: [-0.3, 1.9, -1.8] },
+  { pos: [-0.18, 1.375, -1.479], look: [-0.3, 1.85, -2.1] },
+  { pos: [-0.19, 1.493, -1.59], look: [-0.35, 1.8, -2.4] },
+  { pos: [-0.247, 1.6375, -1.628], look: [-0.5, 1.75, -2.6] },
+  { pos: [-0.34, 1.679, -1.742], look: [-0.45, 1.5, -2.7] },
+  { pos: [-0.38, 1.68, -1.9], look: [0.1, 1.2, -2.5] },
+  { pos: [-0.42, 1.62, -2.14], look: [0.5, 0.9, -2.3] },
 ];
 
-/**
- * The Mandelbox tour, walked at constant speed by consecutive box acts:
- *  1. cathedral leg — nave, out along the right corridor, across the facade to the left portal;
- *  2. clockwork leg — in through the left portal to the nave, turn beneath the vaults, and back
- *     out to the facade, where the dimensional plunge begins.
- */
-const TOUR: Vec3[] = [
-  [0.02, 1.12, -1.36],
-  ...RIGHT_CORRIDOR,
-  ...FACADE_SKIM,
-  ...[...LEFT_CORRIDOR].reverse(),
-  [0.0, 1.16, -1.29],
-  ...LEFT_CORRIDOR,
-];
-
-function dist(a: Vec3, b: Vec3) {
-  return Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-}
-
-const TOUR_S: number[] = (() => {
-  const out = [0];
-  for (let i = 1; i < TOUR.length; i++) out.push((out[i - 1] ?? 0) + dist(TOUR[i - 1] ?? [0, 0, 0], TOUR[i] ?? [0, 0, 0]));
-  return out;
-})();
-
-/** Total tour length, and where the cathedral leg ends (the left portal). */
-export const TOUR_LENGTH = TOUR_S[TOUR_S.length - 1] ?? 0;
-export const CATHEDRAL_LEG = TOUR_S[1 + RIGHT_CORRIDOR.length + FACADE_SKIM.length] ?? 0;
-/** Comfortable cruising speed through the halls, in units per second (≈ 2 clearances/s). */
-export const TOUR_SPEED = 0.11;
-
-/** Position at arc length s. Past either end the walk turns around (ping-pong), never stops. */
-function tourAt(s: number): Vec3 {
-  const L = TOUR_LENGTH;
-  const m = (((s % (2 * L)) + 2 * L) % (2 * L));
-  const x = m > L ? 2 * L - m : m;
-  let i = 1;
-  while (i < TOUR_S.length - 1 && (TOUR_S[i] ?? 0) < x) i++;
-  const s0 = TOUR_S[i - 1] ?? 0;
-  const s1 = TOUR_S[i] ?? 1;
-  const a = TOUR[i - 1] ?? [0, 0, 0];
-  const b = TOUR[i] ?? a;
-  const f = s1 - s0 < 1e-9 ? 0 : (x - s0) / (s1 - s0);
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
-}
-
-/**
- * Spline keys that walk the tour from arc length s0 to s1 at constant speed. The gaze follows
- * the averaged direction of travel, tilted up towards the vaults, so turns stay slow and calm.
- */
-export function tourWalk(s0: number, s1: number): Key[] {
-  const span = Math.max(1e-6, s1 - s0);
-  const n = Math.max(2, Math.ceil(span / 0.08));
+/** Builds spline keys for the slice [from, to] (0..1) of the interior route. */
+export function routeSlice(from: number, to: number): Key[] {
+  const n = INTERIOR_ROUTE.length - 1;
+  const a = from * n;
+  const b = to * n;
   const keys: Key[] = [];
-  for (let k = 0; k <= n; k++) {
-    const s = s0 + (span * k) / n;
-    const pos = tourAt(s);
-    const ahead = tourAt(s + 0.3);
-    const behind = tourAt(s - 0.12);
-    let dx = ahead[0] - behind[0];
-    let dy = ahead[1] - behind[1];
-    let dz = ahead[2] - behind[2];
-    const l = Math.hypot(dx, dy, dz) || 1;
-    dx /= l;
-    dy = dy / l + 0.35;
-    dz /= l;
-    keys.push({ at: k / n, pos, look: [pos[0] + dx * 0.6, pos[1] + dy * 0.6, pos[2] + dz * 0.6] });
-  }
+  const at = (x: number) => (b - a < 1e-6 ? 0 : (x - a) / (b - a));
+  const sample = (x: number) => {
+    const i = Math.min(Math.floor(x), n - 1);
+    const f = x - i;
+    const p = INTERIOR_ROUTE[i];
+    const q = INTERIOR_ROUTE[i + 1];
+    if (!p || !q) return INTERIOR_ROUTE[0] ?? { pos: [0, 0, 0], look: [0, 0, 1] };
+    const m = (u: Vec3, v: Vec3): Vec3 => [u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f, u[2] + (v[2] - u[2]) * f];
+    return { pos: m(p.pos, q.pos), look: m(p.look, q.look) };
+  };
+  keys.push({ at: 0, ...sample(a) });
+  for (let i = Math.ceil(a + 1e-6); i < b - 1e-6; i++) keys.push({ at: at(i), ...sample(i) });
+  keys.push({ at: 1, ...sample(b) });
   return keys;
 }
 
@@ -108,7 +48,7 @@ export const SNOW_APPROACH: CameraProgram = {
   kind: 'approach',
   from: [0.6, -0.4, -7.5],
   to: [0.02, 1.12, -1.36],
-  target: [0.1, 1.4, -1.2],
+  target: [0, 1.0, 0.4],
   fov: 46,
   roll: 0.25,
 };
