@@ -51,6 +51,12 @@ export class Soundtrack {
     return this.ctx;
   }
 
+  /** Creates/resumes the audio context synchronously (call inside a user gesture). */
+  unlock() {
+    const ctx = this.ensure();
+    if (ctx.state !== 'running') void ctx.resume().catch(() => undefined);
+  }
+
   /** Starts the score at the clock's position. Resolves false when the browser keeps audio locked. */
   async start(j: Journey, clock: Clock): Promise<boolean> {
     this.stop();

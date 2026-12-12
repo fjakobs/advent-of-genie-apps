@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BrandWatermark } from './branding/BrandWatermark';
 import { engine } from './fractalis/engine';
 import { Chrome } from './fractalis/ui/Chrome';
 import { Studio } from './fractalis/ui/Studio';
@@ -20,6 +21,7 @@ export default function App() {
       <Titles />
       <Chrome studioOpen={studioOpen} onToggleStudio={() => setStudioOpen((o) => !o)} />
       {studioOpen && <Studio onClose={() => setStudioOpen(false)} />}
+      <BrandWatermark />
     </main>
   );
 }

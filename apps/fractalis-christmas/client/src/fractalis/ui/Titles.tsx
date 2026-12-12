@@ -22,7 +22,7 @@ export function Titles() {
             style={style}
             className={
               c.kind === 'title'
-                ? 'fx-title fx-glow pl-[0.22em] text-center text-[clamp(1.7rem,7vw,6rem)] font-extralight tracking-[0.22em] text-foreground'
+                ? 'fx-title fx-glow pl-[0.3em] text-center text-3xl font-extralight tracking-[0.3em] text-foreground sm:text-6xl lg:text-7xl'
                 : 'fx-title fx-glow mt-[40vh] pl-[0.35em] text-center text-xl font-light tracking-[0.35em] text-foreground sm:text-3xl'
             }
           >

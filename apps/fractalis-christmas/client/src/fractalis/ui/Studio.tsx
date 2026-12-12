@@ -12,6 +12,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { add, cross, len, norm, scale, sub } from '../camera/camera';
 import { sceneDE } from '../fractal/de';
 import { SCALAR_RANGES, type ScalarKey, type Vec3 } from '../fractal/params';
+import { QUALITY_TIERS } from '../render/Renderer';
 import { engine } from '../engine';
 import { DEFAULT_JOURNEY } from '../scenes/defaultJourney';
 import { PRESETS, type PresetKey } from '../scenes/presets';
@@ -93,7 +94,7 @@ export function Studio({ onClose }: { onClose: () => void }) {
       aria-label="Studio"
       className="absolute top-0 right-0 bottom-0 flex w-full max-w-sm flex-col border-l border-border bg-background/80 text-foreground backdrop-blur-xl"
     >
-      <header className="flex items-center justify-between border-b border-border px-4 py-3">
+      <header className="flex items-center justify-between border-b border-border py-3 pr-20 pl-4">
         <div>
           <h2 className="text-sm font-medium tracking-wide">Studio</h2>
           <p className="text-xs text-muted-foreground">
@@ -538,6 +539,10 @@ function JourneyPanel({ fps, scale: renderScale }: { fps: number; scale: number 
           <span className="text-muted-foreground">Render resolution</span>
           <span className="tabular-nums">{Math.round(renderScale * 100)}%</span>
         </div>
+        <div className="flex justify-between text-xs">
+          <span className="text-muted-foreground">Quality level</span>
+          <span>{r?.adaptive === false ? 'Manual' : (QUALITY_TIERS[r?.tier ?? 0]?.name ?? '—')}</span>
+        </div>
         {r && (
           <>
             <div className="flex items-center justify-between">
@@ -550,11 +555,12 @@ function JourneyPanel({ fps, scale: renderScale }: { fps: number; scale: number 
             </div>
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
-                <span>Ray-march detail</span>
+                <span>Ray-march detail {r.adaptive ? '(set automatically)' : ''}</span>
                 <span className="tabular-nums text-muted-foreground">{r.maxSteps} steps</span>
               </div>
               <Slider
                 aria-label="Ray-march detail"
+                disabled={r.adaptive}
                 min={60}
                 max={300}
                 step={10}

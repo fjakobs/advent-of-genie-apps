@@ -1,4 +1,4 @@
-import type { FractalParams, Vec3 } from './params';
+import { gearTwist, type FractalParams, type Vec3 } from './params';
 
 /**
  * CPU port of the GLSL distance estimators (`de.glsl.ts`). Used to validate camera paths and, at
@@ -26,7 +26,7 @@ function deBoxRaw(px: number, py: number, pz: number, c: DEContext): number {
   const cx = px + (p.juliaC[0] - px) * j;
   const cy = py + (p.juliaC[1] - py) * j;
   const cz = pz + (p.juliaC[2] - pz) * j;
-  const tw = p.boxTwist + c.tick * p.boxTick;
+  const tw = gearTwist(p, c.tick);
   const cs = Math.cos(tw);
   const sn = Math.sin(tw);
   const n = Math.floor(p.boxIter);

@@ -1,4 +1,4 @@
-# FRACTALIS — A Christmas Beyond Infinity
+# Fractalbricks — A Christmas Beyond Infinity
 
 Real-time ray-marched fractal film (WebGL2) with a generative Web Audio score and an AI artistic director.
 
@@ -12,7 +12,7 @@ Real-time ray-marched fractal film (WebGL2) with a generative Web Audio score an
 - `ui/` — overlay (`Chrome`), in-film `Titles`, `Studio` (timeline, per-act params, free camera with WASD, JSON export/import, render options). All journey mutation goes through `engine` methods.
 
 ## Keys
-Space play/pause · H hide everything · F fullscreen · M mute · ` studio.
+Space play/pause · H hide everything · F FPS meter · M mute · ` studio. Fullscreen is the button only.
 
 ## Checks
 `/?agent` opens frozen at a fixed low render scale; `window.agentDebug.main.sheet([t…])` draws a 2×2 contact sheet of stills (DEV only).

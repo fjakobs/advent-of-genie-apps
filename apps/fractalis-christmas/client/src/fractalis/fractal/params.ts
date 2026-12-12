@@ -195,3 +195,14 @@ export function lightDirection(p: FractalParams): Vec3 {
   const ce = Math.cos(p.lightEl);
   return [Math.cos(p.lightAz) * ce, Math.sin(p.lightEl), Math.sin(p.lightAz) * ce];
 }
+
+/**
+ * Escapement motion for the clockwork: each tick nudges the folds, rocking back and forth over
+ * 16 ticks instead of winding without bound — the gears visibly tick, yet the halls the camera
+ * flies through never sweep shut. Shared by the GPU uniforms and the CPU distance estimator.
+ */
+export function gearTwist(p: FractalParams, tick: number): number {
+  const x = ((tick % 16) + 16) % 16;
+  const tri = x < 8 ? x : 16 - x;
+  return p.boxTwist + (tri - 4) * p.boxTick;
+}

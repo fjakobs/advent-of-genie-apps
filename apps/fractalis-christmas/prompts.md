@@ -1,4 +1,4 @@
-# Fractalis Christmas — Prompts
+# Fractalbricks — Prompts
 
 Everything typed into Genie app builder while building `fractalis-christmas`, in order. The full chat, including the builder's replies and tool calls, is in [`conversation.json`](conversation.json).
 
@@ -127,3 +127,63 @@ Fix the frame-rate reading in the studio
 ## 2026-12-12 20:21 UTC
 
 rename to Fractalbricks
+
+## 2026-12-12 20:21 UTC
+
+also add the databricks logo overlay that i use in the gaoc-day24 app
+
+## 2026-12-12 20:23 UTC
+
+the overlay is in a session branch
+
+## 2026-12-12 20:24 UTC
+
+what is a good prompt?
+
+## 2026-12-12 20:28 UTC
+
+add buttons for different preset prompts. make sure to have christmas or winter styles
+
+## 2026-12-12 20:32 UTC
+
+when i click on the preset then pre-fill the prompt but don't start yet.
+
+## 2026-12-12 20:35 UTC
+
+polar night vaults is way too slow.
+
+## 2026-12-12 20:35 UTC
+
+it doesn't render inrealtime
+
+## 2026-12-12 20:35 UTC
+
+the frame aret is too low
+
+## 2026-12-12 20:36 UTC
+
+you can also pre-compute before we start
+
+## 2026-12-12 20:37 UTC
+
+don't pre-compute the full video
+
+## 2026-12-12 20:38 UTC
+
+do as much real time as possible
+
+## 2026-12-12 20:48 UTC
+
+show fps meter and make it toggle able by pressing f
+
+## 2026-12-12 20:48 UTC
+
+the framerate is stable but the animation is very janky
+
+## 2026-12-12 20:51 UTC
+
+let's aim for 30fps as target
+
+## 2026-12-12 21:02 UTC
+
+which scene is the soothest?

@@ -8,6 +8,7 @@ import {
   Play,
   RotateCcw,
   SlidersHorizontal,
+  Snowflake,
   Sparkles,
   Volume2,
   VolumeX,
@@ -15,12 +16,47 @@ import {
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { direct } from '../director/client';
 import { engine } from '../engine';
+import { FpsMeter } from './FpsMeter';
 import { formatTime, useEngine } from './useEngine';
 
 const EXAMPLES = [
   'Melt this frozen cathedral into a golden clockwork universe',
   'Take me somewhere where mathematics comes alive',
   'Make it more alien, slower and more emotional',
+];
+
+/** One-click winter and Christmas directions. Each is a full prompt for the AI director. */
+const PRESET_PROMPTS: { label: string; prompt: string }[] = [
+  {
+    label: 'Silent Night',
+    prompt:
+      'Silent night, holy night: a slow, reverent drift through a frozen ice cathedral lit like candles, very gentle and emotional, only bells, pads and choir, no drums.',
+  },
+  {
+    label: "Santa's Workshop",
+    prompt:
+      "Santa's workshop at midnight: warm golden clockwork full of ticking toy-like gears, cheerful bells, arpeggios and percussion, building to a joyful festive climax.",
+  },
+  {
+    label: 'Northern Lights',
+    prompt:
+      'Northern lights over a polar night: cold blue ice vaults shifting into shimmering green and violet, then a slow breathing living universe, dreamy pads and bells.',
+  },
+  {
+    label: 'Blizzard',
+    prompt:
+      'A howling blizzard: fast camera through dense, dim, icy cathedral halls, cold colors, pounding drums and bass, then breaking into a calm, glowing stillness.',
+  },
+  {
+    label: 'Christmas Eve by the Fire',
+    prompt:
+      'Christmas Eve by the fire: very warm amber and gold, soft glow, slow gentle camera through golden clockwork, cosy bells and choir, intimate and nostalgic.',
+  },
+  {
+    label: 'Christmas on Another Planet',
+    prompt:
+      'Christmas on another planet: frozen cathedral melting into a strange, pulsing, violet alien universe hung with glowing golden lights, wonderful and otherworldly, huge musical climax.',
+  },
 ];
 
 type DirectorStatus = { kind: 'idle' } | { kind: 'busy' } | { kind: 'done'; name: string } | { kind: 'error'; message: string };
@@ -42,6 +78,14 @@ export function Chrome({ studioOpen, onToggleStudio }: ChromeProps) {
   const [prompt, setPrompt] = useState('');
   const [status, setStatus] = useState<DirectorStatus>({ kind: 'idle' });
   const [fullscreen, setFullscreen] = useState(false);
+  const [showFps, setShowFps] = useState(readFpsPref);
+
+  const toggleFps = () => {
+    setShowFps((on) => {
+      writeFpsPref(!on);
+      return !on;
+    });
+  };
   const sleepTimer = useRef(0);
   const abort = useRef<AbortController | null>(null);
   const promptFocused = useRef(false);
@@ -81,7 +125,7 @@ export function Chrome({ studioOpen, onToggleStudio }: ChromeProps) {
         e.preventDefault();
         if (engine.state === 'playing') engine.pause();
         else void engine.play();
-      } else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+      } else if (e.key === 'f' || e.key === 'F') toggleFps();
       else if (e.key === 'm' || e.key === 'M') void engine.setMuted(!engine.muted);
       else if (e.key === '`') onToggleStudio();
       wake();
@@ -91,11 +135,14 @@ export function Chrome({ studioOpen, onToggleStudio }: ChromeProps) {
       document.removeEventListener('fullscreenchange', onFs);
       window.removeEventListener('keydown', onKey);
     };
-  }, [onToggleStudio, toggleFullscreen, togglePresenting, wake]);
+  }, [onToggleStudio, toggleFps, togglePresenting, wake]);
 
-  const submit = async (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    const text = prompt.trim();
+    void run(prompt.trim());
+  };
+
+  const run = async (text: string) => {
     if (text.length < 3 || status.kind === 'busy') return;
     abort.current?.abort();
     const ctrl = new AbortController();
@@ -137,7 +184,7 @@ export function Chrome({ studioOpen, onToggleStudio }: ChromeProps) {
       {idle && !snap.error && !presenting && (
         <div className={`fx-chrome absolute inset-0 flex flex-col items-center justify-center ${studioPad}`}>
         <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(ellipse_55%_45%_at_center,color-mix(in_oklch,var(--background)_70%,transparent)_0%,transparent_100%)] px-6 text-center">
-          <h1 className="fx-glow pl-[0.22em] text-[clamp(1.7rem,7vw,4.5rem)] font-extralight tracking-[0.22em] text-foreground">
+          <h1 className="fx-glow pl-[0.3em] text-3xl font-extralight tracking-[0.3em] text-foreground sm:text-6xl lg:text-7xl">
             FRACTALBRICKS
           </h1>
           <p className="mt-4 pl-[0.3em] text-sm font-light uppercase tracking-[0.3em] text-muted-foreground sm:text-base">
@@ -157,6 +204,24 @@ export function Chrome({ studioOpen, onToggleStudio }: ChromeProps) {
         </div>
       )}
 
+      {snap.preparing !== null && (
+        <div
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background px-6 text-center"
+          role="status"
+          aria-live="polite"
+        >
+          <p className="pl-[0.3em] text-sm font-light uppercase tracking-[0.3em] text-foreground">Preparing your journey</p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {snap.preparing < 0.5 ? 'Planning the camera flight…' : 'Tuning image quality to your device…'}
+          </p>
+          <div className="mt-5 h-0.5 w-56 overflow-hidden rounded-full bg-foreground/15">
+            <div className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${Math.round(snap.preparing * 100)}%` }} />
+          </div>
+        </div>
+      )}
+
+      {showFps && <FpsMeter />}
+
       {hint && (
         <p className="pointer-events-none absolute top-6 left-1/2 -translate-x-1/2 rounded-full bg-background/40 px-4 py-1.5 text-xs text-muted-foreground backdrop-blur-md">
           Press H or Esc to show controls
@@ -170,7 +235,35 @@ export function Chrome({ studioOpen, onToggleStudio }: ChromeProps) {
       >
         <div className="mx-auto flex max-w-4xl flex-col gap-3">
           <StatusLine status={status} actName={idle ? null : snap.actName} />
-          <form onSubmit={(e) => void submit(e)} className="flex items-center gap-2">
+          <div
+            role="group"
+            aria-label="Winter journeys"
+            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0"
+          >
+            {PRESET_PROMPTS.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                title={p.prompt}
+                disabled={status.kind === 'busy'}
+                onClick={() => {
+                  // Fill the box for review or editing; nothing is sent until Direct is pressed.
+                  setPrompt(p.prompt);
+                  const input = document.getElementById('direction');
+                  if (input instanceof HTMLInputElement) {
+                    input.focus();
+                    requestAnimationFrame(() => input.setSelectionRange(input.value.length, input.value.length));
+                  }
+                  wake();
+                }}
+                className="shrink-0 rounded-full border border-foreground/15 bg-background/35 px-3.5 py-1.5 text-xs text-foreground/90 backdrop-blur-md transition-colors hover:border-primary/60 hover:bg-primary/15 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-50"
+              >
+                <Snowflake className="mr-1.5 inline size-3 text-primary" aria-hidden />
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <form onSubmit={submit} className="flex items-center gap-2">
             <div className="relative flex-1">
               <Sparkles className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-accent" aria-hidden />
               <label htmlFor="direction" className="sr-only">
@@ -239,6 +332,26 @@ export function Chrome({ studioOpen, onToggleStudio }: ChromeProps) {
       </div>
     </div>
   );
+}
+
+const FPS_KEY = 'fractalbricks.fps';
+
+function readFpsPref(): boolean {
+  try {
+    return window.localStorage.getItem(FPS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Remembers the meter between visits; storage can be unavailable (private mode), which is fine. */
+function writeFpsPref(on: boolean) {
+  const value = on ? '1' : '0';
+  try {
+    window.localStorage.setItem(FPS_KEY, value);
+  } catch {
+    // The toggle still works for this visit.
+  }
 }
 
 function StatusLine({ status, actName }: { status: DirectorStatus; actName: string | null }) {

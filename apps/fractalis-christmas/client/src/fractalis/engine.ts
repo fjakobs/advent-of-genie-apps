@@ -2,11 +2,11 @@ import { CameraTrack } from './camera/choreography';
 import type { CameraState } from './camera/camera';
 import { cloneParams, type FractalParams, type ScalarKey } from './fractal/params';
 import type { PresetKey } from './scenes/presets';
-import { Renderer, type FrameState } from './render/Renderer';
+import { QUALITY_TIERS, Renderer, type FrameState } from './render/Renderer';
 import { DEFAULT_JOURNEY } from './scenes/defaultJourney';
 import { Clock } from './timeline/clock';
 import { fxAt, invalidateAct, locate, paramsAt } from './timeline/evaluate';
-import { journeyDuration, type Journey } from './timeline/journey';
+import { actStarts, journeyDuration, type Journey } from './timeline/journey';
 import { Soundtrack } from './audio/soundtrack';
 
 export type PlayState = 'idle' | 'playing' | 'paused' | 'ended';
@@ -24,6 +24,30 @@ export interface EngineSnapshot {
   /** Bumped on every journey edit so studio views re-read it. */
   revision: number;
   error: string | null;
+  /** 0..1 while the flight is planned and quality calibrated before playback; null otherwise. */
+  preparing: number | null;
+  qualityTier: number;
+  /** Recent frame times in ms (oldest first), for the FPS meter. */
+  frameTimes: number[];
+}
+
+export interface QualityHint {
+  scale: number;
+  tier: number;
+}
+
+const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+/** Picks the best tier that still reaches a decent resolution within the frame budget. */
+function planFor(msAtProbe: number, probeScale: number, minScale: number, budgetMs: number): QualityHint {
+  const overhead = 1.2;
+  const base = Math.max(0.05, msAtProbe - overhead) / (probeScale * probeScale);
+  for (let t = 0; t < QUALITY_TIERS.length; t++) {
+    const cost = QUALITY_TIERS[t]?.cost ?? 1;
+    const s = Math.sqrt(Math.max(0.5, budgetMs - overhead) / (base * cost));
+    if (s >= 0.6 || t === QUALITY_TIERS.length - 1) return { scale: Math.min(1, Math.max(minScale, s)), tier: t };
+  }
+  return { scale: minScale, tier: QUALITY_TIERS.length - 1 };
 }
 
 /**
@@ -38,6 +62,12 @@ export class Engine {
   soundtrack: Soundtrack | null = typeof AudioContext === 'undefined' ? null : new Soundtrack();
   revision = 0;
   error: string | null = null;
+  preparing: number | null = null;
+  /** Per-act starting quality, measured before playback so the film starts at the right level. */
+  private qualityPlan: QualityHint[] | null = null;
+  private preparedRevision = -1;
+  private hintedAct = -1;
+  private prepareRun: Promise<void> | null = null;
   state: PlayState = 'idle';
   muted = false;
   /** Studio: when set, replaces the choreographed camera. */
@@ -77,7 +107,7 @@ export class Engine {
     this.track.bakeUntil(4);
     const loop = (now: number) => {
       this.raf = requestAnimationFrame(loop);
-      if (!this.frozen) this.frame(now);
+      if (!this.frozen && this.preparing === null && this.renderer?.shouldRender(now)) this.frame(now);
     };
     this.raf = requestAnimationFrame(loop);
   }
@@ -109,6 +139,9 @@ export class Engine {
       journeyName: this.journey.name,
       revision: this.revision,
       error: this.error,
+      preparing: this.preparing,
+      qualityTier: this.renderer?.stats.tier ?? 0,
+      frameTimes: this.renderer?.recentFrameTimes() ?? [],
     };
   }
 
@@ -144,8 +177,9 @@ export class Engine {
   private frame(now: number) {
     const r = this.renderer;
     if (!r) return;
-    let t = this.clock.time;
-    if (this.state === 'playing' && t >= this.clock.duration - 1e-3) {
+    // The audio clock advances in buffer-sized steps; the visual clock follows it smoothly.
+    let t = this.clock.visualTime(now);
+    if (this.state === 'playing' && this.clock.time >= this.clock.duration - 1e-3) {
       this.clock.pause();
       this.state = 'ended';
       this.soundtrack?.stop();
@@ -154,6 +188,14 @@ export class Engine {
     // Before the film begins, the opening crystal turns slowly in darkness (time keeps flowing
     // for its spin while the timeline holds at 0).
     if (this.state === 'idle') t = 0;
+    else if (this.qualityPlan && this.hintedAct === -1) {
+      // Start (or re-start after a seek) at the calibrated level; from then on the controller
+      // steers gently, so act boundaries never cause a visible jump in sharpness.
+      const idx = locate(this.journey, t).index;
+      const hint = this.qualityPlan[idx];
+      this.hintedAct = idx;
+      if (hint) r.applyHint(hint);
+    }
     this.track.bakeUntil(t + 3, 4);
     const fs = this.frameState(t);
     if (this.state === 'idle') fs.time = performance.now() / 1000;
@@ -162,7 +204,81 @@ export class Engine {
     this.emit();
   }
 
+  /**
+   * Everything that can be done ahead of time without rendering the film: plan the whole camera
+   * flight, compile and warm the shaders, and measure each act once so playback starts at a
+   * resolution and quality tier the GPU can hold in real time.
+   */
+  prepare(): Promise<void> {
+    if (this.preparedRevision === this.revision && this.qualityPlan) return Promise.resolve();
+    if (this.prepareRun) return this.prepareRun;
+    const run = this.runPrepare().finally(() => {
+      this.prepareRun = null;
+    });
+    this.prepareRun = run;
+    return run;
+  }
+
+  private async runPrepare() {
+    const r = this.renderer;
+    if (!r) return;
+    const rev = this.revision;
+    const j = this.journey;
+    const dur = journeyDuration(j);
+    this.preparing = 0;
+    this.emit(true);
+    await nextFrame();
+    for (let t = 0; t <= dur + 1; t += 5) {
+      this.track.bakeUntil(t);
+      this.preparing = 0.5 * Math.min(1, t / dur);
+      this.emit(true);
+      await nextFrame();
+    }
+    const starts = actStarts(j);
+    const probe = 0.25;
+    const plan: QualityHint[] = [];
+    let slowDevice = false;
+    // Warm-up draw: drivers often finish compiling on first use.
+    r.measure(this.frameState(0), 0.1, 0);
+    for (let i = 0; i < j.acts.length; i++) {
+      const act = j.acts[i];
+      const st = starts[i] ?? 0;
+      if (!act) continue;
+      if (slowDevice) {
+        plan.push({ scale: r.minScale, tier: QUALITY_TIERS.length - 1 });
+        continue;
+      }
+      const samples = [st + Math.min(act.transitionIn, act.duration) * 0.5, st + act.duration * 0.8];
+      let worst = 0;
+      for (const t of samples) {
+        const fs = this.frameState(Math.min(t, dur - 0.01));
+        fs.fade = 1;
+        worst = Math.max(worst, r.measure(fs, probe, 0));
+      }
+      // A single probe this slow means the device will sit at the bottom of the ladder anyway.
+      if (worst > 400) slowDevice = true;
+      plan.push(planFor(worst, probe, r.minScale, r.frameBudget));
+      this.preparing = 0.5 + 0.5 * ((i + 1) / j.acts.length);
+      this.emit(true);
+      await nextFrame();
+    }
+    if (rev !== this.revision) {
+      this.preparing = null;
+      this.emit(true);
+      return;
+    }
+    this.qualityPlan = plan;
+    this.preparedRevision = rev;
+    this.hintedAct = -1;
+    this.preparing = null;
+    r.resetTiming();
+    this.emit(true);
+  }
+
   async play() {
+    // Unlock audio inside the click, before any await, so the browser allows it.
+    if (this.soundtrack && !this.muted) this.soundtrack.unlock();
+    await this.prepare();
     if (this.state === 'ended') this.clock.seek(0);
     if (this.soundtrack && !this.muted) {
       await this.soundtrack.start(this.journey, this.clock);
@@ -193,6 +309,7 @@ export class Engine {
     this.soundtrack?.stop();
     this.clock.pause();
     this.clock.seek(t);
+    this.hintedAct = -1;
     this.track.bakeUntil(t + 1);
     if (this.state === 'idle' || this.state === 'ended') this.state = 'paused';
     if (wasPlaying) await this.play();
@@ -214,6 +331,7 @@ export class Engine {
   setJourney(j: Journey, restart = true) {
     this.journey = j;
     this.revision++;
+    this.qualityPlan = null;
     this.track = new CameraTrack(j);
     this.clock.duration = journeyDuration(j);
     this.track.bakeUntil(restart ? 4 : this.clock.time + 2);
