@@ -195,3 +195,7 @@ don't make it jump to the beat. most people will watch with sound off
 ## 2026-12-12 21:04 UTC
 
 and please revert to the initial scene and camera movement
+
+## 2026-12-12 21:12 UTC
+
+for the default cameraflow in liquid universe i want to have the fractal more in the center of the screen as opposed to only have it on the right bottom sid

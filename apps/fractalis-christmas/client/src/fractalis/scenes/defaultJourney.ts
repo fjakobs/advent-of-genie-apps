@@ -1,4 +1,4 @@
-import { DIMENSIONAL_PLUNGE, FINALE_PULLBACK, SNOW_APPROACH, bulbOrbit, routeSlice } from '../camera/library';
+import { DIMENSIONAL_PLUNGE, FINALE_PULLBACK, SNOW_APPROACH, UNIVERSE_ORBIT, routeSlice } from '../camera/library';
 import type { Journey } from '../timeline/journey';
 
 /**
@@ -68,7 +68,8 @@ export const DEFAULT_JOURNEY: Journey = {
       duration: 25,
       transitionIn: 22,
       transitionStyle: 'melt',
-      camera: bulbOrbit('glide', 1),
+      // Circles the bulb at a distance with the gaze on its heart: the fractal sits centre frame.
+      camera: UNIVERSE_ORBIT,
       music: { intensity: 1, instruments: ['bells', 'pads', 'percussion', 'arp', 'bass', 'lead', 'choir'] },
     },
     {

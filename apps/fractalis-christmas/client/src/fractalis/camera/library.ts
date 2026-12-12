@@ -79,6 +79,36 @@ export const RETURN_PLUNGE: CameraProgram = {
   ],
 };
 
+/**
+ * Default "Living Universe" flight: rises out of the dive's landing spot, then circles the bulb
+ * at a distance, always looking at its heart, so the fractal sits in the middle of the frame.
+ */
+export const UNIVERSE_ORBIT: CameraProgram = (() => {
+  const start: Vec3 = [0.38, 1.0, -0.62];
+  const r0 = Math.hypot(start[0], start[1], start[2]);
+  const az0 = Math.atan2(start[2], start[0]);
+  const el0 = Math.asin(start[1] / r0);
+  const center: Vec3 = [0, 0.05, 0];
+  const smooth = (e0: number, e1: number, x: number) => {
+    const k = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+    return k * k * (3 - 2 * k);
+  };
+  const keys: Key[] = [];
+  const n = 16;
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const r = r0 + (2.6 - r0) * smooth(0, 0.35, u);
+    const el = el0 + (0.32 - el0) * smooth(0, 0.55, u) + 0.14 * smooth(0.55, 1, u);
+    const az = az0 + 3.3 * u;
+    const pos: Vec3 = [r * Math.cos(el) * Math.cos(az), r * Math.sin(el), r * Math.cos(el) * Math.sin(az)];
+    // First moments keep the dive's gaze, then settle on the centre.
+    const w = smooth(0, 0.18, u);
+    const look: Vec3 = [-0.3 + (center[0] + 0.3) * w, 1.0 + (center[1] - 1.0) * w, -0.2 + (center[2] + 0.2) * w];
+    keys.push({ at: u, pos, look });
+  }
+  return { kind: 'spline', fov: 60, roll: 0.08, keys };
+})();
+
 export function bulbOrbit(style: 'glide' | 'soar' | 'plunge', speed: number): CameraProgram {
   const alt = style === 'soar' ? 0.14 : style === 'plunge' ? 0.035 : 0.07;
   const base = style === 'soar' ? 2.1 : style === 'plunge' ? 2.4 : 1.9;
