@@ -6,3 +6,4 @@ node_modules/
 client/dist/
 dist/
 *.tsbuildinfo
+.pnpm-store/
