@@ -8,3 +8,4 @@ dist/
 *.tsbuildinfo
 .pnpm-store/
 .browser-test/
+.vercel
