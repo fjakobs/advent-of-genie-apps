@@ -1,8 +1,8 @@
 import type { Application, NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
-import { drainDeletions } from './deletions';
-import { copyImage, deleteImages, deleteUserImages, getImage, headImage, imageUrl, MAX_UPLOAD_BYTES, objectKey, uploadUrl } from './storage';
+import { drainDeletions } from './deletions.js';
+import { copyImage, deleteImages, deleteUserImages, getImage, headImage, imageUrl, MAX_UPLOAD_BYTES, objectKey, uploadUrl } from './storage.js';
 import {
   AiError,
   complete,
@@ -15,11 +15,11 @@ import {
   uiLangName,
   type ChatMessage,
   type ContentPart,
-} from './ai';
+} from './ai.js';
 
 const toRating = (n: number): Rating => (n <= 1 ? 1 : n === 2 ? 2 : n === 3 ? 3 : 4);
-import { CardRow, ModuleRow, WordRow, num, one, rows, type CardRowT, type QueryFn, type WordRowT } from './db';
-import { DAY, isSemanticCorrect, masteryLevel, ratingFor, retrievability, schedule, type Rating, type Verdict } from './fsrs';
+import { CardRow, ModuleRow, WordRow, num, one, rows, type CardRowT, type QueryFn, type WordRowT } from './db.js';
+import { DAY, isSemanticCorrect, masteryLevel, ratingFor, retrievability, schedule, type Rating, type Verdict } from './fsrs.js';
 
 class HttpError extends Error {
   constructor(

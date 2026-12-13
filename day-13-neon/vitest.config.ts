@@ -6,7 +6,7 @@ export default defineConfig({
     passWithNoTests: true,
     globals: true,
     environment: 'node',
-    exclude: ['**/node_modules/**', '**/dist/**', '**/.pnpm-store/**'],
+    exclude: ['**/node_modules/**', '**/dist/**', '**/.pnpm-store/**', '**/.esm-check/**'],
   },
   resolve: {
     alias: {

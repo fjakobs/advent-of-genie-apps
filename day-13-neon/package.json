@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@11.0.8",
   "engines": {
-    "node": ">=22.23.4"
+    "node": "24.x"
   },
   "scripts": {
     "start": "NODE_ENV=production node --env-file-if-exists=.env ./dist/server.mjs",
@@ -14,7 +14,8 @@
     "build:server": "tsc -b tsconfig.server.json && tsdown -c tsdown.server.config.ts",
     "build": "node --run build:server && node --run build:client",
     "typecheck": "tsc -b",
-    "test": "vitest run"
+    "test": "vitest run && node --run test:esm",
+    "test:esm": "tsc -p tsconfig.server.json --noEmit false --outDir .esm-check --tsBuildInfoFile .esm-check/tsconfig.tsbuildinfo && node scripts/check-esm.mjs"
   },
   "keywords": [],
   "author": "",

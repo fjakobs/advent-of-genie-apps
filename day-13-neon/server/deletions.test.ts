@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 const storage = vi.hoisted(() => ({ deleteImages: vi.fn(async () => {}) }));
 vi.mock('./storage.js', () => storage);
-import { drainDeletions } from './deletions';
+import { drainDeletions } from './deletions.js';
 
 describe('deletion queue', () => {
   test('drains only due keys and removes them after storage succeeds', async () => {

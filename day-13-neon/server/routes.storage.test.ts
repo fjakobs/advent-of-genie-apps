@@ -1,8 +1,8 @@
 import express from 'express';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { loadAccess, requireApproval } from './auth';
-import type { QueryFn } from './db';
-import { registerRoutes } from './routes';
+import { loadAccess, requireApproval } from './auth.js';
+import type { QueryFn } from './db.js';
+import { registerRoutes } from './routes.js';
 
 const mock = vi.hoisted(() => ({
   deleteImages: vi.fn(async () => {}),
@@ -11,7 +11,7 @@ const mock = vi.hoisted(() => ({
   copyImage: vi.fn(async () => {}),
   uploadUrl: vi.fn(async () => 'https://storage.invalid/upload'),
 }));
-vi.mock('./storage', async (original) => ({ ...(await original<typeof import('./storage')>()), ...mock }));
+vi.mock('./storage.js', async (original) => ({ ...(await original<typeof import('./storage.js')>()), ...mock }));
 const imageId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const key = 'users/user-b/pages/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.jpg';
 const uploads = new Map<string, { user: string; object_key: string; mime: string; size: number; confirmed: boolean }>();

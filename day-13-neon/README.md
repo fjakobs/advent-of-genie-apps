@@ -14,7 +14,7 @@ The page photos and their contents are sent to the model provider during extract
 
 ## Local development
 
-Use Node 22.23.4 or newer and pnpm 11. The project must be in a region supporting the AI Gateway. Use a separate, non-production Neon branch: branches inherit their parent's data, Auth users, and objects, so never branch from production data without an appropriate isolation plan.
+Use Node 24 and pnpm 11. The project must be in a region supporting the AI Gateway. Use a separate, non-production Neon branch: branches inherit their parent's data, Auth users, and objects, so never branch from production data without an appropriate isolation plan.
 
 From this directory, for an existing project:
 
@@ -38,7 +38,7 @@ npx -y pnpm@11 start
 # Open http://localhost:8000
 ```
 
-`pnpm dev` starts the TypeScript server; run `build:client` after client changes. Use `pnpm typecheck` and `pnpm test` for checks. The server's `/health` returns JSON, and `/api/me` returns 401 while signed out.
+`pnpm dev` starts the TypeScript server; run `build:client` after client changes. Use `pnpm typecheck` and `pnpm test` for checks. Tests also compile the function as unbundled Node ESM and verify its health and signed-out API routes. The server's `/health` returns JSON, and `/api/me` returns 401 while signed out.
 
 Sign in once and make the first administrator in Neon Console → Auth → Users → Make admin. Verify each person's identity before approving them. Configure exact trusted origins (not a wildcard for `vercel.app`) and real Google OAuth and email-provider credentials for production. Direct browser-to-Neon Auth relies on cross-site cookies; browsers blocking them need a same-origin proxy or shared domain.
 
