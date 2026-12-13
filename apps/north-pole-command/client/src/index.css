@@ -1,0 +1,174 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap');
+@import "@databricks/appkit-ui/styles.css";
+
+/* Wonder mode: one immersive night theme, independent of the OS preference. */
+:root,
+.dark {
+  color-scheme: dark;
+  --radius: 0.625rem;
+  --background: #07141a;
+  --foreground: #f9f7f4;
+  --card: #102a32;
+  --card-foreground: #f9f7f4;
+  --popover: #102a32;
+  --popover-foreground: #f9f7f4;
+  --primary: #c92c1b;
+  --primary-foreground: #ffffff;
+  --secondary: #176b53;
+  --secondary-foreground: #ffffff;
+  --muted: #183038;
+  --muted-foreground: #b4c4c6;
+  --accent: #e8b85a;
+  --accent-foreground: #0b2026;
+  --destructive: #ff6a55;
+  --destructive-foreground: #0b2026;
+  --success: #4fd1a1;
+  --success-foreground: #0b2026;
+  --warning: #f2c46a;
+  --warning-foreground: #0b2026;
+  --border: #2b4750;
+  --input: #2b4750;
+  --ring: #e8b85a;
+
+  /* Advent of Genie collection tokens */
+  --lava: #ff3621;
+  --navy: #0b2026;
+  --navy-panel: #102a32;
+  --oat: #f9f7f4;
+  --gold: #e8b85a;
+  --gold-text: #ffe3a2;
+  --evergreen: #176b53;
+  --ice: #eaf3f7;
+  --header-muted: #d8e4e4;
+
+  /* Pixel-art world palette (read by the renderer) */
+  --px-sky-0: #050e14;
+  --px-sky-1: #0b2026;
+  --px-sky-2: #12303a;
+  --px-aurora: #3ddc97;
+  --px-aurora-2: #5fd6e8;
+  --px-star: #f9f7f4;
+  --px-snow-hi: #eef4fb;
+  --px-snow-1: #c9d7ea;
+  --px-snow-2: #a9bbd6;
+  --px-snow-3: #8a9ec0;
+  --px-snow-4: #6a7ea4;
+  --px-snow-5: #4d5d82;
+  --px-cliff-1: #5b4a5e;
+  --px-cliff-2: #43364a;
+  --px-cliff-3: #2e2537;
+  --px-road-1: #8794b2;
+  --px-road-2: #74809e;
+  --px-road-3: #5f6a88;
+  --px-plaza-1: #8f8aa3;
+  --px-plaza-2: #6f6a85;
+  --px-ice-1: #a9d3ec;
+  --px-ice-2: #6f9fc4;
+  --px-ice-3: #4f7aa3;
+  --px-pine-1: #2c7a5d;
+  --px-pine-2: #1f5e4a;
+  --px-pine-3: #174a3b;
+  --px-pine-4: #0f3a30;
+  --px-trunk: #5a3a2a;
+  --px-brick-1: #a8433f;
+  --px-brick-2: #8a3434;
+  --px-brick-3: #66262a;
+  --px-mortar: #c39a90;
+  --px-wood-1: #a77443;
+  --px-wood-2: #82562f;
+  --px-wood-3: #5c3b22;
+  --px-stone-1: #95a1b0;
+  --px-stone-2: #737f8f;
+  --px-stone-3: #535d6b;
+  --px-stone-4: #3b4350;
+  --px-roof-1: #4b5d7c;
+  --px-roof-2: #374763;
+  --px-roof-3: #26324a;
+  --px-teal-1: #2fa38a;
+  --px-teal-2: #1d7a68;
+  --px-teal-3: #145649;
+  --px-cream-1: #f1e6cf;
+  --px-cream-2: #d4c3a3;
+  --px-cream-3: #b09b7a;
+  --px-win-lit: #ffd27a;
+  --px-win-hot: #fff1c2;
+  --px-win-warm: #ffae4a;
+  --px-win-dark: #1c2836;
+  --px-win-dark-2: #2a3a4d;
+  --px-glow: #ffcf70;
+  --px-lava: #ff3621;
+  --px-red: #d8312a;
+  --px-red-dark: #9a1e1c;
+  --px-gold: #e8b85a;
+  --px-gold-dark: #8b5d14;
+  --px-green: #2fa37a;
+  --px-berry: #a63c50;
+  --px-blue: #5fa8d3;
+  --px-purple: #8b6fc9;
+  --px-white: #f9f7f4;
+  --px-metal-1: #c7d0db;
+  --px-metal-2: #9aa6b4;
+  --px-metal-3: #6e7a88;
+  --px-metal-4: #4a5563;
+  --px-black: #0a0f16;
+  --px-skin: #f2c19e;
+  --px-status-ok: #3ddc97;
+  --px-status-warn: #ffb020;
+  --px-status-bad: #ff4d3d;
+  --px-power: #8fe3ff;
+  --px-smoke-1: #c4cbd8;
+  --px-smoke-2: #8b93a5;
+  --px-night: #061019;
+}
+
+@theme inline {
+  --color-lava: var(--lava);
+  --color-navy: var(--navy);
+  --color-navy-panel: var(--navy-panel);
+  --color-oat: var(--oat);
+  --color-gold: var(--gold);
+  --color-gold-text: var(--gold-text);
+  --color-evergreen: var(--evergreen);
+  --color-ice: var(--ice);
+  --color-header-muted: var(--header-muted);
+  --font-sans: 'DM Sans', 'Inter', system-ui, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  background: var(--background);
+  font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+}
+
+body {
+  overflow: hidden;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chunky pixel-game panel used for all in-world UI. */
+.pixel-panel {
+  background: color-mix(in srgb, var(--navy) 92%, transparent);
+  border: 2px solid var(--border);
+  box-shadow:
+    0 0 0 2px var(--px-night),
+    4px 4px 0 0 color-mix(in srgb, var(--px-night) 70%, transparent);
+  border-radius: 4px;
+}
+
+.pixel-render {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
