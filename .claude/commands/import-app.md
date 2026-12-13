@@ -75,7 +75,7 @@ Grep the app for text people see that shortens the project name (`Advent of Geni
 - Don't touch the root `README.md`. Its table only lists published days, and publishing adds the row, which keeps app branches free of conflicts.
 - Leave the in-app header day as the builder made it; publishing sets it.
 
-## 6. Verify with a real deploy
+## 6. Deploy it
 
 Don't deploy over the original Genie app. The bundle's default name `aogc-<slug>` is different from the source app's name.
 
@@ -86,11 +86,9 @@ cd apps/<slug>
 databricks bundle validate --strict -p e2-dogfood
 databricks bundle deploy -p e2-dogfood
 databricks bundle run app -p e2-dogfood
-databricks apps logs aogc-<slug> -p e2-dogfood --tail-lines 60 | grep '\[APP\]'   # startup / schema errors
-# smoke-test DB/analytics/Genie routes as described in the bundle-resources skill
 ```
 
-Leave the deployment running and report its URL. If the app has Lakebase, run `/lakebase-scale-to-zero apps/<slug>` to confirm the endpoint suspends while idle.
+Check that the deployment succeeded and the app is running (`databricks apps get aogc-<slug> -p e2-dogfood`), then leave it running and report its URL. Don't smoke-test the deployed app or review its logs; the user checks it themselves. Only look at the `[APP]` logs if the deploy or start fails.
 
 ## 7. Commit
 

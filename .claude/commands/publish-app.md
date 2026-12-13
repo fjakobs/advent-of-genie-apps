@@ -32,7 +32,7 @@ Publish $ARGUMENTS: the app's branch is `app/<slug>`, and `<N>` is the day it be
 
 4. **Review what goes public:** `git log --oneline main..app/<slug>` and `git diff --stat main app/<slug> --`. Only `day-NN/` and the README row may change. If anything else is there, stop and ask.
 
-5. **Check it deploys under its new name.** In `day-NN/`, run `databricks bundle validate --strict -p e2-dogfood`. Deploy and smoke-test it (see `/import-app` step 6) from a clean copy (`git archive app/<slug> day-NN | tar -x -C <tmp>`), because `day-NN/.databricks/` may hold state from an older app with that number. The resource names changed, so this is a new deployment. If the app was deployed as `aogc-<slug>`, ask the user whether to remove that old deployment (`bundle destroy` from the pre-publish commit; purge its Lakebase project first, per the `bundle-resources` skill).
+5. **Check it deploys under its new name.** In `day-NN/`, run `databricks bundle validate --strict -p e2-dogfood`. Deploy it and smoke-test its main routes (see the `bundle-resources` skill) from a clean copy (`git archive app/<slug> day-NN | tar -x -C <tmp>`), because `day-NN/.databricks/` may hold state from an older app with that number. The resource names changed, so this is a new deployment. If the app was deployed as `aogc-<slug>`, ask the user whether to remove that old deployment (`bundle destroy` from the pre-publish commit; purge its Lakebase project first, per the `bundle-resources` skill).
 
 6. **Merge:** `git switch main && git merge --ff-only app/<slug>`.
 
