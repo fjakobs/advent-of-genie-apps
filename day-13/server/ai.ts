@@ -32,25 +32,21 @@ export interface ChatMessage {
   content: string | ContentPart[];
 }
 
+// Reasoning models return content as a list of parts (reasoning + text); keep only the text.
+const PartSchema = z.object({ type: z.string(), text: z.string().optional() });
 const CompletionSchema = z.object({
-  choices: z.array(z.object({ message: z.object({ content: z.union([z.string(), z.null()]).optional() }) })),
+  choices: z.array(z.object({ message: z.object({ content: z.union([z.string(), z.array(PartSchema), z.null()]).optional() }) })),
 });
-
-// databricks-claude-opus-5-5 rejects `temperature` (BAD_REQUEST), so it is only
-// sent to the haiku grader, where deterministic output helps.
-const bodyOf = (messages: ChatMessage[], maxTokens: number, slot?: ModelSlot, extra: Record<string, unknown> = {}) => ({
-  messages,
-  max_tokens: maxTokens,
-  ...(slot === 'GRADER_ENDPOINT_NAME' ? { temperature: 0 } : {}),
-  ...extra,
-});
+const textOf = (c: string | z.infer<typeof PartSchema>[] | null | undefined): string =>
+  typeof c === 'string' ? c : (c ?? []).filter((p) => p.type === 'text').map((p) => p.text ?? '').join('');
 
 export async function complete(req: Request, messages: ChatMessage[], maxTokens: number, slot?: ModelSlot): Promise<string> {
   const { url, token } = config(req, slot);
   const res = await fetch(url, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(bodyOf(messages, maxTokens, slot)),
+    // Newer models (e.g. Claude Opus 5.5) reject `temperature`; only the grader gets it, for steadier verdicts.
+    body: JSON.stringify({ messages, max_tokens: maxTokens, ...(slot === 'GRADER_ENDPOINT_NAME' ? { temperature: 0 } : {}) }),
     signal: AbortSignal.timeout(55_000),
   });
   if (!res.ok) {
@@ -59,7 +55,7 @@ export async function complete(req: Request, messages: ChatMessage[], maxTokens:
   }
   const parsed = CompletionSchema.safeParse(await res.json());
   if (!parsed.success) throw new AiError('Unexpected AI response', 502);
-  return parsed.data.choices[0]?.message.content ?? '';
+  return textOf(parsed.data.choices[0]?.message.content);
 }
 
 const ChunkSchema = z.object({
@@ -79,7 +75,7 @@ export async function streamComplete(
   const res = await fetch(url, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(bodyOf(messages, maxTokens, undefined, { stream: true })),
+    body: JSON.stringify({ messages, max_tokens: maxTokens, stream: true }),
     signal: AbortSignal.timeout(280_000),
   });
   if (!res.ok || !res.body) {
@@ -156,9 +152,10 @@ Classify the student answer into exactly one verdict:
 - "accent": the intended word is right but accents, diacritics, breathings or macrons are missing or wrong.
 - "spelling": the intended word is right but misspelled (typos, letter swaps, missing/extra letters).
 - "grammar": right word but wrong grammatical form: wrong or missing article/gender, wrong inflection, number, case, tense, or missing required grammatical part.
-- "partial": captures only part of a multi-part answer, or is close in meaning but imprecise.
+- "partial": contains a real part of the meaning (e.g. one of two required words, or a close but imprecise meaning). It must include an actual content word of the answer.
 - "incorrect": wrong meaning, unrelated or empty.
 Accent rule for this student: {ACCENTS}
+An answer that is only an article ("la", "der", "the"), only "to", only a pronoun or other function word, only the gender, or only grammar information is "incorrect", never "partial" or "grammar".
 Be fair but strict about meaning. Do not accept a word with a different meaning as "alternative".
 Reply ONLY with JSON: {"verdict": "...", "feedback": "max 12 words, in {UI_LANG}, addressed to the student, no quotes of the answer needed"}`;
 
@@ -167,3 +164,8 @@ For each item, write ONE natural, simple sentence in the learned language that u
 "answer" must be the exact word form that fills the blank. Prefer the dictionary form exactly as given (without article if the article stays in the sentence). For Latin and Ancient Greek, use simple classical sentences.
 "hint" is a translation of the whole sentence into the learner's language.
 Reply ONLY with JSON array: [{"id": "...", "sentence": "...", "answer": "...", "hint": "..."}]`;
+
+export const MNEMONIC_SYSTEM = `You invent memory aids (Eselsbrücken) for language students.
+Write ONE short, vivid memory trick in {UI_LANG} that links how the learned word sounds or looks to its meaning: a sound-alike word in {UI_LANG}, a funny image or a mini story. If a gender or article must be learned, weave it in.
+Keep the learned word exactly as given. Max 2 short sentences, plain text without markdown. No preamble.
+Reply ONLY with JSON: {"mnemonic": "..."}`;

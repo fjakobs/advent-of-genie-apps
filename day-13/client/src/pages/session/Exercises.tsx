@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@databricks/appkit-ui/react';
-import { AlertTriangle, CheckCircle2, Lightbulb, Volume2, XCircle } from 'lucide-react';
-import type { Item } from '@/lib/api';
+import { AlertTriangle, CheckCircle2, Lightbulb, Sparkles, Volume2, XCircle } from 'lucide-react';
+import { z } from 'zod';
+import { api, type Item } from '@/lib/api';
 import { diffMarks, variants, type Verdict } from '@/lib/answer';
 import { languageName, useI18n, type TKey } from '@/lib/i18n';
 import { usePrefs } from '@/lib/prefs';
@@ -50,6 +51,67 @@ export function SpeakButton({ text, lang }: { text: string; lang: string }) {
     >
       <Volume2 className="h-5 w-5" aria-hidden />
     </button>
+  );
+}
+
+const MnemonicSchema = z.object({ mnemonic: z.string() });
+
+/** "Memory trick" button: asks the AI for an Eselsbrücke for this word and shows it inline. */
+export function MnemonicButton({ item }: { item: Item }) {
+  const { t, lang } = useI18n();
+  const [text, setText] = useState<string | null>(null);
+  const [state, setState] = useState<'idle' | 'loading' | 'failed'>('idle');
+  const saved = item.mnemonics[lang];
+
+  const load = (again: boolean) => {
+    if (!again && saved) {
+      setText(saved);
+      return;
+    }
+    setState('loading');
+    api.send('POST', `/api/words/${item.wordId}/mnemonic`, { uiLang: lang, again }, MnemonicSchema).then(
+      (r) => {
+        setText(r.mnemonic);
+        setState('idle');
+      },
+      () => setState('failed'),
+    );
+  };
+
+  if (text) {
+    return (
+      <div className="animate-rise rounded-2xl bg-gold-soft p-4 text-left">
+        <p className="mb-1 flex items-center gap-1.5 text-[12px] font-bold text-gold-dark">
+          <Sparkles className="h-4 w-4" aria-hidden /> {t('mnemonic')}
+        </p>
+        <p className="text-base text-foreground" aria-live="polite">
+          {state === 'loading' ? t('mnemonicLoading') : text}
+        </p>
+        <button
+          type="button"
+          onClick={() => load(true)}
+          disabled={state === 'loading'}
+          className="mt-1 min-h-11 text-sm font-semibold text-gold-dark underline-offset-4 hover:underline disabled:opacity-50"
+        >
+          {t('mnemonicAnother')}
+        </button>
+        {state === 'failed' && <p className="text-sm text-destructive">{t('mnemonicFailed')}</p>}
+      </div>
+    );
+  }
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => load(false)}
+        disabled={state === 'loading'}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-semibold whitespace-nowrap text-gold-dark shadow-card transition hover:shadow-hover disabled:opacity-60"
+      >
+        <Sparkles className="h-4 w-4" aria-hidden />
+        {state === 'loading' ? t('mnemonicLoading') : t('mnemonic')}
+      </button>
+      {state === 'failed' && <p className="mt-1 text-sm text-destructive">{t('mnemonicFailed')}</p>}
+    </div>
   );
 }
 
@@ -156,6 +218,7 @@ function Feedback({
         </div>
       )}
       {evaluation.feedback && <p className="text-base text-foreground">{evaluation.feedback}</p>}
+      {v !== 'correct' && <MnemonicButton item={item} />}
     </div>
   );
 }
@@ -323,6 +386,11 @@ export function FlashcardExercise({ item, onDone }: { item: Item; onDone: (o: Ou
         <SpeakButton text={item.term} lang={item.sourceLang} />
       </div>
       {revealed && (
+        <div className="mt-2 flex justify-center">
+          <MnemonicButton item={item} />
+        </div>
+      )}
+      {revealed && (
         <div className="mt-4 grid grid-cols-4 gap-2 animate-rise">
           {ratings.map(({ r, key, cls }) => (
             <button
@@ -363,6 +431,9 @@ export function IntroCard({ item, onDone }: { item: Item; onDone: () => void }) 
             {item.example}
           </p>
         )}
+        <div className="mt-5 w-full">
+          <MnemonicButton item={item} />
+        </div>
       </div>
       <Button autoFocus size="lg" className="h-14 w-full rounded-xl text-base font-bold" onClick={onDone}>
         {t('gotIt')}

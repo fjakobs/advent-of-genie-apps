@@ -7,7 +7,7 @@ import { examLabel, pct } from '@/lib/format';
 import { languageName, useI18n } from '@/lib/i18n';
 import { Bar, ErrorLine, LEVEL_KEYS, ListSkeleton, MasteryDots, PageTitle } from '@/components/bits';
 import { cn } from '@/lib/utils';
-import { sessionUrl } from './LearnPage';
+import { loadDirection, sessionUrl } from '@/lib/direction';
 
 const ModulesSchema = z.array(ModuleSummarySchema);
 const LEVEL_BG = ['bg-border', 'bg-berry', 'bg-gold', 'bg-info', 'bg-evergreen'];
@@ -40,7 +40,7 @@ export function ProgressPage() {
             <p className="mt-2 text-sm text-muted-foreground">{t('dueToday')}</p>
           </div>
           {p.dueNow > 0 && (
-            <Button className="h-12 rounded-xl px-5 font-bold" onClick={() => void navigate(sessionUrl('due'))}>
+            <Button className="h-12 rounded-xl px-5 font-bold" onClick={() => void navigate(sessionUrl('due', undefined, loadDirection()))}>
               {t('startSession')}
             </Button>
           )}
@@ -87,7 +87,7 @@ export function ProgressPage() {
         <section>
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-base font-bold">{t('weakWords')}</h2>
-            <Button variant="outline" className="h-11" onClick={() => void navigate(sessionUrl('weak'))}>
+            <Button variant="outline" className="h-11" onClick={() => void navigate(sessionUrl('weak', undefined, loadDirection()))}>
               <Target className="h-4 w-4" aria-hidden /> {t('practiceWeak')}
             </Button>
           </div>

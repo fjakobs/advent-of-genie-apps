@@ -81,6 +81,7 @@ export const ItemSchema = z.object({
   reps: z.number(),
   mastery: z.number(),
   context: z.object({ sentence: z.string(), answer: z.string(), hint: z.string() }).nullable(),
+  mnemonics: z.record(z.string(), z.string()).default({}),
 });
 export type Item = z.infer<typeof ItemSchema>;
 export const SessionSchema = z.object({ items: z.array(ItemSchema) });
@@ -88,6 +89,10 @@ export const SessionSchema = z.object({ items: z.array(ItemSchema) });
 export const OverviewSchema = z.object({
   due: z.number(),
   fresh: z.number(),
+  byDirection: z.object({
+    recognize: z.object({ due: z.number(), fresh: z.number() }),
+    produce: z.object({ due: z.number(), fresh: z.number() }),
+  }),
   sessionSize: z.number(),
   newPerSession: z.number(),
   words: z.number(),

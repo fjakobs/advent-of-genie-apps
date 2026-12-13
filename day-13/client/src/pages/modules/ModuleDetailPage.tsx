@@ -29,7 +29,8 @@ import { languageName, useI18n } from '@/lib/i18n';
 import { Bar, ErrorLine, MasteryDots } from '@/components/bits';
 import { LanguageSelect } from '@/components/LanguageSelect';
 import { SpeakButton } from '../session/Exercises';
-import { sessionUrl } from '../LearnPage';
+import { loadDirection, sessionUrl, type Direction } from '@/lib/direction';
+import { DirectionPicker } from '@/components/DirectionPicker';
 
 export function ModuleDetailPage() {
   const { id = '' } = useParams();
@@ -39,6 +40,7 @@ export function ModuleDetailPage() {
   const [editing, setEditing] = useState<Word | 'new' | null>(null);
   const [settings, setSettings] = useState(false);
   const [viewer, setViewer] = useState<string | null>(null);
+  const [dir, setDir] = useState<Direction>(loadDirection);
 
   if (error) return <div className="pt-8"><ErrorLine message={error} onRetry={reload} /></div>;
   if (!m) {
@@ -79,11 +81,12 @@ export function ModuleDetailPage() {
         )}
       </header>
 
+      <DirectionPicker value={dir} onChange={setDir} sourceLang={m.sourceLang} targetLang={m.targetLang} className="mb-3" />
       <div className="grid grid-cols-2 gap-3">
-        <Button size="lg" className="h-14 rounded-xl text-base font-bold" disabled={!m.words.length} onClick={() => void navigate(sessionUrl(m.examDate ? 'exam' : 'all', [m.id]))}>
+        <Button size="lg" className="h-14 rounded-xl text-base font-bold" disabled={!m.words.length} onClick={() => void navigate(sessionUrl(m.examDate ? 'exam' : 'all', [m.id], dir))}>
           <Play className="h-5 w-5" aria-hidden /> {t('practice')}
         </Button>
-        <Button size="lg" variant="outline" className="h-14 rounded-xl text-base" disabled={!m.words.length} onClick={() => void navigate(sessionUrl('test', [m.id]))}>
+        <Button size="lg" variant="outline" className="h-14 rounded-xl text-base" disabled={!m.words.length} onClick={() => void navigate(sessionUrl('test', [m.id], dir))}>
           <ClipboardCheck className="h-5 w-5" aria-hidden /> {t('test')}
         </Button>
       </div>

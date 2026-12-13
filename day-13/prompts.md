@@ -92,3 +92,35 @@ I've added haiku to the app space
 _Selected element: `<select>` at `client/src/components/LanguageSelect.tsx:109:10` ("DetectAncient GreekA...")_
 
 default meaning to the language selected in the UI
+
+## 2026-12-10 15:25 UTC
+
+Remember the last learning language used
+
+## 2026-12-13 15:20 UTC
+
+take foto doesn't work
+
+## 2026-12-13 15:25 UTC
+
+_Attached: [`Screenshot 2026-12-13 at 16.24.54.png`](<attachments/Screenshot 2026-12-13 at 16.24.54.png>)_
+
+fix it
+
+## 2026-12-13 15:28 UTC
+
+how are you reading the pages?
+
+## 2026-12-13 15:29 UTC
+
+why not using the Databrickd document parse api?
+
+## 2026-12-13 15:31 UTC
+
+i want to be able to learn in both directionse. e.g. french -> english and english -> french
+
+## 2026-12-13 15:43 UTC
+
+_Attached: [`Screenshot 2026-12-13 at 16.42.36.png`](<attachments/Screenshot 2026-12-13 at 16.42.36.png>)_
+
+this is not partly right. also add a button to find a "eselsbruecke"

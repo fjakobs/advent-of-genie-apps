@@ -6,6 +6,7 @@ import {
   CONTEXT_SYSTEM,
   EVAL_SYSTEM,
   EXTRACT_SYSTEM,
+  MNEMONIC_SYSTEM,
   extractJson,
   streamComplete,
   uiLangName,
@@ -121,6 +122,7 @@ const CardWordRow = CardRow.extend({
   example: z.string().nullable(),
   position: num,
   context: z.unknown().nullable(),
+  mnemonic: z.unknown().nullable(),
   module_name: z.string(),
   source_lang: z.string(),
   target_lang: z.string(),
@@ -132,7 +134,7 @@ type CardWord = z.infer<typeof CardWordRow>;
 
 const CARD_WORD_SQL = `
 SELECT c.id, c.word_id, c.direction, c.stability, c.difficulty, c.reps, c.lapses, c.last_review, c.due,
-       w.module_id, w.term, w.translation, w.grammar, w.pos, w.gender, w.example, w.position, w.context,
+       w.module_id, w.term, w.translation, w.grammar, w.pos, w.gender, w.example, w.position, w.context, w.mnemonic,
        m.name AS module_name, m.source_lang, m.target_lang, m.exam_date::text AS exam_date,
        COALESCE(r.wrong_recent, 0) AS wrong_recent, r.last_verdict
 FROM lexi.cards c
@@ -160,6 +162,8 @@ function currentR(c: { reps: number; stability: number; last_review: Date | null
 
 const ContextSchema = z.object({ sentence: z.string(), answer: z.string(), hint: z.string() });
 
+const Mnemonics = z.record(z.string(), z.string());
+
 function toItem(c: CardWord, exercise: 'typed' | 'flashcard' | 'context' | 'intro') {
   const recognize = c.direction === 'recognize';
   const ctx = ContextSchema.safeParse(c.context);
@@ -184,6 +188,7 @@ function toItem(c: CardWord, exercise: 'typed' | 'flashcard' | 'context' | 'intr
     reps: c.reps,
     mastery: masteryLevel(c.stability, c.reps),
     context: exercise === 'context' && ctx.success ? ctx.data : null,
+    mnemonics: Mnemonics.catch({}).parse(c.mnemonic ?? {}),
   };
 }
 type Item = ReturnType<typeof toItem>;
@@ -240,13 +245,17 @@ const SessionQuery = z.object({
   modules: z.string().optional(),
   style: z.enum(['mixed', 'typed', 'flashcards']).optional(),
   size: z.coerce.number().int().min(5).max(100).optional(),
+  dir: z.enum(['both', 'recognize', 'produce']).default('both'),
 });
 
-function buildSession(cards: CardWord[], prefs: Prefs, q: z.infer<typeof SessionQuery>, now: Date): Item[] {
+function buildSession(allCards: CardWord[], prefs: Prefs, q: z.infer<typeof SessionQuery>, now: Date): Item[] {
   const size = q.size ?? prefs.sessionSize;
   const style = q.style ?? prefs.style;
   const recognizeReps = new Map<string, number>();
-  for (const c of cards) if (c.direction === 'recognize') recognizeReps.set(c.word_id, c.reps);
+  for (const c of allCards) if (c.direction === 'recognize') recognizeReps.set(c.word_id, c.reps);
+  // A chosen direction limits the session to that side of each word.
+  const cards = q.dir === 'both' ? allCards : allCards.filter((c) => c.direction === q.dir);
+  const unseen = (c: CardWord) => c.direction === 'recognize' || (recognizeReps.get(c.word_id) ?? 0) === 0;
 
   const exerciseFor = (c: CardWord): 'typed' | 'flashcard' | 'context' => {
     if (style === 'flashcards') return 'flashcard';
@@ -291,12 +300,13 @@ function buildSession(cards: CardWord[], prefs: Prefs, q: z.infer<typeof Session
     items.push(toItem(c, exerciseFor(c)));
   }
 
-  // New words: introduce recognition first, production once recognition has been seen.
+  // New words: in "both", recognition comes first and production once recognition has been seen.
+  // When the learner picks meaning → word only, new words start there directly.
   const room = Math.max(0, size - items.length);
   const newLimit = Math.min(room, q.scope === 'weak' ? 0 : q.scope === 'due' ? prefs.newPerSession : room);
   if (newLimit > 0) {
     const fresh = cards
-      .filter((c) => c.reps === 0 && (c.direction === 'recognize' || (recognizeReps.get(c.word_id) ?? 0) > 0))
+      .filter((c) => c.reps === 0 && (q.dir === 'produce' || c.direction === 'recognize' || (recognizeReps.get(c.word_id) ?? 0) > 0))
       .sort((a, b) => {
         const ea = examDateOf(a.exam_date)?.getTime() ?? Infinity;
         const eb = examDateOf(b.exam_date)?.getTime() ?? Infinity;
@@ -305,7 +315,7 @@ function buildSession(cards: CardWord[], prefs: Prefs, q: z.infer<typeof Session
         return a.position - b.position;
       });
     for (const c of fresh.slice(0, newLimit)) {
-      items.push(toItem(c, c.direction === 'recognize' && style !== 'flashcards' ? 'intro' : exerciseFor(c)));
+      items.push(toItem(c, unseen(c) && style !== 'flashcards' ? 'intro' : exerciseFor(c)));
     }
   }
   return interleave(items);
@@ -618,11 +628,61 @@ export function registerRoutes(app: Application, query: QueryFn): void {
       await query(
         `UPDATE lexi.words SET term = COALESCE($3, term), translation = COALESCE($4, translation),
            grammar = CASE WHEN $5 THEN $6 ELSE grammar END, example = CASE WHEN $7 THEN $8 ELSE example END,
-           gender = CASE WHEN $9 THEN $10 ELSE gender END, context = NULL
+           gender = CASE WHEN $9 THEN $10 ELSE gender END, context = NULL, mnemonic = NULL
          WHERE id = $1 AND user_id = $2`,
         [id, user, p.term ?? null, p.translation ?? null, p.grammar !== undefined, p.grammar || null, p.example !== undefined, p.example || null, p.gender !== undefined, p.gender || null],
       );
       res.json({ ok: true });
+    }),
+  );
+
+  // A memory trick for one word, in the app's language; kept so it shows again next time.
+  app.post(
+    '/api/words/:id/mnemonic',
+    h(async (req, res) => {
+      const user = userOf(req);
+      const id = param(req, 'id');
+      const input = body(z.object({ uiLang: z.enum(['en', 'nl', 'de']), again: z.boolean().default(false) }), req);
+      const w = await one(
+        query,
+        z.object({ term: z.string(), translation: z.string(), grammar: z.string().nullable(), source_lang: z.string(), target_lang: z.string(), mnemonic: z.unknown().nullable() }),
+        `SELECT w.term, w.translation, w.grammar, m.source_lang, m.target_lang, w.mnemonic
+         FROM lexi.words w JOIN lexi.modules m ON m.id = w.module_id WHERE w.id = $1 AND w.user_id = $2`,
+        [id, user],
+      );
+      if (!w) throw new HttpError(404, 'Word not found');
+      const saved = Mnemonics.catch({}).parse(w.mnemonic ?? {});
+      const existing = saved[input.uiLang];
+      if (existing && !input.again) {
+        res.json({ mnemonic: existing });
+        return;
+      }
+      const prompt = [
+        `Learned word (${w.source_lang}): ${w.term}`,
+        `Meaning (${w.target_lang}): ${w.translation}`,
+        w.grammar ? `Grammar: ${w.grammar}` : '',
+        existing ? `Write a different one than: ${existing}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+      const text = await complete(
+        req,
+        [
+          { role: 'system', content: MNEMONIC_SYSTEM.replace(/\{UI_LANG\}/g, uiLangName(input.uiLang)) },
+          { role: 'user', content: prompt },
+        ],
+        // The main model: memory tricks need creativity, and they're only made on request.
+        1500,
+      );
+      const parsed = z.object({ mnemonic: z.string().min(1).max(600) }).safeParse(extractJson(text));
+      if (!parsed.success) throw new AiError('Unexpected AI response', 502);
+      await query(`UPDATE lexi.words SET mnemonic = COALESCE(mnemonic, '{}'::jsonb) || jsonb_build_object($3::text, $4::text) WHERE id = $1 AND user_id = $2`, [
+        id,
+        user,
+        input.uiLang,
+        parsed.data.mnemonic,
+      ]);
+      res.json({ mnemonic: parsed.data.mnemonic });
     }),
   );
 
@@ -826,6 +886,8 @@ export function registerRoutes(app: Application, query: QueryFn): void {
       const due = cards.filter((c) => c.reps > 0 && c.due <= now).length;
       const recognizeSeen = new Set(cards.filter((c) => c.direction === 'recognize' && c.reps > 0).map((c) => c.word_id));
       const fresh = cards.filter((c) => c.reps === 0 && (c.direction === 'recognize' || recognizeSeen.has(c.word_id))).length;
+      const dueOf = (d: string) => cards.filter((c) => c.direction === d && c.reps > 0 && c.due <= now).length;
+      const freshOf = (d: string) => cards.filter((c) => c.direction === d && c.reps === 0).length;
       const stats = moduleStats(cards, now);
       const exams = new Map<string, { moduleId: string; name: string; date: string }>();
       for (const c of cards) {
@@ -838,6 +900,10 @@ export function registerRoutes(app: Application, query: QueryFn): void {
       res.json({
         due,
         fresh,
+        byDirection: {
+          recognize: { due: dueOf('recognize'), fresh: freshOf('recognize') },
+          produce: { due: dueOf('produce'), fresh: freshOf('produce') },
+        },
         sessionSize: prefs.sessionSize,
         newPerSession: prefs.newPerSession,
         words: new Set(cards.map((c) => c.word_id)).size,

@@ -35,6 +35,7 @@ export function SessionPage() {
   const [params] = useSearchParams();
   const scope = params.get('scope') ?? 'due';
   const modules = params.get('modules');
+  const dir = params.get('dir');
   const test = scope === 'test';
   const [round, setRound] = useState(0);
   const [queue, setQueue] = useState<Item[] | null>(null);
@@ -47,6 +48,7 @@ export function SessionPage() {
   useEffect(() => {
     const q = new URLSearchParams({ scope });
     if (modules) q.set('modules', modules);
+    if (dir === 'recognize' || dir === 'produce') q.set('dir', dir);
     let alive = true;
     api.get(`/api/session?${q.toString()}`, SessionSchema).then(
       (s) => {
@@ -61,7 +63,7 @@ export function SessionPage() {
     return () => {
       alive = false;
     };
-  }, [scope, modules, round]);
+  }, [scope, modules, dir, round]);
 
   const current = queue?.[index];
   const total = queue?.length ?? 0;

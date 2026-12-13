@@ -7,6 +7,7 @@ import { api, EntrySchema, type Entry } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { Cropper, cropToDataUrl, type Rect } from '@/components/Cropper';
 import { LanguageSelect } from '@/components/LanguageSelect';
+import { CameraView } from '@/components/CameraView';
 import { ErrorLine } from '@/components/bits';
 import { EntryEditor } from './EntryEditor';
 
@@ -16,6 +17,9 @@ interface Page {
   rect: Rect;
   cropped: string;
 }
+
+/** The learning language of the last saved module, kept on this device. */
+const LAST_SOURCE_KEY = 'lexi.lastSourceLang';
 
 const FULL: Rect = { x: 0, y: 0, w: 1, h: 1 };
 const INSET: Rect = { x: 0.04, y: 0.04, w: 0.92, h: 0.92 };
@@ -78,7 +82,7 @@ export function NewModulePage() {
   const [step, setStep] = useState<'pages' | 'extracting' | 'review'>('pages');
   const [found, setFound] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [sourceLang, setSourceLang] = useState('');
+  const [sourceLang, setSourceLang] = useState(() => localStorage.getItem(LAST_SOURCE_KEY) ?? '');
   // Meanings default to the app's language; the learner can still change it.
   const [targetLang, setTargetLang] = useState<string>(lang);
   const [name, setName] = useState('');
@@ -86,6 +90,7 @@ export function NewModulePage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [saving, setSaving] = useState(false);
   const [queue, setQueue] = useState<string[]>([]);
+  const [camera, setCamera] = useState(false);
 
   const openCropFor = (original: string, id: string, rect: Rect, isNew: boolean) => setCropping({ id, rect, original, isNew });
 
@@ -142,7 +147,10 @@ export function NewModulePage() {
     setError(null);
     const body = { name: name.trim(), sourceLang, targetLang, examDate: examDate || null, entries: valid.map((e) => ({ ...e, term: e.term.trim(), translation: e.translation.trim() })) };
     createModule(body, pages.map((p) => p.cropped)).then(
-      (id) => navigate(`/modules/${id}`, { replace: true }),
+      (id) => {
+        localStorage.setItem(LAST_SOURCE_KEY, sourceLang);
+        void navigate(`/modules/${id}`, { replace: true });
+      },
       (e: unknown) => {
         setError(e instanceof Error ? e.message : 'Error');
         setSaving(false);
@@ -156,6 +164,25 @@ export function NewModulePage() {
       <input ref={fileInput} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ''; }} />
     </>
   );
+
+  if (camera) {
+    return (
+      <>
+        {hiddenInputs}
+        <CameraView
+          onCancel={() => setCamera(false)}
+          onCapture={(url) => {
+            setCamera(false);
+            openCropFor(url, crypto.randomUUID(), INSET, true);
+          }}
+          onUnavailable={() => {
+            fileInput.current?.click();
+            setCamera(false);
+          }}
+        />
+      </>
+    );
+  }
 
   if (cropping) {
     return (
@@ -192,7 +219,7 @@ export function NewModulePage() {
           {pages.length === 0 ? (
             <div className="rounded-2xl border-2 border-dashed border-input bg-card p-6">
               <div className="grid gap-3">
-                <Button size="lg" className="h-14 rounded-xl text-base font-bold" onClick={() => cameraInput.current?.click()}>
+                <Button size="lg" className="h-14 rounded-xl text-base font-bold" onClick={() => setCamera(true)}>
                   <Camera className="h-5 w-5" aria-hidden /> {t('takePhoto')}
                 </Button>
                 <Button size="lg" variant="outline" className="h-14 rounded-xl text-base" onClick={() => fileInput.current?.click()}>
@@ -218,7 +245,7 @@ export function NewModulePage() {
               ))}
               <li>
                 <div className="grid h-full min-h-40 grid-rows-2 gap-2">
-                  <button type="button" onClick={() => cameraInput.current?.click()} className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-input bg-card text-sm font-semibold text-muted-foreground hover:text-foreground">
+                  <button type="button" onClick={() => setCamera(true)} className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-input bg-card text-sm font-semibold text-muted-foreground hover:text-foreground">
                     <Camera className="h-5 w-5" aria-hidden /> {t('takePhoto')}
                   </button>
                   <button type="button" onClick={() => fileInput.current?.click()} className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-input bg-card text-sm font-semibold text-muted-foreground hover:text-foreground">

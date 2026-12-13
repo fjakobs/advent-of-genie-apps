@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { api, type Item } from '@/lib/api';
-import { localEvaluate, VERDICTS, type Verdict } from '@/lib/answer';
+import { localEvaluate, onlyArticles, VERDICTS, type Verdict } from '@/lib/answer';
 import type { UiLang } from '@/lib/i18n';
 
 export interface Evaluation {
@@ -20,7 +20,8 @@ export function expectedFor(item: Item): string {
 export async function evaluateAnswer(item: Item, answer: string, uiLang: UiLang, strictAccents: boolean): Promise<Evaluation> {
   const expected = expectedFor(item);
   const local = localEvaluate(answer, expected, item.answerLang, strictAccents);
-  if (!answer.trim()) return { verdict: 'incorrect', feedback: '', expected, closest: local.closest };
+  // An empty answer, or just an article such as "la", is never partly right.
+  if (!answer.trim() || onlyArticles(answer, item.answerLang)) return { verdict: 'incorrect', feedback: '', expected, closest: local.closest };
   try {
     const ai = await Promise.race([
       api.send(

@@ -17,14 +17,11 @@ import { examLabel, pct, relativeTime } from '@/lib/format';
 import { languageName, useI18n } from '@/lib/i18n';
 import { usePrefs } from '@/lib/prefs';
 import { ErrorLine } from '@/components/bits';
+import { DirectionPicker } from '@/components/DirectionPicker';
+import { loadDirection, sessionUrl, type Direction } from '@/lib/direction';
 
 const ModulesSchema = z.array(ModuleSummarySchema);
 
-export function sessionUrl(scope: string, modules?: string[]) {
-  const p = new URLSearchParams({ scope });
-  if (modules?.length) p.set('modules', modules.join(','));
-  return `/session?${p.toString()}`;
-}
 
 export function LearnPage() {
   const { t, lang } = useI18n();
@@ -34,10 +31,12 @@ export function LearnPage() {
   const modules = useApi('/api/modules', ModulesSchema);
   const [picker, setPicker] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
+  const [dir, setDir] = useState<Direction>(loadDirection);
 
   const o = overview.data;
-  const plannedNew = o ? Math.min(o.fresh, prefs.newPerSession, Math.max(0, o.sessionSize - o.due)) : 0;
-  const hasWork = o ? o.due > 0 || plannedNew > 0 : false;
+  const counts = !o ? { due: 0, fresh: 0 } : dir === 'both' ? { due: o.due, fresh: o.fresh } : o.byDirection[dir];
+  const plannedNew = o ? Math.min(counts.fresh, prefs.newPerSession, Math.max(0, o.sessionSize - counts.due)) : 0;
+  const hasWork = counts.due > 0 || plannedNew > 0;
 
   if (overview.error) return <div className="pt-8"><ErrorLine message={overview.error} onRetry={overview.reload} /></div>;
 
@@ -74,10 +73,10 @@ export function LearnPage() {
       <section className="flex flex-col items-center pt-14 pb-10 text-center">
         {hasWork ? (
           <>
-            <p className="font-mono text-[64px] leading-none font-medium tracking-[-0.04em] tabular text-foreground">{o.due + plannedNew}</p>
+            <p className="font-mono text-[64px] leading-none font-medium tracking-[-0.04em] tabular text-foreground">{counts.due + plannedNew}</p>
             <p className="mt-3 text-base text-muted-foreground">
-              {o.due > 0 && t('toReview', { n: o.due })}
-              {o.due > 0 && plannedNew > 0 && <span aria-hidden> · </span>}
+              {counts.due > 0 && t('toReview', { n: counts.due })}
+              {counts.due > 0 && plannedNew > 0 && <span aria-hidden> · </span>}
               {plannedNew > 0 && t('newCount', { n: plannedNew })}
             </p>
           </>
@@ -89,17 +88,18 @@ export function LearnPage() {
         )}
       </section>
 
+      <DirectionPicker value={dir} onChange={setDir} className="mb-3" />
       <Button
         size="lg"
         className="h-14 w-full rounded-xl text-base font-bold shadow-card"
-        onClick={() => void navigate(sessionUrl(hasWork ? 'due' : 'all'))}
+        onClick={() => void navigate(sessionUrl(hasWork ? 'due' : 'all', undefined, dir))}
       >
         {hasWork ? t('startSession') : t('practiceAnyway')}
       </Button>
 
       {exam && (
         <Link
-          to={sessionUrl('exam', [exam.moduleId])}
+          to={sessionUrl('exam', [exam.moduleId], dir)}
           className="mt-8 flex min-h-16 items-center gap-4 rounded-2xl border border-border bg-card px-4 py-3 shadow-card transition-shadow duration-200 hover:shadow-hover focus-visible:outline-2 focus-visible:outline-ring"
         >
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold-soft text-gold-dark">
@@ -117,9 +117,9 @@ export function LearnPage() {
       )}
 
       <div className="mt-6 grid grid-cols-3 gap-3">
-        <QuickAction icon={<Target className="h-5 w-5" aria-hidden />} label={t('weakWords')} disabled={o.weak === 0} onClick={() => void navigate(sessionUrl('weak'))} />
+        <QuickAction icon={<Target className="h-5 w-5" aria-hidden />} label={t('weakWords')} disabled={o.weak === 0} onClick={() => void navigate(sessionUrl('weak', undefined, dir))} />
         <QuickAction icon={<Layers className="h-5 w-5" aria-hidden />} label={t('chooseModules')} onClick={() => setPicker(true)} />
-        <QuickAction icon={<ClipboardCheck className="h-5 w-5" aria-hidden />} label={t('testYourself')} onClick={() => void navigate(sessionUrl('test'))} />
+        <QuickAction icon={<ClipboardCheck className="h-5 w-5" aria-hidden />} label={t('testYourself')} onClick={() => void navigate(sessionUrl('test', undefined, dir))} />
       </div>
 
       <Drawer open={picker} onOpenChange={setPicker}>
@@ -149,11 +149,12 @@ export function LearnPage() {
               );
             })}
           </ul>
+          <DirectionPicker value={dir} onChange={setDir} className="mx-4 mt-3" />
           <DrawerFooter className="grid grid-cols-2 gap-3">
-            <Button variant="outline" className="h-12" disabled={!selected.length} onClick={() => void navigate(sessionUrl('test', selected))}>
+            <Button variant="outline" className="h-12" disabled={!selected.length} onClick={() => void navigate(sessionUrl('test', selected, dir))}>
               {t('test')}
             </Button>
-            <Button className="h-12" disabled={!selected.length} onClick={() => void navigate(sessionUrl('all', selected))}>
+            <Button className="h-12" disabled={!selected.length} onClick={() => void navigate(sessionUrl('all', selected, dir))}>
               {t('practice')}
             </Button>
           </DrawerFooter>

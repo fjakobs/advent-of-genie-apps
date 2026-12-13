@@ -75,6 +75,8 @@ CREATE TABLE IF NOT EXISTS lexi.reviews (
 );
 CREATE INDEX IF NOT EXISTS reviews_user_idx ON lexi.reviews(user_id, created_at);
 CREATE INDEX IF NOT EXISTS reviews_card_idx ON lexi.reviews(card_id);
+-- Memory tricks per app language, e.g. {"de": "..."}.
+ALTER TABLE lexi.words ADD COLUMN IF NOT EXISTS mnemonic JSONB;
 `;
 
 export async function initSchema(query: QueryFn): Promise<void> {

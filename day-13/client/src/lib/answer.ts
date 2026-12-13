@@ -58,6 +58,18 @@ export function variants(expected: string): string[] {
   return [...out];
 }
 
+/** True when the answer holds no content word: only articles (and "to" in English). */
+export function onlyArticles(answer: string, lang: string): boolean {
+  const list = ARTICLES[lang.split('-')[0] ?? lang] ?? [];
+  const extra = lang.startsWith('en') ? ['to'] : [];
+  const tokens = normalize(answer)
+    .split(/[\s']+/)
+    .filter(Boolean);
+  if (!tokens.length) return true;
+  const words = new Set([...list, ...extra].map((a) => a.replace(/'$/, '')));
+  return tokens.every((t) => words.has(t));
+}
+
 function stripArticle(s: string, lang: string): string {
   const list = ARTICLES[lang.split('-')[0] ?? lang];
   if (!list) return s;
