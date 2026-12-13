@@ -1,4 +1,5 @@
 import { Switch } from '@/components/ui';
+import { useState } from 'react';
 import type { Prefs } from '@/lib/api';
 import { useI18n, type UiLang } from '@/lib/i18n';
 import { usePrefs } from '@/lib/prefs';
@@ -42,6 +43,18 @@ function Segmented<T extends string | number>({
 export function SettingsPage() {
   const { t } = useI18n();
   const { prefs, update, user } = usePrefs();
+  const [deleting, setDeleting] = useState(false);
+  const [deleteMessage, setDeleteMessage] = useState('');
+  async function deleteData() {
+    if (!window.confirm(t('deleteAllDataConfirm'))) return;
+    setDeleting(true); setDeleteMessage('');
+    try {
+      const res = await fetch('/api/data', { method: 'DELETE' });
+      if (!res.ok) throw new Error('delete failed');
+      setDeleteMessage(t('dataDeleted'));
+    } catch { setDeleteMessage(t('dataDeleteFailed')); }
+    finally { setDeleting(false); }
+  }
   const set = (patch: Partial<Prefs>) => void update(patch).catch(() => undefined);
 
   const langs: { value: UiLang; label: string }[] = [
@@ -85,6 +98,7 @@ export function SettingsPage() {
           </label>
         </div>
 
+        <div><button type="button" disabled={deleting} className="text-sm text-destructive underline disabled:opacity-50" onClick={() => void deleteData()}>{t('deleteAllData')}</button>{deleteMessage && <p role="status" className="mt-2 text-sm">{deleteMessage}</p>}</div>
         {user && <p className="text-sm text-muted-foreground">{t('signedInAs', { x: user })}</p>}
         <p className="pt-4 text-center text-xs text-muted-foreground">{t('footer')}</p>
       </div>

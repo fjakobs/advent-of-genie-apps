@@ -2,7 +2,7 @@ import type { Application, NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { drainDeletions } from './deletions';
-import { copyImage, deleteImages, getImage, headImage, imageUrl, MAX_UPLOAD_BYTES, objectKey, uploadUrl } from './storage';
+import { copyImage, deleteImages, deleteUserImages, getImage, headImage, imageUrl, MAX_UPLOAD_BYTES, objectKey, uploadUrl } from './storage';
 import {
   AiError,
   complete,
@@ -384,8 +384,35 @@ const DateStr = z
 export function registerRoutes(app: Application, query: QueryFn): void {
   app.use('/api', originGuard);
   app.use('/api', (req, res, next) => {
-    drainDeletions(query, userOf(req)).then(() => next(), () => res.status(503).json({ error: 'Image cleanup unavailable' }));
+    const user = userOf(req);
+    query('DELETE FROM lexi.uploads WHERE user_id=$1 AND expires_at < NOW()', [user])
+      .then(() => query(`WITH expired AS (DELETE FROM lexi.object_pending WHERE user_id=$1 AND expires_at < NOW() RETURNING user_id, object_key)
+        INSERT INTO lexi.object_deletions(user_id, object_key) SELECT user_id, object_key FROM expired ON CONFLICT DO NOTHING`, [user]))
+      .then(() => drainDeletions(query, user))
+      .then(() => next(), () => res.status(503).json({ error: 'Image cleanup unavailable' }));
   });
+
+  app.delete('/api/data', h(async (req, res) => {
+    const user = userOf(req);
+    // Cascades queue image keys in the same transaction as the row deletion.
+    for (const table of ['modules', 'reviews', 'cards', 'words', 'uploads', 'prefs']) {
+      await query(`DELETE FROM lexi.${table} WHERE user_id=$1`, [user]);
+    }
+    await drainDeletions(query, user);
+    await deleteUserImages(user);
+    await query('DELETE FROM lexi.object_pending WHERE user_id=$1', [user]);
+    res.status(204).end();
+  }));
+
+  async function trackCopy(user: string, key: string) {
+    await query("INSERT INTO lexi.object_pending(user_id,object_key,expires_at) VALUES ($1,$2,NOW()+INTERVAL '15 minutes')", [user,key]);
+  }
+  async function discardCopy(user: string, key: string) {
+    try {
+      await deleteImages(user, [key]);
+      await query('DELETE FROM lexi.object_pending WHERE user_id=$1 AND object_key=$2', [user,key]);
+    } catch { /* Retain the pending row for a later retry. */ }
+  }
 
   async function uploadFor(user: string, id: string) {
     const row = await one(query, UploadRow, 'SELECT object_key, mime, size FROM lexi.uploads WHERE id=$1 AND user_id=$2 AND confirmed AND expires_at > NOW()', [id, user]);
@@ -410,11 +437,18 @@ export function registerRoutes(app: Application, query: QueryFn): void {
     const head = await headImage(user, row.object_key).catch(() => null);
     if (!head || head.ContentLength !== row.size || head.ContentType !== row.mime) throw new HttpError(400, 'Upload size or type mismatch');
     const key = objectKey(user, 'pages', row.mime);
-    await copyImage(user, row.object_key, key);
-    const copy = await headImage(user, key);
-    if (copy.ContentLength !== row.size || copy.ContentType !== row.mime) { await deleteImages(user, [key]); throw new HttpError(400, 'Upload changed during confirmation'); }
-    const updated = await query('UPDATE lexi.uploads SET object_key=$3,confirmed=true WHERE id=$1 AND user_id=$2 AND NOT confirmed AND expires_at > NOW() RETURNING id', [id,user,key]);
-    if (!updated.rows.length) { await deleteImages(user, [key]); throw new HttpError(409, 'Upload already confirmed'); }
+    await trackCopy(user, key);
+    try {
+      await copyImage(user, row.object_key, key);
+      const copied = await headImage(user, key);
+      if (copied.ContentLength !== row.size || copied.ContentType !== row.mime) throw new HttpError(400, 'Upload changed during confirmation');
+      const updated = await query(`WITH confirmed AS (
+        UPDATE lexi.uploads SET object_key=$3,confirmed=true WHERE id=$1 AND user_id=$2 AND NOT confirmed AND expires_at > NOW() RETURNING id
+      ), untrack AS (
+        DELETE FROM lexi.object_pending WHERE user_id=$2 AND object_key=$3 AND EXISTS (SELECT 1 FROM confirmed)
+      ) SELECT id FROM confirmed`, [id,user,key]);
+      if (!updated.rows.length) throw new HttpError(409, 'Upload already confirmed');
+    } catch (error) { await discardCopy(user, key); throw error; }
     res.json({ ok: true });
   }));
 
@@ -737,16 +771,22 @@ export function registerRoutes(app: Application, query: QueryFn): void {
     const input = body(z.object({ uploadId: Uuid, position: z.number().int().min(0).max(100) }), req);
     const upload = await uploadFor(user, input.uploadId);
     const key = objectKey(user, 'pages', upload.mime);
-    await copyImage(user, upload.object_key, key);
+    await trackCopy(user, key);
     try {
+      await copyImage(user, upload.object_key, key);
       const head = await headImage(user, key);
       if (head.ContentLength !== upload.size || head.ContentType !== upload.mime) throw new HttpError(400, 'Image copy mismatch');
       const row = await one(query, z.object({ id: z.string() }),
-        'INSERT INTO lexi.module_images(module_id,user_id,mime,object_key,image_size,position) SELECT id,$2,$3,$4,$5,$6 FROM lexi.modules WHERE id=$1 AND user_id=$2 RETURNING id',
+        `WITH inserted AS (
+          INSERT INTO lexi.module_images(module_id,user_id,mime,object_key,image_size,position)
+          SELECT id,$2,$3,$4,$5,$6 FROM lexi.modules WHERE id=$1 AND user_id=$2 RETURNING id
+        ), untrack AS (
+          DELETE FROM lexi.object_pending WHERE user_id=$2 AND object_key=$4 AND EXISTS (SELECT 1 FROM inserted)
+        ) SELECT id FROM inserted`,
         [id,user,upload.mime,key,upload.size,input.position]);
       if (!row) throw new HttpError(404, 'Module not found');
       res.status(201).json({ id: row.id });
-    } catch (error) { await deleteImages(user, [key]); throw error; }
+    } catch (error) { await discardCopy(user, key); throw error; }
   }));
   app.get('/api/images/:id', h(async (req, res) => {
     const user = userOf(req);

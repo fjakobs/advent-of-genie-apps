@@ -88,12 +88,22 @@ CREATE TABLE IF NOT EXISTS lexi.uploads (
 CREATE TABLE IF NOT EXISTS lexi.object_deletions (
   user_id TEXT NOT NULL,
   object_key TEXT NOT NULL,
+  not_before TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, object_key)
+);
+ALTER TABLE lexi.object_deletions ADD COLUMN IF NOT EXISTS not_before TIMESTAMPTZ NOT NULL DEFAULT NOW();
+CREATE TABLE IF NOT EXISTS lexi.object_pending (
+  user_id TEXT NOT NULL,
+  object_key TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
   PRIMARY KEY (user_id, object_key)
 );
 CREATE OR REPLACE FUNCTION lexi.queue_deleted_object() RETURNS trigger AS $$
 BEGIN
   IF TG_OP = 'DELETE' OR OLD.object_key IS DISTINCT FROM NEW.object_key THEN
-    INSERT INTO lexi.object_deletions(user_id, object_key) VALUES (OLD.user_id, OLD.object_key) ON CONFLICT DO NOTHING;
+    INSERT INTO lexi.object_deletions(user_id, object_key, not_before)
+      VALUES (OLD.user_id, OLD.object_key, CASE WHEN OLD.object_key LIKE 'users/%/uploads/%' THEN NOW() + INTERVAL '3 minutes' ELSE NOW() END)
+      ON CONFLICT (user_id, object_key) DO UPDATE SET not_before = GREATEST(lexi.object_deletions.not_before, EXCLUDED.not_before);
   END IF;
   RETURN OLD;
 END; $$ LANGUAGE plpgsql;

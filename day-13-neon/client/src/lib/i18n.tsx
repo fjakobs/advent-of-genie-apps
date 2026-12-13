@@ -1,6 +1,12 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
 const en = {
+  deleteAllData: 'Delete learning data',
+  deleteAllDataConfirm: 'Delete all your modules, photos and progress? This cannot be undone.',
+  dataDeleted: 'Your learning data has been deleted.',
+  dataDeleteFailed: 'Could not delete your data. Please try again.',
+  manageAccess: 'Manage access',
+  signOut: 'Sign out',
   appTitle: 'Lexi — Learn. Remember. Repeat.',
   navLearn: 'Learn',
   navModules: 'Modules',
@@ -180,6 +186,12 @@ export type Dict = typeof en;
 export type TKey = keyof Dict;
 
 const nl: Dict = {
+  deleteAllData: 'Leerdata verwijderen',
+  deleteAllDataConfirm: 'Alle modules, foto’s en voortgang verwijderen? Dit kan niet ongedaan worden gemaakt.',
+  dataDeleted: 'Je leerdata zijn verwijderd.',
+  dataDeleteFailed: 'Verwijderen mislukt. Probeer het opnieuw.',
+  manageAccess: 'Toegang beheren',
+  signOut: 'Afmelden',
   appTitle: 'Lexi — Leren. Onthouden. Herhalen.',
   navLearn: 'Leren',
   navModules: 'Modules',
@@ -349,6 +361,12 @@ const nl: Dict = {
 };
 
 const de: Dict = {
+  deleteAllData: 'Lerndaten löschen',
+  deleteAllDataConfirm: 'Alle Module, Fotos und Fortschritte löschen? Das kann nicht rückgängig gemacht werden.',
+  dataDeleted: 'Deine Lerndaten wurden gelöscht.',
+  dataDeleteFailed: 'Löschen fehlgeschlagen. Bitte erneut versuchen.',
+  manageAccess: 'Zugriff verwalten',
+  signOut: 'Abmelden',
   appTitle: 'Lexi — Lernen. Merken. Wiederholen.',
   navLearn: 'Lernen',
   navModules: 'Module',

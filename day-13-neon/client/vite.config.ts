@@ -6,6 +6,7 @@ import path from 'node:path';
 // https://vite.dev/config/
 export default defineConfig({
   root: __dirname,
+  envDir: path.resolve(__dirname, ".."),
   plugins: [
     react({ babel: { plugins: ['babel-plugin-react-compiler'] } }),
     tailwindcss(),

@@ -9,9 +9,7 @@ export const useSession = () => useContext(SessionContext);
 
 export function Wordmark() {
   return (
-    <span className="text-[22px] font-extrabold tracking-[-0.03em] italic">
-      lexi<span className="text-primary">.</span>
-    </span>
+    <span className="inline-flex items-baseline gap-3"><span className="text-[22px] font-extrabold tracking-[-0.03em] italic">lexi<span className="text-primary">.</span></span><span className="hidden text-xs font-medium text-muted-foreground min-[360px]:inline">Learn. Remember. Repeat.</span></span>
   );
 }
 

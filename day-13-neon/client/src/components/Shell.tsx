@@ -43,12 +43,13 @@ function BottomNav() {
 }
 
 export function Shell() {
+  const { t } = useI18n();
   const { pathname } = useLocation();
   const session = useSession();
   const immersive = pathname.startsWith('/session') || pathname.startsWith('/modules/new');
   return (
     <div className="min-h-dvh bg-background">
-      <AppBar><span className="hidden text-sm text-muted-foreground sm:inline">Learn. Remember. Repeat.</span>{session?.isAdmin && <button onClick={session.openAdmin} className="px-2 py-2 text-xs underline">Admin</button>}<button onClick={session?.signOut} className="px-2 py-2 text-xs underline">Sign out</button></AppBar>
+      <AppBar>{session?.isAdmin && <button onClick={session.openAdmin} className="px-2 py-2 text-xs underline">{t('manageAccess')}</button>}<button onClick={session?.signOut} className="px-2 py-2 text-xs underline">{t('signOut')}</button></AppBar>
       <main className={cn('mx-auto w-full max-w-[480px] px-4 sm:px-6', immersive ? 'pb-8' : 'pb-28')}>
         <Outlet />
       </main>
