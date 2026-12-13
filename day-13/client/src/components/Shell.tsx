@@ -4,7 +4,7 @@ import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 export const APP_TITLE = 'Lexi — Learn. Remember. Repeat.';
-const DAY = 15;
+const DAY = 13;
 
 function DatabricksMark({ className }: { className?: string }) {
   return (

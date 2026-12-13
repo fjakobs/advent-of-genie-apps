@@ -1,5 +1,5 @@
 bundle:
-  name: aogc-lexi
+  name: aogc-day-13
 
 # The builder chat documents the app; it isn't app code.
 sync:
@@ -10,10 +10,10 @@ sync:
 variables:
   app_name:
     description: Name of the Databricks App (unique per workspace)
-    default: aogc-lexi
+    default: aogc-day-13
   lakebase_project_id:
     description: ID of the Lakebase Postgres project created for this app (unique per workspace)
-    default: aogc-lexi
+    default: aogc-day-13
 
 resources:
   postgres_projects:

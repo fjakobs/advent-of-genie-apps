@@ -16,6 +16,7 @@ An advent calendar of 24 Databricks Apps, one per day. Each app is built with Ge
 | [10](day-10/) | Alpine Showdown: Human vs. AI |
 | [11](day-11/) | The Holiday Discount Disaster |
 | [12](day-12/) | Fractalbricks |
+| [13](day-13/) | Lexi |
 
 ## Deploy an app to your workspace
 
