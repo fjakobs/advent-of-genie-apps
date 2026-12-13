@@ -124,3 +124,9 @@ i want to be able to learn in both directionse. e.g. french -> english and engli
 _Attached: [`Screenshot 2026-12-13 at 16.42.36.png`](<attachments/Screenshot 2026-12-13 at 16.42.36.png>)_
 
 this is not partly right. also add a button to find a "eselsbruecke"
+
+## 2026-12-13 16:26 UTC
+
+_Selected element: `<select>` at `client/src/components/LanguageSelect.tsx:109:10` ("HerkennenArabischChi...")_
+
+this should be "detect" as well

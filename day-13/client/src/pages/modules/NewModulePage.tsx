@@ -73,7 +73,7 @@ async function createModule(body: unknown, images: string[]): Promise<string> {
 }
 
 export function NewModulePage() {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const cameraInput = useRef<HTMLInputElement | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
@@ -83,8 +83,8 @@ export function NewModulePage() {
   const [found, setFound] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [sourceLang, setSourceLang] = useState(() => localStorage.getItem(LAST_SOURCE_KEY) ?? '');
-  // Meanings default to the app's language; the learner can still change it.
-  const [targetLang, setTargetLang] = useState<string>(lang);
+  // Starts on Detect, like the learning language; reading the pages fills it in.
+  const [targetLang, setTargetLang] = useState('');
   const [name, setName] = useState('');
   const [examDate, setExamDate] = useState('');
   const [entries, setEntries] = useState<Entry[]>([]);
