@@ -1,13 +1,13 @@
 bundle:
-  name: aogc-north-pole-command
+  name: aogc-day-14
 
 variables:
   app_name:
     description: Name of the Databricks App
-    default: aogc-north-pole-command
+    default: aogc-day-14
   lakebase_project_id:
     description: ID of the Lakebase project
-    default: aogc-north-pole-command
+    default: aogc-day-14
 
 sync:
   exclude:

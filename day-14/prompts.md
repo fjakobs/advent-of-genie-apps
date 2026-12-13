@@ -1,4 +1,4 @@
-# North Pole Digital Twin — Prompts
+# Day 14 — Prompts
 
 Everything typed into Genie app builder while building `north-pole-command`, in order. The full chat, including the builder's replies and tool calls, is in [`conversation.json`](conversation.json).
 

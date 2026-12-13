@@ -17,6 +17,7 @@ An advent calendar of 24 Databricks Apps, one per day. Each app is built with Ge
 | [11](day-11/) | The Holiday Discount Disaster |
 | [12](day-12/) | Fractalbricks |
 | [13](day-13/) | Lexi |
+| [14](day-14/) | North Pole Digital Twin |
 
 ## Deploy an app to your workspace
 

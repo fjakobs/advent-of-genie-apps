@@ -3,8 +3,8 @@ import { simStore } from '../sim/store';
 import { countdown, duration, num, pct } from './format';
 
 const APP_TITLE = 'North Pole Digital Twin';
-// Christmas Eve, the night this simulation takes place.
-const DAY_NUMBER = 24;
+// Day in the Advent of Genie Apps collection.
+const DAY_NUMBER = 14;
 
 function DatabricksMark() {
   return (
