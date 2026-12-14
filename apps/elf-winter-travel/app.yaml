@@ -1,0 +1,14 @@
+command: ['pnpm', 'run', 'start']
+health_check:
+  path: /health
+env:
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  - name: LAKEBASE_ENDPOINT
+    valueFrom: postgres
+  # Chat model behind AI Gateway, called as the signed-in user (model-serving scope).
+  - name: LLM_ENDPOINT
+    value: "databricks-claude-haiku-4-5"
+  # Day shown in the shared Advent of Genie header ("DAY 24 / 24").
+  - name: ADVENT_DAY
+    value: "24"

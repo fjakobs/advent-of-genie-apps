@@ -1,0 +1,126 @@
+bundle:
+  name: aogc-elf-winter-travel
+
+sync:
+  exclude:
+    - conversation.json
+    - prompts.md
+    - data
+
+variables:
+  app_name:
+    description: Name of the Databricks App
+    default: aogc-elf-winter-travel
+  lakebase_project_id:
+    description: Lakebase project ID
+    default: aogc-elf-winter-travel
+  catalog:
+    description: Existing catalog in which to create the travel-data schema
+    default: main
+  schema:
+    description: Schema for the app's sample-derived travel data
+    default: aogc_elf_winter_travel
+
+resources:
+  sql_warehouses:
+    warehouse:
+      name: Advent of Genie Apps · Elf Winter Travel Agency (${var.app_name})
+      cluster_size: 2X-Small
+      warehouse_type: PRO
+      enable_serverless_compute: true
+      max_num_clusters: 1
+      auto_stop_mins: 5
+  schemas:
+    travel_data:
+      name: ${var.schema}
+      catalog_name: ${var.catalog}
+      comment: Sample-derived travel catalogue for Advent of Genie Apps
+      grants:
+        - principal: ${resources.apps.app.service_principal_client_id}
+          privileges:
+            - USE_SCHEMA
+            - SELECT
+  postgres_projects:
+    db:
+      project_id: ${var.lakebase_project_id}
+      display_name: Advent of Genie Apps · Elf Winter Travel Agency
+      pg_version: 17
+      default_endpoint_settings:
+        autoscaling_limit_min_cu: 0.5
+        autoscaling_limit_max_cu: 1
+        suspend_timeout_duration: 300s
+  apps:
+    app:
+      name: ${var.app_name}
+      description: Personalized elf holidays and travel brochures (Advent of Genie Apps)
+      source_code_path: .
+      user_api_scopes:
+        - sql
+        - model-serving
+      config:
+        command: ['pnpm', 'run', 'start']
+        env:
+          - name: DATABRICKS_WAREHOUSE_ID
+            value_from: sql-warehouse
+          - name: LAKEBASE_ENDPOINT
+            value_from: postgres
+          - name: LLM_ENDPOINT
+            value: databricks-claude-haiku-4-5
+          - name: ADVENT_DAY
+            value: '24'
+          - name: TRAVEL_DATA_SCHEMA
+            value: ${var.catalog}.${resources.schemas.travel_data.name}
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${resources.sql_warehouses.warehouse.id}
+            permission: CAN_USE
+        - name: postgres
+          postgres:
+            branch: ${resources.postgres_projects.db.name}/branches/production
+            database: ${resources.postgres_projects.db.name}/branches/production/databases/databricks-postgres
+            permission: CAN_CONNECT_AND_CREATE
+
+scripts:
+  import_data:
+    env:
+      CATALOG: ${var.catalog}
+      SCHEMA: ${var.schema}
+      WAREHOUSE_NAME: Advent of Genie Apps · Elf Winter Travel Agency (${var.app_name})
+    content: |
+      set -eu
+      case "$CATALOG.$SCHEMA" in *[!a-zA-Z0-9_.]*|.*|*.) echo 'Invalid catalog or schema' >&2; exit 1;; esac
+      FQN="$CATALOG.$SCHEMA"
+      VOL="$FQN.data_files"
+      VOLPATH="$CATALOG/$SCHEMA/data_files"
+      WAREHOUSE_ID=$(databricks warehouses list -o json | jq -r --arg n "$WAREHOUSE_NAME" '.[] | select(.name == $n) | .id' | head -1)
+      [ -n "$WAREHOUSE_ID" ] || { echo "Warehouse not found: $WAREHOUSE_NAME" >&2; exit 1; }
+      if ! databricks api get "/api/2.1/unity-catalog/volumes/$VOL" >/dev/null 2>&1; then
+        databricks api post /api/2.1/unity-catalog/volumes --json "$(jq -n --arg c "$CATALOG" --arg s "$SCHEMA" '{catalog_name:$c,schema_name:$s,name:"data_files",volume_type:"MANAGED"}')" >/dev/null
+      fi
+      for t in elf_property_catalogue elf_property_enriched elf_destination_guides elf_destination_facts; do
+        databricks fs cp --overwrite "data/$t.jsonl.gz" "dbfs:/Volumes/$VOLPATH/$t.jsonl.gz"
+      done
+      sql() {
+        PAYLOAD=$(jq -n --arg s "$1" --arg w "$WAREHOUSE_ID" '{statement:$s,warehouse_id:$w,wait_timeout:"0s"}')
+        ID=$(databricks api post /api/2.0/sql/statements --json "$PAYLOAD" | jq -r .statement_id)
+        [ -n "$ID" ] && [ "$ID" != null ] || { echo 'Could not submit SQL' >&2; return 1; }
+        while :; do
+          S=$(databricks api get "/api/2.0/sql/statements/$ID")
+          ST=$(printf '%s' "$S" | jq -r .status.state)
+          case "$ST" in
+            SUCCEEDED) return 0;;
+            FAILED|CANCELED|CLOSED) printf '%s\n' "$S" | jq -r '.status.error.message // .status.state' >&2; return 1;;
+          esac
+          sleep 5
+        done
+      }
+      sql "CREATE OR REPLACE TABLE $FQN.elf_property_catalogue AS SELECT * FROM read_files('/Volumes/$VOLPATH/elf_property_catalogue.jsonl.gz', format => 'json', schema => 'property_id BIGINT, title STRING, property_type STRING, description STRING, base_price_per_night DECIMAL(10,2), max_guests INT, bedrooms INT, bathrooms INT, destination STRING, state_or_province STRING, country STRING, continent STRING, review_count BIGINT, avg_rating DOUBLE, reviews_4plus BIGINT, reviews_below_2_5 BIGINT, amenities ARRAY<STRING>, amenities_detail ARRAY<STRUCT<category:STRING,name:STRING>>')"
+      sql "CREATE OR REPLACE TABLE $FQN.elf_property_enriched AS SELECT * FROM read_files('/Volumes/$VOLPATH/elf_property_enriched.jsonl.gz', format => 'json', schema => 'property_id BIGINT, desc_features ARRAY<STRING>, desc_features_not_in_amenities ARRAY<STRING>, marketing_description STRING, marketing_source STRING, holiday_suitability STRING, guest_fit STRING, description_has_template_gap BOOLEAN')"
+      sql "CREATE OR REPLACE TABLE $FQN.elf_destination_guides AS SELECT * FROM read_files('/Volumes/$VOLPATH/elf_destination_guides.jsonl.gz', format => 'json', schema => 'destination STRING, state_or_province STRING, country STRING, continent STRING, guide_md STRING, ai_suggested_brochure_angles ARRAY<STRING>, extraction_parse_ok BOOLEAN')"
+      sql "CREATE OR REPLACE TABLE $FQN.elf_destination_facts AS SELECT * FROM read_files('/Volumes/$VOLPATH/elf_destination_facts.jsonl.gz', format => 'json', schema => 'destination STRING, fact_type STRING, name STRING, detail STRING, evidence_quote STRING, climate STRING, fact_status STRING')"
+      echo "Travel data imported into $FQN"
+
+targets:
+  default:
+    default: true

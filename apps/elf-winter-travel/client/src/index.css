@@ -1,0 +1,310 @@
+@import "@databricks/appkit-ui/styles.css";
+
+/*
+ * Elf Winter Travel Agency — warm ivory, deep forest green, muted gold.
+ * Shared Advent of Genie chrome (navy header, lava rule) is defined below as .advent-*.
+ */
+:root {
+  --radius: 0.75rem;
+  --background: #f8f5ee;
+  --foreground: #15241d;
+  --card: #fffdf8;
+  --card-foreground: #15241d;
+  --popover: #fffdf8;
+  --popover-foreground: #15241d;
+  --primary: #1f4a38;
+  --primary-foreground: #fbf8f1;
+  --secondary: #efe9dc;
+  --secondary-foreground: #1f3329;
+  --muted: #efeae0;
+  --muted-foreground: #56625b;
+  --accent: #ece2c9;
+  --accent-foreground: #3d2f12;
+  --border: #e0d8c8;
+  --input: #d8cfbd;
+  --ring: #9c7a3c;
+  --success: #2f6b4c;
+  --success-foreground: #fbf8f1;
+  --warning: #b8862f;
+  --warning-foreground: #1d1608;
+
+  --gold: #9c7a3c;
+  --gold-ink: #7a5c24;
+  --scrim: #0c1511;
+  --on-photo: #fbf8f1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f1a16;
+    --foreground: #f1ece1;
+    --card: #16241e;
+    --card-foreground: #f1ece1;
+    --popover: #16241e;
+    --popover-foreground: #f1ece1;
+    --primary: #d2b373;
+    --primary-foreground: #1a1408;
+    --secondary: #1f2e27;
+    --secondary-foreground: #f1ece1;
+    --muted: #1c2a24;
+    --muted-foreground: #aab4ad;
+    --accent: #2b3a2f;
+    --accent-foreground: #f1e6cc;
+    --border: #2b3b34;
+    --input: #34453d;
+    --ring: #d2b373;
+    --success: #6fb08a;
+    --success-foreground: #0f1a16;
+    --warning: #d9aa55;
+    --warning-foreground: #1d1608;
+
+    --gold: #d2b373;
+    --gold-ink: #d9bd82;
+    --scrim: #050a08;
+    --on-photo: #fbf8f1;
+  }
+}
+
+@theme inline {
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-scrim: var(--scrim);
+  --color-on-photo: var(--on-photo);
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+}
+
+html {
+  font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* Editorial display type: light weight, tight tracking, large optical size. */
+.display {
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+  font-variation-settings: "opsz" 40;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.text-pretty {
+  text-wrap: pretty;
+}
+
+/* Photo with a soft bottom scrim so overlaid type stays legible. */
+.photo-scrim {
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--scrim) 82%, transparent) 0%,
+    color-mix(in srgb, var(--scrim) 40%, transparent) 45%,
+    transparent 75%
+  );
+}
+
+.photo-scrim-full {
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--scrim) 85%, transparent) 0%,
+    color-mix(in srgb, var(--scrim) 30%, transparent) 55%,
+    color-mix(in srgb, var(--scrim) 45%, transparent) 100%
+  );
+}
+
+.gold-rule {
+  height: 1px;
+  width: 3rem;
+  background: var(--gold);
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise-in {
+  animation: rise-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes slow-zoom {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.slow-zoom {
+  animation: slow-zoom 14s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in,
+  .slow-zoom {
+    animation: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Advent of Genie shared header (Lakehouse Wonderland design system)  */
+/* ------------------------------------------------------------------ */
+
+.advent-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: 76px;
+  background: #0b2026;
+  border-top: 3px solid #ff3621;
+  color: #ffffff;
+  font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  padding: 0 32px;
+}
+
+.advent-header__inner {
+  height: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.advent-header__left {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.advent-header__mark {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  color: #ff3621;
+}
+
+.advent-header__divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 16px;
+  background: rgba(255, 255, 255, 0.25);
+  flex: none;
+}
+
+.advent-header__collection {
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.advent-header__app {
+  font-size: 14px;
+  font-weight: 500;
+  color: #d8e4e4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.advent-header__dot {
+  margin: 0 10px;
+  color: #d8e4e4;
+}
+
+.advent-header__day {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 184, 90, 0.65);
+  background: rgba(232, 184, 90, 0.12);
+  color: #ffe3a2;
+  font-family: "DM Mono", ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+  flex: none;
+}
+
+@media (max-width: 1024px) {
+  .advent-header {
+    padding: 0 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .advent-header {
+    height: 64px;
+    padding: 0 16px;
+  }
+  .advent-header__mark {
+    width: 27px;
+    height: 27px;
+  }
+  .advent-header__collection {
+    font-size: 12px;
+  }
+  .advent-header__dot,
+  .advent-header__app {
+    display: none;
+  }
+  .advent-header__day {
+    font-size: 11px;
+    padding: 0 8px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Print: brochure and voucher                                         */
+/* ------------------------------------------------------------------ */
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff;
+    color: #15241d;
+  }
+  .print-break {
+    break-before: page;
+  }
+  .print-avoid {
+    break-inside: avoid;
+  }
+  .advent-header {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  img {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
