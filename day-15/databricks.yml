@@ -1,5 +1,5 @@
 bundle:
-  name: aogc-santas-keynote
+  name: aogc-day-15
 
 # The builder chat and its attachments document the day; they aren't app code.
 sync:
@@ -10,7 +10,7 @@ sync:
 variables:
   app_name:
     description: Name of the Databricks App (unique per workspace)
-    default: aogc-santas-keynote
+    default: aogc-day-15
 
 resources:
   sql_warehouses:

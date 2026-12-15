@@ -1,4 +1,4 @@
-# Santa's Keynote: Reindeer vs. Electric Drones
+# Day 15 — Santa's Keynote: Reindeer vs. Electric Drones
 
 A live, interactive Christmas keynote. The presenter runs a seven-slide deck full screen and starts a session with a short code and QR code. The audience joins from their phones with just a username and votes in polls on four slides. Results animate onto the presenter's slides as votes arrive over WebSockets, a telemetry slide charts the NYC taxi sample data as reindeer deliveries, and the final slide reveals the audience's chosen delivery strategy.
 

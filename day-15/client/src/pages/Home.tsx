@@ -12,7 +12,7 @@ export function Home() {
             className="mb-4 text-[12px] font-bold uppercase tracking-[0.14em]"
             style={{ color: '#FFCC73' }}
           >
-            Advent of Genie Apps · Day 09 · Live Keynote
+            Advent of Genie Apps · Day 15 · Live Keynote
           </p>
           <h1
             className="max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl md:text-6xl"

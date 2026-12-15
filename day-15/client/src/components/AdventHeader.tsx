@@ -41,7 +41,7 @@ export function AdventHeader({ appTitle }: { appTitle: string }) {
               padding: '8px 12px',
             }}
           >
-            DAY 09 / 24
+            DAY 15 / 24
           </span>
         </div>
       </div>
