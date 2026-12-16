@@ -1,4 +1,4 @@
-# AI Christmas To-Do Manager — Prompts
+# Day 16 — Prompts
 
 Everything typed into Genie app builder while building `aogc-day-6`, in order. The full chat, including the builder's replies and tool calls, is in [`conversation.json`](conversation.json).
 
