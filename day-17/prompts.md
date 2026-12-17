@@ -1,4 +1,4 @@
-# AI Christmas To-Do Manager in Genie One — Prompts
+# Day 17 — Prompts
 
 Everything typed into Genie app builder while building `aogc-day6-mcp`, in order. The full chat, including the builder's replies and tool calls, is in [`conversation.json`](conversation.json).
 

@@ -20,6 +20,7 @@ An advent calendar of 24 Databricks Apps, one per day. Each app is built with Ge
 | [14](day-14/) | North Pole Digital Twin |
 | [15](day-15/) | Santa's Keynote: Reindeer vs. Electric Drones |
 | [16](day-16/) | AI Christmas To-Do Manager |
+| [17](day-17/) | AI Christmas To-Do Manager in Genie One |
 
 ## Deploy an app to your workspace
 

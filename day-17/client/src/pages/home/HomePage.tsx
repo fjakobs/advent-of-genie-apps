@@ -588,7 +588,7 @@ export default function DraftPage() {
               className="advent-header__day ml-auto shrink-0 rounded-full border px-2 py-1 text-[11px] font-bold sm:px-3 sm:text-xs"
               style={mono}
             >
-              DAY 21 / 24
+              DAY 17 / 24
             </span>
           </div>
         </div>

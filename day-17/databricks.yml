@@ -1,5 +1,5 @@
 bundle:
-  name: aogc-christmas-todo-genie-one
+  name: aogc-day-17
 
 # The builder chat documents the day; it isn't app code.
 sync:
@@ -10,16 +10,16 @@ sync:
 variables:
   app_name:
     description: Name of the Databricks App (unique per workspace)
-    default: aogc-christmas-todo-genie-one
+    default: aogc-day-17
   lakebase_project_id:
     description: ID of the Lakebase Postgres project created for this app (unique per workspace)
-    default: aogc-christmas-todo-genie-one
+    default: aogc-day-17
   catalog:
     description: Existing Unity Catalog catalog for the schema that holds the Genie One MCP service
     default: main
   mcp_schema:
     description: Schema the bundle creates for the MCP service
-    default: aogc_christmas_todo_genie_one
+    default: aogc_day_17
   mcp_service_id:
     description: Name of the MCP service Genie One shows as a connector (<catalog>.<schema>.<id>)
     default: christmas_todo
