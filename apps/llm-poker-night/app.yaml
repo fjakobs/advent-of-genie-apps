@@ -1,0 +1,10 @@
+command: ['pnpm', 'run', 'start']
+health_check:
+  path: /health
+env:
+  - name: LAKEBASE_ENDPOINT
+    valueFrom: postgres
+  # System Foundation Model endpoint, present in every workspace; apps reject system
+  # serving endpoints as resources, so it stays a static value (bundle-resources skill).
+  - name: DATABRICKS_SERVING_ENDPOINT_NAME
+    value: databricks-claude-opus-5-5
