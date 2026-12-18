@@ -547,6 +547,9 @@ export function shortName(model: string): string {
 
 let cache: { at: number; models: ModelOption[] } | null = null;
 
+/** Models left out of the lobby on purpose (owner's choice), whatever the catalog offers. */
+const EXCLUDED = new Set(['system.ai.amazon-ergo-1-0', 'system.ai.gemini-4-neon']);
+
 export async function listModels(): Promise<ModelOption[]> {
   if (cache && Date.now() - cache.at < 5 * 60_000) return cache.models;
   const c = ws();
@@ -563,7 +566,7 @@ export async function listModels(): Promise<ModelOption[]> {
       const chatOk = (m.supported_api_types ?? []).includes('mlflow/v1/chat/completions');
       const tools = m.capabilities?.function_calling !== false;
       const available = !m.availability || m.availability === 'AVAILABILITY_AVAILABLE';
-      if (!chatOk || !tools || !available) continue;
+      if (!chatOk || !tools || !available || EXCLUDED.has(full)) continue;
       out.push({ model: full, route: 'model-service', label: full, shortName: shortName(full) });
     }
     token = parsed.data.next_page_token || undefined;

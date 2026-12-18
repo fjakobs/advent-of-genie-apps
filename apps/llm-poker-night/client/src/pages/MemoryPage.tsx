@@ -60,7 +60,7 @@ function Kpi({ label, value, note }: { label: string; value: string; note?: stri
   return (
     <div className="glass rounded-2xl p-4">
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="text-3xl font-bold font-mono tabular mt-1">{value}</div>
+      <div className="text-3xl font-bold tabular mt-1">{value}</div>
       {note && <div className="text-xs text-muted-foreground mt-1">{note}</div>}
     </div>
   );
@@ -76,7 +76,7 @@ function Shaped({ moves, evaluationId }: { moves: MemoryInfluenceRecord[]; evalu
       <ol className="space-y-1">
         {moves.map((m) => (
           <li key={`${m.gameId}-${m.seq}`} className="text-xs flex flex-wrap items-center gap-x-2 gap-y-1">
-            <Link to={`/eval/${evaluationId}?game=${m.gameId}`} className="underline-offset-2 hover:underline font-mono tabular">
+            <Link to={`/eval/${evaluationId}?game=${m.gameId}`} className="underline-offset-2 hover:underline tabular">
               Game {m.gameNo} · Hand {m.handNo} · {STREET[m.street] ?? m.street}
             </Link>
             <Badge variant="secondary" className="text-xs px-1.5 py-0 font-mono">
@@ -111,7 +111,7 @@ function MemoryCard({ memory, history, moves, evaluationId }: { memory: Memory; 
             )}
           </div>
           {!open && <p className="text-xs text-muted-foreground mt-1 line-clamp-2 break-words">{memory.body}</p>}
-          <div className="text-xs text-muted-foreground mt-1.5 font-mono tabular">
+          <div className="text-xs text-muted-foreground mt-1.5 tabular">
             Game {memory.gameNo} · {versions.length > 1 ? `${versions.length - 1} revision${versions.length > 2 ? 's' : ''} · ` : ''}recalled {fmt.count(Math.max(reads, memory.readCount))}×
           </div>
         </div>
@@ -158,7 +158,7 @@ function Notebook({ player, memories, events, influences, evaluationId }: { play
         <div className="flex items-center gap-2">
           <span className="size-3 rounded-full shrink-0" style={{ background: seatColor(player.color) }} />
           <h3 className="font-bold truncate">{player.name}</h3>
-          <span className="ml-auto text-xs font-mono tabular text-muted-foreground">
+          <span className="ml-auto text-xs tabular text-muted-foreground">
             {memories.length} / {MEMORY_LIMITS.maxMemories}
           </span>
         </div>
@@ -245,7 +245,7 @@ function Activity({ events, players }: { events: MemoryEventRecord[]; players: P
             const p = byId.get(e.participantId);
             return (
               <li key={e.id} className="py-2.5 flex items-start gap-3 text-sm">
-                <span className="text-xs font-mono tabular text-muted-foreground w-20 shrink-0 pt-0.5">{fmt.time(e.ts)}</span>
+                <span className="text-xs tabular text-muted-foreground w-20 shrink-0 pt-0.5">{fmt.time(e.ts)}</span>
                 <span className="size-2.5 rounded-full shrink-0 mt-1.5" style={{ background: seatColor(p?.color ?? 1) }} />
                 <span className="w-28 shrink-0 truncate font-semibold">{p?.name ?? e.participantId}</span>
                 <Badge variant={OP[e.op].variant} className="shrink-0">

@@ -4,6 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { AskResult, EvaluationConfig, EvaluationStatus, Participant, Visibility } from '../../shared/types/poker';
+import { noteHandover } from '../../shared/types/poker';
 import { PokerGame } from '../poker/engine';
 import { AgentSession } from '../agents/harness';
 import { MemoryBank } from '../agents/memory';
@@ -95,11 +96,7 @@ export class EvaluationRunner {
       if (this.config.memorySnapshotFrom) {
         const src = await this.store.getEvaluation(this.config.memorySnapshotFrom);
         if (src) {
-          const mapping = new Map<string, string>();
-          for (const p of this.config.participants) {
-            const match = src.config.participants.find((s) => s.id === p.id && s.model === p.model);
-            if (match) mapping.set(match.id, p.id);
-          }
+          const mapping = noteHandover(this.config.participants, src.config.participants);
           await this.memory.seedFrom(src.id, mapping);
         }
       }
@@ -219,13 +216,15 @@ export class EvaluationRunner {
 
     const result = game.finishGame(incompleteReason);
     const status = incompleteReason ? 'incomplete' : 'completed';
-    // Memory phase after any game that dealt at least one hand, including one a spectator stopped or that ran
-    // out of time, so a rematch keeps what the players learned. Skipped only when the engine itself failed.
-    if (cfg.memoryEnabled && !crashed && game.handNo >= 1) {
+    // After any game that dealt at least one hand (including one a spectator stopped or that ran out of time):
+    // each player writes its summary for spectators, then, with memory on, updates its notes so a rematch
+    // keeps what it learned. Skipped only when the engine itself failed.
+    if (!crashed && game.handNo >= 1) {
       await Promise.all(
         [...sessions.values()].map(async (s) => {
           this.agentStates.set(s.participant.id, 'active');
-          await s.reflect();
+          await s.summarize(result.stacks, incompleteReason);
+          if (cfg.memoryEnabled) await s.reflect();
           this.agentStates.set(s.participant.id, 'finished');
         }),
       );

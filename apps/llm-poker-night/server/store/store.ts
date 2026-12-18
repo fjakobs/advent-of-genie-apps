@@ -31,6 +31,7 @@ type EvalRow = {
   games_completed: number;
   games_incomplete: number;
   current_game_id: string | null;
+  note_counts: Record<string, number> | null;
 };
 
 type GameRow = {
@@ -187,7 +188,10 @@ export class Store {
 
   private evalSelect = `SELECT e.*,
       (SELECT count(*)::int FROM poker.games g WHERE g.evaluation_id = e.id AND g.status = 'completed') AS games_completed,
-      (SELECT count(*)::int FROM poker.games g WHERE g.evaluation_id = e.id AND g.status = 'incomplete') AS games_incomplete
+      (SELECT count(*)::int FROM poker.games g WHERE g.evaluation_id = e.id AND g.status = 'incomplete') AS games_incomplete,
+      (SELECT jsonb_object_agg(n.participant_id, n.c) FROM (
+        SELECT m.participant_id, count(*)::int AS c FROM poker.memories m WHERE m.evaluation_id = e.id GROUP BY m.participant_id
+      ) n) AS note_counts
     FROM poker.evaluations e`;
 
   private toEval(r: EvalRow): EvaluationSummary {
@@ -203,6 +207,7 @@ export class Store {
       gamesIncomplete: r.games_incomplete,
       currentGameId: r.current_game_id,
       error: r.error,
+      noteCounts: r.note_counts ?? {},
     };
   }
 

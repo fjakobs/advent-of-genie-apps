@@ -155,6 +155,11 @@ export function registerRoutes(app: Application, store: Store) {
         res.status(409).json({ error: 'Another evaluation is still running. Stop it or wait for it to finish.', evaluationId: active.id });
         return;
       }
+      if (!cfg.memoryEnabled) cfg.memorySnapshotFrom = null;
+      if (cfg.memorySnapshotFrom && !(await store.getEvaluation(cfg.memorySnapshotFrom))) {
+        res.status(400).json({ error: 'The table to continue from no longer exists' });
+        return;
+      }
       const id = randomUUID();
       await store.createEvaluation(id, cfg);
       const runner = new EvaluationRunner(id, cfg, store);

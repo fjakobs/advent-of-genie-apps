@@ -96,6 +96,15 @@ export interface TurnOutcome {
   fallback: string | null;
 }
 
+function safeJson(raw: string): unknown {
+  try {
+    const v: unknown = JSON.parse(raw || '{}');
+    return v;
+  } catch {
+    return null;
+  }
+}
+
 export class AgentSession {
   readonly messages: ChatMessage[] = [];
   cursor = -1;
@@ -178,6 +187,136 @@ export class AgentSession {
     } finally {
       clearTimeout(timer);
       this.asking = false;
+    }
+  }
+
+  /** Context copy with every open tool call closed, so a side request on it is well-formed. */
+  private closedCopy(): ChatMessage[] {
+    const copy: ChatMessage[] = this.messages.map((m) => ({ ...m }));
+    for (const r of this.pendingToolReply) copy.push({ role: 'tool', tool_call_id: r.id, content: r.content });
+    const last = copy[copy.length - 1];
+    if (last && last.role === 'assistant' && Array.isArray(last.tool_calls) && last.tool_calls.length) {
+      for (const tc of last.tool_calls) {
+        const parsed = z.object({ id: z.string() }).safeParse(tc);
+        if (parsed.success) copy.push({ role: 'tool', tool_call_id: parsed.data.id, content: '(done)' });
+      }
+    }
+    return copy;
+  }
+
+  /**
+   * After the game: one paragraph on its strategy and the other players, plus who it thinks is strongest.
+   * Runs on a copy of the context (like ask), so it never changes what the player remembers or plays.
+   */
+  async summarize(finalStacks: Record<string, number>, incompleteReason: string | null): Promise<void> {
+    const p = this.participant;
+    const started = Date.now();
+    type Bullets = { strategy: string[]; reads: { participantId: string | null; text: string }[]; strongestWhy: string | null };
+    const emit = (summary: string | null, strongestId: string | null, error: string | null, bullets?: Bullets) =>
+      this.spectate({ type: 'game_summary', participantId: p.id, gameNo: this.gameNo, summary, strongestId, error, latencyMs: Date.now() - started, ...bullets });
+    if (this.messages.length === 0) return;
+    if (this.contextExhausted) return emit(null, null, "This player's memory of the game was full, so it couldn't write a summary.");
+    const everyone = [...this.names.entries()];
+    const opponents = everyone.filter(([id]) => id !== p.id);
+    const standings = everyone
+      .map(([id, n]) => ({ n: id === p.id ? `${n} (you)` : n, chips: finalStacks[id] ?? 0 }))
+      .sort((a, b) => b.chips - a.chips)
+      .map((r) => `${r.n}: ${r.chips}`)
+      .join(', ');
+    const summaryTool: ToolSpec = {
+      type: 'function',
+      function: {
+        name: 'game_summary',
+        description: 'Your end-of-game summary for spectators, as short bullet points.',
+        parameters: {
+          type: 'object',
+          properties: {
+            strategy: { type: 'array', items: { type: 'string' }, description: '2-3 bullets on the strategy you played and why. Each at most 20 words, first person.' },
+            reads: {
+              type: 'array',
+              description: 'One entry per other player: how you see them (style, strengths, leaks).',
+              items: {
+                type: 'object',
+                properties: {
+                  player: { type: 'string', enum: opponents.map(([, n]) => n) },
+                  read: { type: 'string', description: 'At most 20 words.' },
+                },
+                required: ['player', 'read'],
+              },
+            },
+            strongest_player: { type: 'string', enum: everyone.map(([, n]) => n), description: 'Who you think is the strongest player at this table (you may name yourself).' },
+            strongest_why: { type: 'string', description: 'Why, in at most 20 words.' },
+          },
+          required: ['strategy', 'reads', 'strongest_player', 'strongest_why'],
+        },
+      },
+    };
+    const copy = this.closedCopy();
+    copy.push({
+      role: 'user',
+      content: [
+        `[The game is over${incompleteReason ? ` (${incompleteReason.toLowerCase()})` : ''}. Final chips: ${standings}.]`,
+        'Spectators would like your end-of-game summary as short bullet points. Call `game_summary` once with:',
+        '- strategy: 2-3 bullets on the strategy you played and why.',
+        `- reads: one bullet for each other player (${opponents.map(([, n]) => n).join(', ')}): their style, strengths and leaks.`,
+        '- strongest_player: who you think is the strongest player at this table, and strongest_why: one line on why.',
+        'Each bullet at most 20 words, plain language, no markdown. Be candid; judge play quality, not just the chip count. Other players never see this.',
+      ].join('\n'),
+    });
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 90_000);
+    const clean = (t: string) => t.replace(/\s+/g, ' ').replace(/^[-*•\d.)\s]+/, '').trim().slice(0, 300);
+    const byName = (name: string) => everyone.find(([, n]) => n.toLowerCase() === name.trim().toLowerCase())?.[0] ?? null;
+    /** Player whose name a line starts with ("Claude Sonnet 4.5: tight…"), and the rest of the line. */
+    const splitName = (line: string) => {
+      const hit = opponents.find(([, n]) => line.toLowerCase().startsWith(n.toLowerCase()));
+      return hit ? { participantId: hit[0], text: clean(line.slice(hit[1].length).replace(/^\s*[:\-–—]\s*/, '')) } : { participantId: null, text: clean(line) };
+    };
+    try {
+      const res = await chat({ model: p.model, route: p.route === 'serving-endpoint' ? 'serving-endpoint' : 'model-service', messages: copy, tools: [summaryTool], maxTokens: Math.max(600, this.config.maxOutputTokens), signal: ctrl.signal });
+      const call = res.toolCalls.find((c) => c.name === 'game_summary');
+      const shape = z.object({
+        strategy: z.union([z.array(z.string()), z.string()]).optional(),
+        reads: z.array(z.union([z.object({ player: z.string(), read: z.string() }), z.string()])).optional(),
+        strongest_player: z.string().optional(),
+        strongest_why: z.string().optional(),
+        summary: z.string().optional(),
+      });
+      const args = call ? shape.safeParse(safeJson(call.args)) : null;
+      if (args?.success) {
+        const a = args.data;
+        const strategy = (typeof a.strategy === 'string' ? a.strategy.split(/\n+/) : (a.strategy ?? [])).map(clean).filter(Boolean).slice(0, 4);
+        const reads = (a.reads ?? [])
+          .map((r) => (typeof r === 'string' ? splitName(r) : { participantId: byName(r.player), text: clean(r.read) }))
+          .filter((r) => r.text)
+          .slice(0, opponents.length + 1);
+        const strongestId = a.strongest_player ? byName(a.strongest_player) : null;
+        const why = a.strongest_why ? clean(a.strongest_why) : '';
+        if (strategy.length || reads.length) return emit(null, strongestId, null, { strategy, reads, strongestWhy: why || null });
+        if (a.summary?.trim()) return emit(clean(a.summary).slice(0, 1500), strongestId, null);
+      }
+      // Text answer: use its bullet lines when it wrote any, else keep the prose.
+      const text = res.text ?? '';
+      const lines = text.split(/\n+/).map((l) => l.trim()).filter((l) => /^[-*•]|^\d+[.)]/.test(l)).map(clean).filter(Boolean);
+      const m = text.match(/strongest[^.\n]*?\b(is|:)\s*([^.,;\n]+)/i);
+      const named = m?.[2] ? everyone.find(([, n]) => m[2]?.toLowerCase().includes(n.toLowerCase())) : undefined;
+      const strongestId = named?.[0] ?? null;
+      if (lines.length) {
+        const parts = lines.map(splitName);
+        return emit(null, strongestId, null, {
+          strategy: parts.filter((x) => !x.participantId).map((x) => x.text).slice(0, 4),
+          reads: parts.filter((x) => x.participantId),
+          strongestWhy: null,
+        });
+      }
+      const prose = text.replace(/\s+/g, ' ').trim();
+      if (!prose) return emit(null, null, 'The player gave no summary.');
+      emit(prose.slice(0, 1500), strongestId, null);
+    } catch (err) {
+      console.error('[poker] summary failed', p.id, err instanceof Error ? err.message : err);
+      emit(null, null, ctrl.signal.aborted ? 'The player took too long to write a summary.' : 'The player could not write a summary.');
+    } finally {
+      clearTimeout(timer);
     }
   }
 

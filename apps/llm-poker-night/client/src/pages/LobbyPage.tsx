@@ -18,7 +18,8 @@ import {
   Switch,
 } from '@databricks/appkit-ui/react';
 import { Plus, X } from 'lucide-react';
-import type { EvaluationConfig, EvaluationStatus, ModelOption, Participant } from '../../../shared/types/poker';
+import type { EvaluationConfig, EvaluationStatus, EvaluationSummary, ModelOption, Participant } from '../../../shared/types/poker';
+import { noteHandover } from '../../../shared/types/poker';
 import { api, usePolling } from '@/lib/api';
 import { fmt } from '@/lib/format';
 import { seatColor } from '@/components/PokerTable';
@@ -36,6 +37,80 @@ const STATUS_LABEL: Record<EvaluationStatus, string> = {
 };
 
 const HOUSE = '__house__';
+const FRESH = '__fresh__';
+const ACTIVE: EvaluationStatus[] = ['pending', 'running', 'paused', 'stopping'];
+
+const totalNotes = (e: EvaluationSummary) => Object.values(e.noteCounts).reduce((a, b) => a + b, 0);
+
+/** Finished tables whose players left notes behind, newest first. */
+function notesSources(rows: EvaluationSummary[]): EvaluationSummary[] {
+  return rows.filter((e) => e.config.memoryEnabled && !ACTIVE.includes(e.status) && totalNotes(e) > 0).slice(0, 15);
+}
+
+function NotesPicker({
+  value,
+  onChange,
+  sources,
+  participants,
+  onUsePlayers,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  sources: EvaluationSummary[];
+  participants: Participant[];
+  onUsePlayers: (src: EvaluationSummary) => void;
+}) {
+  const src = sources.find((e) => e.id === value) ?? null;
+  const handover = src ? noteHandover(participants, src.config.participants) : null;
+  const receiving = src && handover
+    ? [...handover].map(([from, to]) => ({ to: participants.find((p) => p.id === to)?.name ?? to, n: src.noteCounts[from] ?? 0 })).filter((r) => r.n > 0)
+    : [];
+  const sameLineup =
+    src !== null &&
+    src.config.participants.length === participants.length &&
+    src.config.participants.every((p, i) => p.model === participants[i]?.model);
+  return (
+    <div className="space-y-2 border-t border-border pt-3">
+      <Label htmlFor="notes-from">Players’ notes</Label>
+      <Select value={value} onValueChange={onChange} disabled={!sources.length}>
+        <SelectTrigger id="notes-from" className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={FRESH}>Start fresh</SelectItem>
+          {sources.map((e) => (
+            <SelectItem key={e.id} value={e.id} textValue={`Continue ${fmt.dateTime(e.createdAt)}`}>
+              Continue {fmt.dateTime(e.createdAt)} · {e.config.participants.filter((p) => p.kind === 'llm').map((p) => p.name).join(', ')} · {fmt.count(totalNotes(e))} notes
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {!sources.length && <p className="text-xs text-muted-foreground">No earlier table has notes yet. They’re written after each game.</p>}
+      {src && (
+        <div className="space-y-2 text-xs text-muted-foreground">
+          {receiving.length ? (
+            <p>
+              {receiving.map((r, i) => (
+                <span key={r.to}>
+                  {i > 0 && (i === receiving.length - 1 ? ' and ' : ', ')}
+                  <span className="text-foreground font-medium">{r.to}</span> ({fmt.count(r.n)})
+                </span>
+              ))}{' '}
+              bring{receiving.length === 1 ? 's' : ''} their notes. Everyone else starts fresh.
+            </p>
+          ) : (
+            <p className="text-destructive">No one seated here played at that table, so no notes carry over. Seat the same models.</p>
+          )}
+          {!sameLineup && (
+            <Button variant="secondary" size="sm" onClick={() => onUsePlayers(src)}>
+              Seat that table’s players
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 const PREFERRED = ['system.ai.claude-sonnet-4-5', 'system.ai.gpt-5-4-mini', 'system.ai.gemini-3-5-flash'];
 
 function buildParticipants(seats: string[], models: ModelOption[]): Participant[] {
@@ -60,7 +135,7 @@ function NumberField({ id, label, value, onChange, min, max, hint }: { id: strin
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} type="number" inputMode="numeric" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} className="font-mono tabular" />
+      <Input id={id} type="number" inputMode="numeric" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} className="tabular" />
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
@@ -76,6 +151,9 @@ function SetupForm({ models }: { models: ModelOption[] }) {
   const [bigBlind, setBigBlind] = useState(20);
   const [minutes, setMinutes] = useState(30);
   const [memory, setMemory] = useState(true);
+  const [notesFrom, setNotesFrom] = useState(FRESH);
+  const history = usePolling(api.evaluations, 15000, 'evaluations-notes');
+  const sources = notesSources(history.data ?? []);
   const [seed, setSeed] = useState('christmas-eve');
   const [timeout, setTimeoutS] = useState(60);
   const [budget, setBudget] = useState(4);
@@ -104,7 +182,7 @@ function SetupForm({ models }: { models: ModelOption[] }) {
       reflectionBudget: memory ? reflect : 0,
       maxOutputTokens: 800,
       contextTokenBudget: 150_000,
-      memorySnapshotFrom: null,
+      memorySnapshotFrom: memory && notesFrom !== FRESH ? notesFrom : null,
     };
     try {
       const { id } = await api.create(config);
@@ -190,12 +268,23 @@ function SetupForm({ models }: { models: ModelOption[] }) {
           {mode === 'continuous' && <NumberField id="stack" label="Starting chips" value={stack} onChange={setStack} min={100} max={1_000_000} />}
           <NumberField id="bb" label="Big blind" value={bigBlind} onChange={setBigBlind} min={2} max={100_000} hint={`Small blind ${fmt.chips(Math.max(1, Math.floor(bigBlind / 2)))}`} />
         </div>
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-border p-3">
+        <div className="rounded-xl border border-border p-3 space-y-3">
+        <div className="flex items-center justify-between gap-4">
           <div>
             <Label htmlFor="memory">Long-term memory</Label>
             <p className="text-xs text-muted-foreground">Players keep notes on opponents between games.</p>
           </div>
           <Switch id="memory" checked={memory} onCheckedChange={setMemory} />
+        </div>
+        {memory && (
+          <NotesPicker
+            value={sources.some((e) => e.id === notesFrom) ? notesFrom : FRESH}
+            onChange={setNotesFrom}
+            sources={sources}
+            participants={participants}
+            onUsePlayers={(src) => setSeats(src.config.participants.map((p) => (p.kind === 'llm' && models.some((o) => o.model === p.model) ? p.model : HOUSE)))}
+          />
+        )}
         </div>
         <details className="rounded-xl border border-border p-3">
           <summary className="cursor-pointer text-sm font-semibold">Advanced</summary>
@@ -247,6 +336,7 @@ function PastGames() {
             </div>
             <div className="text-xs text-muted-foreground mt-0.5">
               {fmt.dateTime(e.createdAt)} · {fmt.count(e.gamesCompleted)} game{e.gamesCompleted === 1 ? '' : 's'} · {e.config.mode === 'continuous' ? 'all night' : `${e.config.handsPerGame} hands`}
+              {totalNotes(e) > 0 && ` · ${fmt.count(totalNotes(e))} notes`}
             </div>
           </Link>
         </li>

@@ -10,6 +10,8 @@ import { fmt } from '@/lib/format';
 import { sfx } from '@/lib/sound';
 import { PokerTable, seatColor } from '@/components/PokerTable';
 import { MindPanel } from '@/components/MindPanel';
+import { PlayerNotes, carriedIds } from '@/components/PlayerNotes';
+import { GameSummaries } from '@/components/GameSummaries';
 
 const STATUS: Record<EvaluationStatus, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
   pending: { label: 'Starting', variant: 'secondary' },
@@ -97,6 +99,11 @@ function TableView({ evalId }: { evalId: string }) {
   };
   const selectedId = selected ?? participants.find((p) => p.kind === 'llm')?.id ?? null;
   const player = table?.seats.find((s) => s.id === selectedId) ?? null;
+  const memoryOn = d?.evaluation.config.memoryEnabled ?? false;
+  const notes = usePolling(memoryOn ? () => api.memories(evalId) : null, 5000, `notes-${evalId}-${String(memoryOn)}`);
+  const sourceId = d?.evaluation.config.memorySnapshotFrom ?? null;
+  const sourceEval = usePolling(sourceId ? () => api.evaluation(sourceId) : null, null, `notes-src-${sourceId ?? ''}`);
+  const source = sourceId ? { id: sourceId, label: sourceEval.data ? fmt.dateTime(sourceEval.data.evaluation.createdAt) : 'earlier' } : null;
   const [busy, setBusy] = useState(false);
   const [rematchError, setRematchError] = useState<{ text: string; runningId: string | null } | null>(null);
   useSounds(events, streamStatus === 'live');
@@ -168,6 +175,19 @@ function TableView({ evalId }: { evalId: string }) {
             {participants.map((p) => p.name).join(' · ')}
             {ev.gamesCompleted > 0 && ` · ${fmt.count(ev.gamesCompleted)} game${ev.gamesCompleted === 1 ? '' : 's'} finished`}
           </p>
+          {source && (
+            <p className="text-sm text-muted-foreground mt-1">
+              Continues the notes from the{' '}
+              <Link to={`/eval/${source.id}`} className="underline underline-offset-2 text-foreground">
+                {source.label}
+              </Link>{' '}
+              table
+              {notes.data && (() => {
+                const n = participants.reduce((sum, p) => sum + carriedIds(notes.data, p.id).size, 0);
+                return n > 0 ? ` · ${fmt.count(n)} note${n === 1 ? '' : 's'} carried over` : '';
+              })()}
+            </p>
+          )}
           {ev.error && <p className="text-sm text-destructive mt-1">{ev.error}</p>}
           {rematchError && (
             <p className="text-sm text-destructive mt-1" role="alert">
@@ -243,6 +263,15 @@ function TableView({ evalId }: { evalId: string }) {
               {table.ended.incompleteReason && <span className="text-muted-foreground"> · {table.ended.incompleteReason}</span>}
             </div>
           )}
+          {table?.ended && (
+            <GameSummaries
+              events={events}
+              participants={participants}
+              stacks={Object.fromEntries(table.seats.map((s) => [s.id, s.stack]))}
+              waiting={games.find((g) => g.id === gameId)?.status === 'running'}
+              onPick={selectSeat}
+            />
+          )}
         </section>
 
         {panelOpen ? (
@@ -257,6 +286,20 @@ function TableView({ evalId }: { evalId: string }) {
                 events={events}
                 player={player}
                 canAsk={d.canAsk}
+                notesCount={player ? (notes.data?.memories ?? []).filter((m) => m.participantId === player.id).length : 0}
+                notes={
+                  player && (
+                    <PlayerNotes
+                      key={player.id}
+                      participantId={player.id}
+                      isHouse={player.kind === 'baseline'}
+                      memoryEnabled={ev.config.memoryEnabled}
+                      data={notes.data}
+                      loading={notes.loading}
+                      source={source}
+                    />
+                  )
+                }
                 action={
                   <Button
                     variant="ghost"

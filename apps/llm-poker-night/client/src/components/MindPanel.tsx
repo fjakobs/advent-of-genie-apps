@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Badge, Button, Checkbox, Empty, EmptyDescription, EmptyHeader, EmptyTitle, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from '@databricks/appkit-ui/react';
-import { AlertTriangle, BookOpen, Brain, Database, Eye, MessageCircleQuestion, Send, Zap } from 'lucide-react';
+import { AlertTriangle, BookOpen, Brain, Database, Eye, MessageCircleQuestion, NotebookPen, Send, Zap } from 'lucide-react';
 import type { StoredEvent } from '../../../shared/types/poker';
 import type { SeatState } from '@/lib/gameState';
 import { buildMind, type MindItem, type MindTurn, type NoteInfluence } from '@/lib/gameState';
@@ -40,7 +40,7 @@ function Item({ item, showRaw }: { item: MindItem; showRaw: boolean }) {
       // The failure itself is shown as its own line, so call details only appear with the raw view on.
       if (!showRaw) return null;
       return (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground font-mono tabular">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular">
           <Zap className="size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
             Call {item.callNo} · {fmt.ms(item.latencyMs)} · {fmt.tokens(item.inputTokens)} in / {fmt.tokens(item.outputTokens)} out
@@ -154,7 +154,7 @@ function Thoughts({ turns, isHouse }: { turns: MindTurn[]; isHouse: boolean }) {
             <div className="flex items-center justify-between gap-2">
               <h4 className="text-xs font-semibold text-muted-foreground">{turnTitle(t)}</h4>
               {t.elapsedMs !== null && (
-                <span className="text-xs font-mono tabular text-muted-foreground">
+                <span className="text-xs tabular text-muted-foreground">
                   {fmt.ms(t.elapsedMs)}
                   {t.calls > 0 && ` · ${t.calls} call${t.calls === 1 ? '' : 's'}`}
                 </span>
@@ -237,9 +237,9 @@ function Ask({ evaluationId, player, history, canAsk }: { evaluationId: string; 
         {all.map((x) => (
           <li key={x.key} className="space-y-1.5">
             <div className="ml-8 rounded-xl rounded-br-sm bg-secondary px-3 py-2 text-sm">{x.question}</div>
-            <div className="mr-4 rounded-xl rounded-bl-sm border border-border px-3 py-2 text-sm" style={{ borderLeft: `3px solid ${seatColor(player.color)}` }}>
+            <div className="mr-4 rounded-xl rounded-bl-sm border border-border border-l-4 px-3 py-2 text-sm" style={{ borderLeftColor: seatColor(player.color) }}>
               {x.answer ? <p className="whitespace-pre-wrap break-words leading-relaxed">{x.answer.replace(/\*\*/g, '')}</p> : <p className="text-destructive">{x.error ?? 'No answer.'}</p>}
-              {x.latencyMs !== null && <div className="mt-1 text-xs font-mono tabular text-muted-foreground">{fmt.ms(x.latencyMs)}</div>}
+              {x.latencyMs !== null && <div className="mt-1 text-xs tabular text-muted-foreground">{fmt.ms(x.latencyMs)}</div>}
             </div>
           </li>
         ))}
@@ -301,6 +301,8 @@ export function MindPanel({
   player,
   canAsk,
   action,
+  notes,
+  notesCount,
 }: {
   evaluationId: string;
   events: StoredEvent[];
@@ -308,6 +310,10 @@ export function MindPanel({
   canAsk: boolean;
   /** Shown at the right of the header (the hide-panel button). */
   action?: ReactNode;
+  /** The player's notebook (Notes tab). */
+  notes?: ReactNode;
+  /** Notes it holds, shown on the tab. */
+  notesCount?: number;
 }) {
   const mind = player ? buildMind(events, player.id) : null;
   const [tab, setTab] = useState('thoughts');
@@ -332,7 +338,7 @@ export function MindPanel({
           <span className="size-3 rounded-full shrink-0" style={{ background: seatColor(player.color) }} />
           <div className="min-w-0 flex-1">
             <h3 className="font-bold leading-tight truncate">{player.name}</h3>
-            <p className="text-xs text-muted-foreground truncate font-mono">{player.kind === 'baseline' ? 'House player' : player.model.replace(/^system\.ai\./, '')}</p>
+            <p className="text-xs text-muted-foreground truncate" title={player.kind === 'baseline' ? undefined : player.model}>{player.kind === 'baseline' ? 'House player · fixed rules' : 'AI player'}</p>
           </div>
           {action}
         </div>
@@ -344,6 +350,12 @@ export function MindPanel({
             <MessageCircleQuestion className="size-4" aria-hidden /> Ask
             {history.length > 0 && <span className="font-mono text-xs text-muted-foreground">{history.length}</span>}
           </TabsTrigger>
+          {notes && (
+            <TabsTrigger value="notes" className="flex-1 gap-1.5" aria-label={notesCount ? `Notes, ${notesCount}` : 'Notes'}>
+              <NotebookPen className="size-4" aria-hidden /> Notes
+              {notesCount ? <span className="font-mono text-xs text-muted-foreground">{notesCount}</span> : null}
+            </TabsTrigger>
+          )}
         </TabsList>
       </div>
         <TabsContent value="thoughts" className="mt-3">
@@ -352,6 +364,11 @@ export function MindPanel({
         <TabsContent value="ask" className="mt-3">
           <Ask key={player.id} evaluationId={evaluationId} player={player} history={history} canAsk={canAsk} />
         </TabsContent>
+        {notes && (
+          <TabsContent value="notes" className="mt-3">
+            {notes}
+          </TabsContent>
+        )}
     </Tabs>
   );
 }

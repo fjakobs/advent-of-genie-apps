@@ -688,3 +688,39 @@ do a quick integration test with each model to make sure they are all working
 ## 2026-12-17 15:24 UTC
 
 maybe just filter out the broken ones
+
+## 2026-12-18 09:49 UTC
+
+Let lobby nights continue a previous table's notes
+
+## 2026-12-18 10:34 UTC
+
+Show carried-over notes on the table
+
+## 2026-12-18 10:34 UTC
+
+after the game have each agent show a one paragraph summary of their strategy, how they see the other players and who they think is the striongest player at the table
+
+## 2026-12-18 10:45 UTC
+
+/polish
+
+## 2026-12-18 11:06 UTC
+
+where can i see the final summary of each player? It should be show in the main playing screen after the game ends
+
+## 2026-12-18 11:06 UTC
+
+nevermind, i found it
+
+## 2026-12-18 11:06 UTC
+
+remove neon and ergo from the list of mmodels
+
+## 2026-12-18 11:11 UTC
+
+how is "house" implemented?
+
+## 2026-12-18 11:16 UTC
+
+summary more in a bullet point style.

@@ -67,6 +67,36 @@ export interface EvaluationSummary {
   gamesIncomplete: number;
   currentGameId: string | null;
   error: string | null;
+  /** Long-term notes each participant holds at the end of this run, by participant id. */
+  noteCounts: Record<string, number>;
+}
+
+/**
+ * Which earlier player hands their notes to which new player (source id → target id).
+ * Same seat and model first, then the same model in any seat; each source is used once.
+ */
+export function noteHandover(target: Participant[], source: Participant[]): Map<string, string> {
+  const mapping = new Map<string, string>();
+  const used = new Set<string>();
+  const llm = (p: Participant) => p.kind === 'llm';
+  for (const p of target.filter(llm)) {
+    const s = source.find((x) => llm(x) && x.id === p.id && x.model === p.model);
+    if (s) {
+      mapping.set(s.id, p.id);
+      used.add(s.id);
+    }
+  }
+  const placed = new Set(mapping.values());
+  for (const p of target.filter(llm)) {
+    if (placed.has(p.id)) continue;
+    const s = source.find((x) => llm(x) && !used.has(x.id) && x.model === p.model);
+    if (s) {
+      mapping.set(s.id, p.id);
+      used.add(s.id);
+      placed.add(p.id);
+    }
+  }
+  return mapping;
 }
 
 export type GameStatus = 'running' | 'completed' | 'incomplete';
@@ -185,7 +215,23 @@ export type GameEvent =
       cited: { id: string; header: string }[];
     }
   /** A spectator asked a player a question in a private side conversation; never shown to any player. */
-  | { type: 'spectator_question'; participantId: string; question: string; answer: string | null; error: string | null; latencyMs: number };
+  | { type: 'spectator_question'; participantId: string; question: string; answer: string | null; error: string | null; latencyMs: number }
+  /** After a game: the player's own one-paragraph take — its strategy, its read on the others, who it thinks is strongest. */
+  | {
+      type: 'game_summary';
+      participantId: string;
+      gameNo: number;
+      /** Prose fallback (older games, or a model that answered in plain text). */
+      summary: string | null;
+      strongestId: string | null;
+      error: string | null;
+      latencyMs: number;
+      /** Bullets on its own strategy. */
+      strategy?: string[];
+      /** One bullet per opponent (participantId null when the name couldn't be matched). */
+      reads?: { participantId: string | null; text: string }[];
+      strongestWhy?: string | null;
+    };
 
 /** Answer to a spectator's question to one player. */
 export interface AskResult {

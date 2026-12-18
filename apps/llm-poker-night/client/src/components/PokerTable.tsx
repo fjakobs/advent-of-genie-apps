@@ -64,7 +64,7 @@ function Seat({
       >
         <div className="flex items-center gap-2">
           <span className="size-2.5 rounded-full shrink-0" style={{ background: seatColor(s.color) }} />
-          <span className="font-semibold text-sm truncate">{s.name}</span>
+          <span className="font-semibold text-sm truncate" title={s.name}>{s.name}</span>
           {isButton && (
             <span className="ml-auto shrink-0 size-5 rounded-full text-xs font-bold grid place-items-center" style={{ background: 'var(--color-ivory)', color: 'var(--color-navy)' }} title="Dealer button">
               D
@@ -72,7 +72,7 @@ function Seat({
           )}
         </div>
         <div className="flex items-center justify-between mt-0.5 text-xs">
-          <span className="font-mono tabular text-accent">{fmt.chips(s.stack)}</span>
+          <span className="tabular text-accent">{fmt.chips(s.stack)}</span>
           <span className="text-muted-foreground truncate ml-2">
             {acting ? (
               <span className="inline-flex gap-0.5" aria-label="Thinking">
@@ -150,7 +150,7 @@ export function PokerTable({
               {winLine}
             </div>
           ) : (
-            table.pot > 0 && <div className="font-mono tabular text-sm rounded-full px-3 py-1 bg-background/70">Pot {fmt.chips(table.pot)}</div>
+            table.pot > 0 && <div className="tabular text-sm rounded-full px-3 py-1 bg-background/70">Pot {fmt.chips(table.pot)}</div>
           )}
         </div>
       </div>
@@ -183,7 +183,7 @@ export function PokerTable({
             style={{ left: `${pos.left}%`, top: `${pos.top}%` }}
           >
             <ChipStack amount={s.bet} size={20} className="chip-shadow" />
-            <span className="text-xs font-mono tabular rounded-full px-1.5 bg-background/70">{fmt.chips(s.bet)}</span>
+            <span className="text-xs tabular rounded-full px-1.5 bg-background/70">{fmt.chips(s.bet)}</span>
           </div>
         );
       })}
