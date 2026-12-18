@@ -1,4 +1,4 @@
-# The Infinite Snow Globe
+# Day 20 — The Infinite Snow Globe
 
 A real-time 3D Christmas demoscene piece: the camera flies through the glass of a snow globe into the world inside it (an Alpine village, a frozen kingdom, Santa's clockwork workshop), finds the next globe there, and flies on, in a seamless 90-second loop. Each globe renders its destination world live through a portal camera, and a Web Audio soundtrack gives each world its own theme. An editor panel lets you adjust the camera path and each world's look, and save them for everyone who opens the app.
 

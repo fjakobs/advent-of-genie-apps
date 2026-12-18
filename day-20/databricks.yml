@@ -1,5 +1,5 @@
 bundle:
-  name: aogc-infinite-snow-globe
+  name: aogc-day-20
 
 # The builder chat documents the app; they aren't app code.
 sync:
@@ -10,7 +10,7 @@ sync:
 variables:
   app_name:
     description: Name of the Databricks App (unique per workspace)
-    default: aogc-infinite-snow-globe
+    default: aogc-day-20
 
 resources:
   apps:

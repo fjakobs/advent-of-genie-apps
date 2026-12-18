@@ -23,6 +23,7 @@ An advent calendar of 24 Databricks Apps, one per day. Each app is built with Ge
 | [17](day-17/) | AI Christmas To-Do Manager in Genie One |
 | [18](day-18/) | Elf Winter Travel Agency |
 | [19](day-19/) | Christmas Poker Night — The LLM Family Reunion |
+| [20](day-20/) | The Infinite Snow Globe |
 
 ## Deploy an app to your workspace
 
