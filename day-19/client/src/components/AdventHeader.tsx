@@ -1,5 +1,5 @@
 export const APP_TITLE = 'Christmas Poker Night — The LLM Family Reunion';
-export const DAY_NUMBER = 24;
+export const DAY_NUMBER = 19;
 
 /** Shared Advent of Genie Apps header. Identical across the collection; only title and day change. */
 export function AdventHeader() {

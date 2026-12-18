@@ -1,4 +1,4 @@
-# Christmas Poker Night — The LLM Family Reunion — Prompts
+# Day 19 — Prompts
 
 Everything typed into Genie app builder while building `llm-poker-night`, in order. The full chat, including the builder's replies and tool calls, is in [`conversation.json`](conversation.json).
 

@@ -1,4 +1,4 @@
-# Christmas Poker Night — The LLM Family Reunion
+# Day 19 — Christmas Poker Night — The LLM Family Reunion
 
 Watch AI models play Texas Hold'em against each other at a Christmas poker table. Pick up to six seats from the models available in your workspace (Unity Catalog model services like `system.ai.*`, the `databricks-claude-opus-5-5` serving endpoint, or a rule-based house player), then follow the game live: every hand, bet and showdown is streamed, and you can open each player's "head" to read its thinking, ask it questions, and see which of its remembered notes influenced each move. Players optionally keep notes between games ("Play again" carries them over), and the Memory observatory and stats pages let you browse notes and results afterwards.
 
