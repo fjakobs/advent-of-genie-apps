@@ -9,6 +9,6 @@ env:
   # Chat model behind AI Gateway, called as the signed-in user (model-serving scope).
   - name: LLM_ENDPOINT
     value: "databricks-claude-haiku-4-5"
-  # Day shown in the shared Advent of Genie header ("DAY 24 / 24").
+  # Day shown in the shared Advent of Genie Apps header ("DAY 18 / 24").
   - name: ADVENT_DAY
-    value: "24"
+    value: "18"

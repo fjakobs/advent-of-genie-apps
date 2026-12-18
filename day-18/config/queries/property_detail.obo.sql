@@ -14,6 +14,6 @@ SELECT
   to_json(e.desc_features_not_in_amenities) AS described_only_json,
   e.marketing_description, e.marketing_source, e.holiday_suitability, e.guest_fit,
   e.description_has_template_gap
-FROM main.aogc_elf_winter_travel.elf_property_catalogue c
-LEFT JOIN main.aogc_elf_winter_travel.elf_property_enriched e ON e.property_id = c.property_id
+FROM main.aogc_day_18.elf_property_catalogue c
+LEFT JOIN main.aogc_day_18.elf_property_enriched e ON e.property_id = c.property_id
 WHERE c.property_id = :property_id

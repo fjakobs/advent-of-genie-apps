@@ -1,4 +1,4 @@
-# Elf Winter Travel Agency
+# Day 18 — Elf Winter Travel Agency
 
 A boutique holiday planner for Santa's elves: search sample-derived stays in natural language, explore source-grounded travel brochures, save plans and create a simulated reservation voucher. Imagery is illustrative and reservations are not real.
 Built with AppKit, React, SQL and Lakebase; AI personalization uses the `databricks-claude-haiku-4-5` endpoint on behalf of the signed-in user.
@@ -20,7 +20,7 @@ The extra import is required before the first start because the app's build gene
 The bundle grants the app service principal `USE_SCHEMA` and `SELECT`. If the principal lacks `USE_CATALOG` on the chosen catalog, a catalog administrator must grant it:
 
 ```sh
-SP=$(databricks apps get aogc-elf-winter-travel -o json | jq -r .service_principal_client_id)
+SP=$(databricks apps get aogc-day-18 -o json | jq -r .service_principal_client_id)
 databricks grants update catalog <catalog> --json "{\"changes\":[{\"principal\":\"$SP\",\"add\":[\"USE_CATALOG\"]}]}"
 ```
 

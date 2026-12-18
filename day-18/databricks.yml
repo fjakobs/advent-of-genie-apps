@@ -1,5 +1,5 @@
 bundle:
-  name: aogc-elf-winter-travel
+  name: aogc-day-18
 
 sync:
   exclude:
@@ -10,16 +10,16 @@ sync:
 variables:
   app_name:
     description: Name of the Databricks App
-    default: aogc-elf-winter-travel
+    default: aogc-day-18
   lakebase_project_id:
     description: Lakebase project ID
-    default: aogc-elf-winter-travel
+    default: aogc-day-18
   catalog:
     description: Existing catalog in which to create the travel-data schema
     default: main
   schema:
     description: Schema for the app's sample-derived travel data
-    default: aogc_elf_winter_travel
+    default: aogc_day_18
 
 resources:
   sql_warehouses:
@@ -67,7 +67,7 @@ resources:
           - name: LLM_ENDPOINT
             value: databricks-claude-haiku-4-5
           - name: ADVENT_DAY
-            value: '24'
+            value: '18'
           - name: TRAVEL_DATA_SCHEMA
             value: ${var.catalog}.${resources.schemas.travel_data.name}
       resources:

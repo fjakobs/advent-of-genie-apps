@@ -2,7 +2,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-const target = process.env.TRAVEL_DATA_SCHEMA?.trim() || 'main.aogc_elf_winter_travel';
+const target = process.env.TRAVEL_DATA_SCHEMA?.trim() || 'main.aogc_day_18';
 if (!/^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$/.test(target)) {
   throw new Error('TRAVEL_DATA_SCHEMA must be <catalog>.<schema>');
 }

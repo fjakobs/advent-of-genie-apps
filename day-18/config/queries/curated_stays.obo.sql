@@ -4,7 +4,7 @@
 WITH facts AS (
   SELECT destination, fact_type, name, evidence_quote, climate,
          lower(concat_ws(' ', name, detail, evidence_quote)) AS txt
-  FROM main.aogc_elf_winter_travel.elf_destination_facts
+  FROM main.aogc_day_18.elf_destination_facts
   WHERE fact_status = 'verified_fact'
 ),
 collections AS (
@@ -29,7 +29,7 @@ best AS (
          row_number() OVER (PARTITION BY col.collection, c.destination
                             ORDER BY coalesce(c.avg_rating, 0) * least(c.review_count, 6) DESC, c.property_id) AS rn
   FROM collections col
-  JOIN main.aogc_elf_winter_travel.elf_property_catalogue c ON c.destination = col.destination
+  JOIN main.aogc_day_18.elf_property_catalogue c ON c.destination = col.destination
 ),
 ranked AS (
   SELECT *, row_number() OVER (PARTITION BY collection ORDER BY coalesce(avg_rating, 0) * least(review_count, 6) DESC, property_id) AS crank
