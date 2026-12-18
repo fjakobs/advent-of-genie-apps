@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Director, DirectorState } from './cinematic/director';
+import { BrandWatermark } from './branding/BrandWatermark';
 import { BrandHeader } from './components/BrandHeader';
 import { EditorPanel } from './components/EditorPanel';
 import { Experience } from './components/Experience';
@@ -12,6 +13,13 @@ export default function App() {
   const [latest, setLatest] = useState<DirectorState | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [idle, setIdle] = useState(false);
+  const [logoOn, setLogoOn] = useState(() => window.localStorage.getItem('snowglobe.logo') !== 'off');
+  const toggleLogo = (): void => {
+    setLogoOn((on) => {
+      window.localStorage.setItem('snowglobe.logo', on ? 'off' : 'on');
+      return !on;
+    });
+  };
 
   const state = director ? latest : null;
 
@@ -66,8 +74,9 @@ export default function App() {
 
   return (
     <main className={`relative h-full w-full overflow-hidden bg-background text-foreground ${hidden ? 'cursor-none' : ''}`}>
+      {logoOn && <BrandWatermark />}
       <Experience onDirector={setDirector} />
-      {state && <BrandHeader world={state.world} hidden={hidden} inset={editorOpen} />}
+      {state && <BrandHeader hidden={hidden} inset={editorOpen} />}
       {director && state && (
         <PlaybackControls
           director={director}
@@ -76,6 +85,8 @@ export default function App() {
           hidden={hidden}
           editorOpen={editorOpen}
           onToggleEditor={() => setEditorOpen((o) => !o)}
+          logoOn={logoOn}
+          onToggleLogo={toggleLogo}
         />
       )}
       {director && state && editorOpen && <EditorPanel director={director} state={state} onClose={() => setEditorOpen(false)} />}

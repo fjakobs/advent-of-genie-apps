@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { TrackSampler } from '../cinematic/track';
+import { discDot } from '../engine/textures';
 import { WORLD_RING, type WorldId, type World } from '../engine/types';
 
 /**
@@ -9,8 +10,8 @@ import { WORLD_RING, type WorldId, type World } from '../engine/types';
 export class SplineView {
   private readonly groups: Record<WorldId, THREE.Group>;
   private readonly lineMat = new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.85, fog: false, depthTest: true });
-  private readonly keyMat = new THREE.PointsMaterial({ color: 0xffffff, size: 9, sizeAttenuation: false, fog: false });
-  private readonly activeMat = new THREE.PointsMaterial({ color: 0xff7a59, size: 14, sizeAttenuation: false, fog: false });
+  private readonly keyMat = new THREE.PointsMaterial({ color: 0xffffff, size: 10, sizeAttenuation: false, fog: false, map: discDot(), transparent: true, alphaTest: 0.35, depthWrite: false });
+  private readonly activeMat = new THREE.PointsMaterial({ color: 0xff7a59, size: 15, sizeAttenuation: false, fog: false, map: discDot(), transparent: true, alphaTest: 0.35, depthWrite: false });
   private readonly marker: Record<WorldId, THREE.Points>;
   private visible = false;
   private geoms: Record<WorldId, THREE.BufferGeometry[]> = { alpine: [], frozen: [], workshop: [] };

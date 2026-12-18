@@ -128,9 +128,19 @@ function star(): THREE.BufferGeometry {
   return g;
 }
 
-export function createChristmasTree(base: THREE.Vector3, snowMat: THREE.Material): ChristmasTree {
+export interface ChristmasTreeOptions {
+  /** Indoors: no snow on the boughs, a tree skirt instead of a snow mound, no presents. */
+  indoor?: boolean;
+  /** Uniform scale; the outdoor tree is 16 m tall at 1. */
+  scale?: number;
+}
+
+export function createChristmasTree(base: THREE.Vector3, snowMat: THREE.Material, opts: ChristmasTreeOptions = {}): ChristmasTree {
+  const indoor = opts.indoor ?? false;
+  const scale = opts.scale ?? 1;
   const group = new THREE.Group();
   group.position.copy(base);
+  group.scale.setScalar(scale);
   const rnd = mulberry32(1225);
   const needles: Mesher = { pos: [], col: [], uv: [], idx: [] };
   const snow: Mesher = { pos: [], col: [], uv: [], idx: [] };
@@ -219,7 +229,7 @@ export function createChristmasTree(base: THREE.Vector3, snowMat: THREE.Material
 
       // Snow lying along the top, ragged, heavier low and on the outside.
       const cover = rnd();
-      if (cover < 0.88) {
+      if (!indoor && cover < 0.88) {
         const amount = 0.55 + 0.45 * rnd();
         const end = 0.55 + rnd() * 0.4;
         tube(
@@ -301,12 +311,37 @@ export function createChristmasTree(base: THREE.Vector3, snowMat: THREE.Material
   wood.castShadow = true;
   group.add(wood);
 
-  // Snow mound around the foot.
-  const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 10, 0, Math.PI * 2, 0, Math.PI / 2), snowMat);
-  mound.scale.set(4.6, 0.45, 4.2);
-  mound.position.y = -0.2;
-  mound.receiveShadow = true;
-  group.add(mound);
+  if (indoor) {
+    // Velvet skirt with a fur trim, and a brass-banded wooden tub.
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 0.12, 40), new THREE.MeshStandardMaterial({ color: 0x7a0f18, roughness: 0.95 }));
+    skirt.position.y = 0.06;
+    skirt.receiveShadow = true;
+    const fur = new THREE.Mesh(new THREE.TorusGeometry(4.5, 0.22, 8, 48), new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 1 }));
+    fur.rotation.x = Math.PI / 2;
+    fur.position.y = 0.15;
+    fur.receiveShadow = true;
+    const tub = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.2, 1.8, 24), new THREE.MeshStandardMaterial({ color: 0x5a3018, roughness: 0.7 }));
+    tub.position.y = 0.9;
+    tub.castShadow = tub.receiveShadow = true;
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0xc49a4a, metalness: 1, roughness: 0.3 });
+    for (const [y, r] of [
+      [0.35, 1.27],
+      [1.45, 1.46],
+    ]) {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(r ?? 1.3, 0.06, 6, 32), bandMat);
+      band.rotation.x = Math.PI / 2;
+      band.position.y = y ?? 0.5;
+      group.add(band);
+    }
+    group.add(skirt, fur, tub);
+  } else {
+    // Snow mound around the foot.
+    const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 10, 0, Math.PI * 2, 0, Math.PI / 2), snowMat);
+    mound.scale.set(4.6, 0.45, 4.2);
+    mound.position.y = -0.2;
+    mound.receiveShadow = true;
+    group.add(mound);
+  }
 
   // --- Baubles ----------------------------------------------------------------
   const palette = [0xb3121f, 0xd4a537, 0xc8ced8, 0x1d3f8a, 0x7a1430, 0xd4a537, 0xb3121f, 0x2f6b3a, 0xe8dcc6];
@@ -381,24 +416,25 @@ export function createChristmasTree(base: THREE.Vector3, snowMat: THREE.Material
 
   // --- Fairy lights scattered along the boughs ----------------------------------
   const warm = [0xffc46b, 0xffd890, 0xffb347, 0xfff1c1, 0xffc46b, 0xff4040, 0x5ab0ff, 0xffd890];
-  const bulbs = twinkleBulbs(along.filter(() => rnd() < 0.72).map((a) => a.p), 0.065, 31, warm);
+  const bulbs = twinkleBulbs(along.filter(() => rnd() < 0.72).map((a) => a.p), 0.065 * scale, 31, warm);
   group.add(bulbs.mesh);
 
   // --- Star ------------------------------------------------------------------------
   const starMesh = new THREE.Mesh(
     star(),
-    new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: new THREE.Color(1, 0.72, 0.28), emissiveIntensity: 3, metalness: 0.6, roughness: 0.3 }),
+    new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: new THREE.Color(1, 0.72, 0.28), emissiveIntensity: indoor ? 1.2 : 3, metalness: 0.6, roughness: 0.3 }),
   );
   const topAt = lean(1).add(new THREE.Vector3(0, H + 0.55, 0));
   starMesh.position.copy(topAt);
   group.add(starMesh);
   const halo = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: softDot(), color: new THREE.Color(1.6, 1.1, 0.5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }),
+    new THREE.SpriteMaterial({ map: softDot(), color: indoor ? new THREE.Color(0.45, 0.32, 0.15) : new THREE.Color(1.6, 1.1, 0.5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }),
   );
-  halo.scale.setScalar(4.2);
+  halo.scale.setScalar(indoor ? 2.4 : 4.2);
   halo.position.copy(topAt);
   group.add(halo);
 
+  if (!indoor) {
   // --- Presents in the snow ---------------------------------------------------------
   const wraps: [number, number][] = [
     [0xb3121f, 0xe0b44a],
@@ -436,6 +472,8 @@ export function createChristmasTree(base: THREE.Vector3, snowMat: THREE.Material
   gifts.castShadow = true;
   gifts.receiveShadow = true;
   group.add(gifts);
+
+  }
 
   return {
     group,

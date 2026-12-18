@@ -6,6 +6,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { patchFogChunks } from './atmosphere';
 import { clamp, lerp, smoothstep } from './noise';
 import { FilmFinishPass, WorldPass } from './passes';
+import { createSanitizePass, repairNormals } from './sanitize';
 import { PortalLink, sphereFootprint, type Footprint } from './portals/PortalLink';
 import {
   DEFAULT_WORLD_PARAMS,
@@ -104,6 +105,7 @@ export class Engine {
       frozen: factories.frozen(ctx),
       workshop: factories.workshop(ctx),
     };
+    for (const id of WORLD_RING) repairNormals(this.worlds[id].scene);
     this.links = {
       alpine: new PortalLink(this.worlds.alpine, this.worlds[nextWorld('alpine')]),
       frozen: new PortalLink(this.worlds.frozen, this.worlds[nextWorld('frozen')]),
@@ -120,6 +122,7 @@ export class Engine {
     const main = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, main);
     this.composer.addPass(new WorldPass((target) => this.drawFrame(target)));
+    this.composer.addPass(createSanitizePass());
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.6, 0.82);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
