@@ -199,3 +199,11 @@ and please revert to the initial scene and camera movement
 ## 2026-12-12 21:12 UTC
 
 for the default cameraflow in liquid universe i want to have the fractal more in the center of the screen as opposed to only have it on the right bottom sid
+
+## 2026-12-12 21:25 UTC
+
+what contols if i can manually move the camera. most of the time the contrls are disabled
+
+## 2026-12-18 08:30 UTC
+
+create a re-usable skill for the databricks logo overlay so I can embed it in other apps. place the skill into the app code and commit it
