@@ -6,7 +6,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-const DEFAULT = 'main.aogc_santa_letters_archive';
+const DEFAULT = 'main.aogc_day_21';
 const target = process.env.LETTERS_SCHEMA?.trim() || DEFAULT;
 if (!/^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$/.test(target)) {
   console.error(`LETTERS_SCHEMA must look like <catalog>.<schema>, got "${target}"`);

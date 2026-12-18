@@ -1,5 +1,5 @@
 bundle:
-  name: aogc-santa-letters-archive
+  name: aogc-day-21
 
 # The builder chat documents the app; it isn't app code. (pipeline/ stays in sync:
 # the pipeline job runs the notebooks from there.)
@@ -11,13 +11,13 @@ sync:
 variables:
   app_name:
     description: Name of the Databricks App (unique per workspace)
-    default: aogc-santa-letters-archive
+    default: aogc-day-21
   catalog:
     description: Existing Unity Catalog catalog for the pipeline's tables
     default: main
   schema:
     description: Schema the bundle creates for the pipeline's tables
-    default: aogc_santa_letters_archive
+    default: aogc_day_21
 
 resources:
   sql_warehouses:

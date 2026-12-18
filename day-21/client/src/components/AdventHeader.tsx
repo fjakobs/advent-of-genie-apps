@@ -4,7 +4,7 @@
  */
 export const APP_TITLE = 'Santa’s Mailroom — Christmas Wishes Through Time';
 /** Day of the Advent of Genie collection this app belongs to. */
-export const DAY_NUMBER = 24;
+export const DAY_NUMBER = 21;
 
 export function AdventHeader() {
   const day = String(DAY_NUMBER).padStart(2, '0');

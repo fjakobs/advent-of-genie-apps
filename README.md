@@ -24,6 +24,7 @@ An advent calendar of 24 Databricks Apps, one per day. Each app is built with Ge
 | [18](day-18/) | Elf Winter Travel Agency |
 | [19](day-19/) | Christmas Poker Night — The LLM Family Reunion |
 | [20](day-20/) | The Infinite Snow Globe |
+| [21](day-21/) | Santa's Mailroom — Christmas Wishes Through Time |
 
 ## Deploy an app to your workspace
 

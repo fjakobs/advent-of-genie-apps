@@ -1,4 +1,4 @@
-# Santa's Mailroom — Christmas Wishes Through Time — Prompts
+# Day 21 — Prompts
 
 Everything typed into Genie app builder while building `santa-letters-archive`, in order. The full chat, including the builder's replies and tool calls, is in [`conversation.json`](conversation.json).
 

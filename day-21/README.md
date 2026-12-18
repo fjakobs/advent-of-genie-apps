@@ -1,9 +1,9 @@
-# Santa's Mailroom — Christmas Wishes Through Time
+# Day 21 — Santa's Mailroom — Christmas Wishes Through Time
 
 An immersive archive of authentic children's letters to Santa Claus printed in the Denton Record-Chronicle between 1909 and 1923. The Mailroom browses and searches the ~2,700 transcribed letters; the Time Machine charts how Christmas wishes changed over fifteen years; and the signature Dear Santa experience reads a modern child's letter with AI, then finds the three historical letters whose wishes are closest, side by side with an explanation of what children across a century share. Sixteen letters are also shown next to their original newspaper scans.
 
 - **Stack:** AppKit (TypeScript, Express, React). The queries in `config/queries/` and the Dear Santa AI Gateway calls run as the signed-in user.
-- **Resources the bundle creates:** a serverless 2X-Small SQL warehouse (auto-stops after 5 minutes), the schema `<catalog>.aogc_santa_letters_archive` (catalog `main` by default), the pipeline job, and the app.
+- **Resources the bundle creates:** a serverless 2X-Small SQL warehouse (auto-stops after 5 minutes), the schema `<catalog>.aogc_day_21` (catalog `main` by default), the pipeline job, and the app.
 - **Data:** the pipeline job downloads the public Denton Public Library PDF (`dentonpl.com`), extracts and cleans the letters, enriches them with AI functions (`ai_extract`, `ai_embed`, `ai_query`), and builds the analytics views — all from public sources, so it works in any workspace. The notebook sources and their documentation are in [`pipeline/`](pipeline/) (Databricks SOURCE format `.py`, so Jobs can run them; Jupyter `.ipynb` exports don't survive the workspace round-trip on this platform version). The scan images the app serves are bundled static assets in `client/public/archive-scans/`.
 - **How it was built:** the prompts typed into Genie app builder are in [`prompts.md`](prompts.md), and the full builder chat is in [`conversation.json`](conversation.json). The data pipeline notebooks were written separately, before the app.
 
@@ -33,7 +33,7 @@ Deploy in this order — the app's build checks its queries against the pipeline
 3. **Let the app use the catalog.** The bundle grants the app's service principal `USE SCHEMA` and `SELECT` on the schema, but it can't grant `USE CATALOG` on the catalog. Many workspaces give that to all account users on `main`. If yours doesn't, grant it once:
 
    ```bash
-   SP=$(databricks apps get aogc-santa-letters-archive -o json | jq -r .service_principal_client_id)
+   SP=$(databricks apps get aogc-day-21 -o json | jq -r .service_principal_client_id)
    databricks grants update catalog <cat> --json "{\"changes\":[{\"principal\":\"$SP\",\"add\":[\"USE_CATALOG\"]}]}"
    ```
 
