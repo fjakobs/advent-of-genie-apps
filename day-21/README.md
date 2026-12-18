@@ -25,7 +25,7 @@ Deploy in this order — the app's build checks its queries against the pipeline
 2. **Run the letter pipeline.**
 
    ```bash
-   databricks bundle run pipeline    # about 15 minutes
+   databricks bundle run pipeline    # up to an hour (50 minutes on a fresh workspace)
    ```
 
    The job runs the notebooks from `pipeline/` in order (ingest → clean → enrich → analytics) on serverless compute, writing the letters tables into the schema. It is safe to rerun. Notebook `05_match_newspaper_scans` is a one-off research pilot that matches letters to original newspaper scans; it needs the prior run's state and isn't part of the job — its verified output is already baked into the app as static assets and `shared/scans.ts`.
