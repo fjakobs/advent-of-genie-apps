@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Application, NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import type { EvaluationConfig, ModelOption, MemoryInfluenceRecord, StoredEvent } from '../shared/types/poker';
-import { listModels } from './agents/models';
+import { listModels, probeRoute } from './agents/models';
 import { computeStats } from './runtime/analytics';
 import { liveGames } from './runtime/gameLog';
 import { EvaluationRunner, runners } from './runtime/runner';
@@ -39,12 +39,9 @@ const configSchema = z.object({
 const askSchema = z.object({ question: z.string().trim().min(1).max(500) });
 const idParam = z.string().uuid();
 
-let modelCache: { at: number; models: ModelOption[] } | null = null;
-async function models(): Promise<ModelOption[]> {
-  if (modelCache && Date.now() - modelCache.at < 5 * 60_000) return modelCache.models;
-  const m = await listModels();
-  modelCache = { at: Date.now(), models: m };
-  return m;
+/** listModels caches for 5 minutes and drops models the gateway can't route to. */
+function models(): Promise<ModelOption[]> {
+  return listModels();
 }
 
 function hostname(v: string | undefined): string | null {
@@ -141,6 +138,10 @@ export function registerRoutes(app: Application, store: Store) {
           return;
         }
         p.route = m.route;
+        if (m.route === 'model-service' && !(await probeRoute(m.model))) {
+          res.status(400).json({ error: `${m.shortName} isn’t answering right now. Pick another model for that seat.` });
+          return;
+        }
       }
       // Unique display names so agents can tell players apart.
       const seen = new Map<string, number>();

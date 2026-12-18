@@ -153,6 +153,7 @@ async function chatResponses(opts: Parameters<typeof chat>[0], started: number):
   const res = await post(RESPONSES_PATH, body, opts.signal);
   if (res.status < 200 || res.status >= 300) {
     const lower = res.text.toLowerCase();
+    if (isUnroutable(lower)) markUnroutable(opts.model);
     const contextLimit = /context|too long|maximum.*tokens|token limit/.test(lower) && res.status === 400;
     throw new InferenceError(`Model call failed (${res.status}): ${res.text.slice(0, 400)}`, res.status, contextLimit);
   }
@@ -217,7 +218,7 @@ export async function chat(opts: {
       ? `/serving-endpoints/${encodeURIComponent(opts.model)}/invocations`
       : '/ai-gateway/mlflow/v1/chat/completions';
   const base: Record<string, unknown> = {
-    messages: opts.messages,
+    messages: plainRoles.has(opts.model) ? toPlainRoles(opts.messages) : opts.messages,
     max_tokens: opts.maxTokens,
   };
   if (opts.tools.length) {
@@ -238,6 +239,11 @@ export async function chat(opts: {
     useResponses.add(opts.model);
     return chatResponses(opts, started);
   }
+  if (res.status === 400 && !plainRoles.has(opts.model) && res.text.toLowerCase().includes('roles must alternate')) {
+    plainRoles.add(opts.model);
+    base.messages = toPlainRoles(opts.messages);
+    res = await post(path, withReasoning(base), opts.signal);
+  }
   if (res.status === 400) {
     const t = res.text.toLowerCase();
     // "Function tools with reasoning_effort are not supported ... set reasoning_effort to 'none'": turn reasoning off.
@@ -255,6 +261,7 @@ export async function chat(opts: {
   }
   if (res.status < 200 || res.status >= 300) {
     const lower = res.text.toLowerCase();
+    if (isUnroutable(lower)) markUnroutable(opts.model);
     const contextLimit = /context|too long|maximum.*tokens|token limit|prompt is too long/.test(lower) && res.status === 400;
     throw new InferenceError(`Model call failed (${res.status}): ${res.text.slice(0, 400)}`, res.status, contextLimit);
   }
@@ -282,6 +289,14 @@ export async function chat(opts: {
     normalizedCalls.push({ ...original, id, type: 'function', function: { name: p.data.function.name, arguments: args } });
   });
   const text = contentText(raw.content);
+  if (!toolCalls.length && text && opts.tools.length && opts.toolChoice !== 'none') {
+    const recovered = toolCallFromText(text, opts.tools);
+    if (recovered) {
+      const id = `textcall_${Date.now().toString(36)}`;
+      toolCalls.push({ id, name: recovered.name, args: recovered.args });
+      normalizedCalls.push({ id, type: 'function', function: { name: recovered.name, arguments: recovered.args } });
+    }
+  }
   const message: ChatMessage = { ...raw, role: 'assistant', content: text ?? '', tool_calls: undefined };
   if (normalizedCalls.length) message.tool_calls = normalizedCalls;
   else delete message.tool_calls;
@@ -295,7 +310,197 @@ export async function chat(opts: {
   };
 }
 
+/* ---------------- replies that put the tool call in text ---------------- */
+
+/** Models whose chat template only accepts strictly alternating user/assistant turns (e.g. Gemma). */
+const plainRoles = new Set<string>();
+
+/** Flattens system/tool messages into alternating user/assistant turns for strict chat templates. */
+function toPlainRoles(messages: ChatMessage[]): ChatMessage[] {
+  const out: { role: 'user' | 'assistant'; content: string }[] = [];
+  const push = (role: 'user' | 'assistant', content: string) => {
+    const last = out[out.length - 1];
+    if (last && last.role === role) last.content = `${last.content}\n\n${content}`;
+    else out.push({ role, content });
+  };
+  for (const m of messages) {
+    const text = asText(m.content);
+    if (m.role === 'assistant') {
+      const calls = Array.isArray(m.tool_calls) ? m.tool_calls : [];
+      const called = calls
+        .map((c) => {
+          const fn: unknown = c && typeof c === 'object' && 'function' in c ? c.function : null;
+          if (!fn || typeof fn !== 'object' || !('name' in fn)) return '';
+          const args = 'arguments' in fn && typeof fn.arguments === 'string' ? fn.arguments : '{}';
+          return `{"name": "${String(fn.name)}", "arguments": ${args}}`;
+        })
+        .filter(Boolean)
+        .join('\n');
+      push('assistant', [text, called].filter(Boolean).join('\n') || '(no reply)');
+    } else if (m.role === 'tool') push('user', `Tool result: ${text}`);
+    else push('user', m.role === 'system' ? `Instructions:\n${text}` : text);
+  }
+  if (out[0]?.role === 'assistant') out.unshift({ role: 'user', content: '(start)' });
+  return out;
+}
+
+function scalar(v: string): unknown {
+  const t = v.trim().replace(/,$/, '').trim();
+  const unq = t.replace(/^(['"])([\s\S]*)\1$/, '$2');
+  if (unq !== t) return unq;
+  if (/^-?\d+$/.test(t)) return Number(t);
+  if (t.startsWith('[')) {
+    try {
+      const parsed: unknown = JSON.parse(t.replace(/'/g, '"'));
+      return parsed;
+    } catch {
+      return [];
+    }
+  }
+  return t;
+}
+
+/** `play(action=bet, amount=20, reasoning=...)` → args. Values may be unquoted and contain commas. */
+function parsePythonicArgs(body: string): Record<string, unknown> {
+  const keys = [...body.matchAll(/(?:^|[,\s(])([a-z_]+)\s*=/g)];
+  const args: Record<string, unknown> = {};
+  keys.forEach((k, i) => {
+    const start = (k.index ?? 0) + k[0].length;
+    const end = i + 1 < keys.length ? (keys[i + 1]?.index ?? body.length) : body.length;
+    const name = k[1];
+    if (name) args[name] = scalar(body.slice(start, end));
+  });
+  return args;
+}
+
+function firstJsonObject(text: string): unknown {
+  const start = text.indexOf('{');
+  if (start < 0) return null;
+  let depth = 0;
+  let inStr = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) {
+      if (ch === '\\') i++;
+      else if (ch === '"') inStr = false;
+    } else if (ch === '"') inStr = true;
+    else if (ch === '{') depth++;
+    else if (ch === '}' && --depth === 0) {
+      try {
+        const parsed: unknown = JSON.parse(text.slice(start, i + 1));
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+/** Some models write the tool call as text (JSON or `name(k=v)`); recover it so their turn still counts. */
+function toolCallFromText(text: string, tools: ToolSpec[]): { name: string; args: string } | null {
+  const names = tools.map((t) => t.function.name);
+  const pythonic = text.match(new RegExp(`\\b(${names.join('|')})\\s*\\(([\\s\\S]*)\\)`));
+  if (pythonic?.[1] && pythonic[2] !== undefined) {
+    const body = pythonic[2].trim();
+    const asJson = body.startsWith('{') ? firstJsonObject(body) : null;
+    const args = asJson && typeof asJson === 'object' ? asJson : parsePythonicArgs(body);
+    return { name: pythonic[1], args: JSON.stringify(args) };
+  }
+  const obj = firstJsonObject(text) ?? firstJsonObject(text.replace(/[\r\n\t]+/g, ' '));
+  if (!obj || typeof obj !== 'object') {
+    // Last resort for near-JSON (cut off, stray characters): pull the play fields out directly.
+    const action = text.match(/"action"\s*:\s*"(fold|check|call|bet|raise|all_in)"/)?.[1];
+    if (!action || !names.includes('play')) return null;
+    const amount = text.match(/"amount"\s*:\s*(\d+)/)?.[1];
+    const reasoning = text.match(/"reasoning"\s*:\s*"((?:[^"\\]|\\.)*)/)?.[1];
+    return { name: 'play', args: JSON.stringify({ action, ...(amount ? { amount: Number(amount) } : {}), ...(reasoning ? { reasoning } : {}) }) };
+  }
+  if ('name' in obj && typeof obj.name === 'string' && names.includes(obj.name)) {
+    const inner = 'arguments' in obj ? obj.arguments : 'parameters' in obj ? obj.parameters : {};
+    const args = typeof inner === 'string' ? inner : JSON.stringify(inner ?? {});
+    return { name: obj.name, args };
+  }
+  if ('action' in obj && names.includes('play')) return { name: 'play', args: JSON.stringify(obj) };
+  return null;
+}
+
 /* ---------------- model discovery ---------------- */
+
+/** Some models are listed in the catalog but nothing serves them ("Could not route request"): hide those. */
+const UNROUTABLE_TTL_MS = 30 * 60_000;
+const routeChecks = new Map<string, { at: number; ok: boolean; flaky: boolean }>();
+
+/** Errors (or refusals) that mean the platform won't serve this model to the app, not a one-off failure. */
+function isUnroutable(lowerText: string): boolean {
+  return (
+    lowerText.includes('could not route request') ||
+    lowerText.includes('rate limit set to 0') ||
+    lowerText.includes('is deprecated') ||
+    lowerText.includes('endpoint_not_found') ||
+    lowerText.includes('does not support the requested unified mlflow api') ||
+    (lowerText.includes('blocked by') && lowerText.includes('service policy'))
+  );
+}
+
+function markUnroutable(model: string) {
+  routeChecks.set(model, { at: Date.now(), ok: false, flaky: false });
+  cache = null;
+}
+
+/** How long a failed check hides a model when the failure may be temporary (timeouts, 5xx, rate limits). */
+const FLAKY_TTL_MS = 10 * 60_000;
+
+/**
+ * One tiny call. Hidden: models the platform won't serve, and ones that time out, error (5xx) or are
+ * rate-limited right now. A 400 about parameters still means the model is served, so it stays.
+ */
+export async function probeRoute(model: string): Promise<boolean> {
+  const hit = routeChecks.get(model);
+  if (hit && Date.now() - hit.at < (hit.ok || !hit.flaky ? UNROUTABLE_TTL_MS : FLAKY_TTL_MS)) return hit.ok;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20_000);
+  let ok = true;
+  let flaky = false;
+  try {
+    const res = await post('/ai-gateway/mlflow/v1/chat/completions', { model, messages: [{ role: 'user', content: 'hi' }], max_tokens: 16 }, ctrl.signal);
+    // A policy block can come back as a normal reply whose text says so, hence the text check on any status.
+    if (isUnroutable(res.text.toLowerCase().slice(0, 4000))) ok = false;
+    else if (res.status === 429 || res.status >= 500) {
+      ok = false;
+      flaky = true;
+    }
+  } catch {
+    // No answer within 20 s: too slow to seat at a table.
+    ok = false;
+    flaky = true;
+  }
+  clearTimeout(timer);
+  routeChecks.set(model, { at: Date.now(), ok, flaky });
+  return ok;
+}
+
+let probing: Promise<void> | null = null;
+
+/** Checks every catalog model in the background; when one turns out unusable, the next listing drops it. */
+function probeInBackground(models: ModelOption[]) {
+  if (probing) return;
+  const now = Date.now();
+  const queue = models.filter((m) => {
+    const hit = routeChecks.get(m.model);
+    const ttl = hit && !hit.ok && hit.flaky ? FLAKY_TTL_MS : UNROUTABLE_TTL_MS;
+    return m.route === 'model-service' && (!hit || now - hit.at >= ttl);
+  });
+  if (!queue.length) return;
+  let dropped = false;
+  const workers = Array.from({ length: 8 }, async () => {
+    for (let m = queue.shift(); m; m = queue.shift()) if (!(await probeRoute(m.model))) dropped = true;
+  });
+  probing = Promise.all(workers).then(() => {
+    probing = null;
+    if (dropped) cache = null;
+  });
+}
 
 const listSchema = z.object({
   model_services: z
@@ -373,8 +578,10 @@ export async function listModels(): Promise<ModelOption[]> {
     const vb = b.route === 'serving-endpoint' || VERIFIED.has(b.model) ? 0 : 1;
     return va - vb || a.shortName.localeCompare(b.shortName);
   });
-  cache = { at: Date.now(), models: out };
-  return out;
+  probeInBackground(out);
+  const usable = out.filter((m) => routeChecks.get(m.model)?.ok !== false);
+  cache = { at: Date.now(), models: usable };
+  return usable;
 }
 
 export function isVerified(m: ModelOption): boolean {
