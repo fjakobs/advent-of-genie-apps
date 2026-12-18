@@ -1,0 +1,206 @@
+@import "@databricks/appkit-ui/styles.css";
+
+/*
+ * Santa's Mailroom — a preserved Christmas postal archive.
+ * Ivory paper, forest green, burgundy, dark wood and brass.
+ * The collection header keeps the Advent of Genie navy / lava tokens.
+ */
+
+:root {
+  --radius: 0.25rem;
+  --background: #f4ecda;
+  --foreground: #2b2118;
+  --card: #faf4e6;
+  --card-foreground: #2b2118;
+  --popover: #fffaf0;
+  --popover-foreground: #2b2118;
+  --primary: #1e4d3a;
+  --primary-foreground: #fbf6ea;
+  --secondary: #e8dcc1;
+  --secondary-foreground: #2b2118;
+  --muted: #ebe1ca;
+  --muted-foreground: #5c4c3c;
+  --accent: #7a2230;
+  --accent-foreground: #fbf6ea;
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+  --border: #d6c6a3;
+  --input: #c4b08a;
+  --ring: #1e4d3a;
+
+  /* Archive materials */
+  --paper: #fbf6e8;
+  --paper-edge: #e6d7b5;
+  --ink: #2b2118;
+  --ink-faded: #6a5846;
+  --wood: #3a281b;
+  --wood-foreground: #f4ecda;
+  --brass: #a9812f;
+  --brass-ink: #7a5b1e;
+  --wish: #f1d9a0;
+  --wish-ink: #5a1520;
+
+  /* Collection header (Advent of Genie design system) */
+  --advent-navy: #0b2026;
+  --advent-white: #ffffff;
+  --advent-lava: #ff3621;
+  --advent-title: #d8e4e4;
+  --advent-day-ink: #ffe3a2;
+  --advent-day-border: rgba(232, 184, 90, 0.65);
+  --advent-day-bg: rgba(232, 184, 90, 0.12);
+  --advent-divider: rgba(255, 255, 255, 0.25);
+
+  /* Charts */
+  --chart-cat-1: #1e4d3a;
+  --chart-cat-2: #7a2230;
+  --chart-cat-3: #a9812f;
+  --chart-cat-4: #245d80;
+  --chart-cat-5: #526269;
+  --chart-cat-6: #8b5d14;
+  --chart-grid: #e3d6b8;
+  --chart-axis-label: #5c4c3c;
+  --chart-axis-title: #2b2118;
+  --chart-tooltip-bg: #fffaf0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1d1611;
+    --foreground: #f1e7d2;
+    --card: #2a2018;
+    --card-foreground: #f1e7d2;
+    --popover: #2f241b;
+    --popover-foreground: #f1e7d2;
+    --primary: #8cc4a6;
+    --primary-foreground: #0f2219;
+    --secondary: #3a2d22;
+    --secondary-foreground: #f1e7d2;
+    --muted: #31261d;
+    --muted-foreground: #c9b796;
+    --accent: #e3a1ab;
+    --accent-foreground: #2a0d13;
+    --destructive: #f2867c;
+    --destructive-foreground: #2a0d0a;
+    --border: #4b3b2c;
+    --input: #5d4a37;
+    --ring: #8cc4a6;
+
+    --paper: #f3e9d2;
+    --paper-edge: #cdb98f;
+    --ink: #2b2118;
+    --ink-faded: #5f4e3d;
+    --wood: #120d09;
+    --wood-foreground: #f1e7d2;
+    --brass: #d2ab5c;
+    --brass-ink: #e0c07a;
+    --wish: #f1d9a0;
+    --wish-ink: #5a1520;
+
+    --chart-cat-1: #8cc4a6;
+    --chart-cat-2: #e3a1ab;
+    --chart-cat-3: #d2ab5c;
+    --chart-cat-4: #8fbcdb;
+    --chart-cat-5: #b5c2c4;
+    --chart-cat-6: #e3b26a;
+    --chart-grid: #3b2e23;
+    --chart-axis-label: #c9b796;
+    --chart-axis-title: #f1e7d2;
+    --chart-tooltip-bg: #2f241b;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-edge: var(--paper-edge);
+  --color-ink: var(--ink);
+  --color-ink-faded: var(--ink-faded);
+  --color-wood: var(--wood);
+  --color-wood-foreground: var(--wood-foreground);
+  --color-brass: var(--brass);
+  --color-brass-ink: var(--brass-ink);
+  --color-wish: var(--wish);
+  --color-wish-ink: var(--wish-ink);
+  --color-advent-navy: var(--advent-navy);
+  --color-advent-white: var(--advent-white);
+  --color-advent-lava: var(--advent-lava);
+  --color-advent-title: var(--advent-title);
+  --color-advent-day-ink: var(--advent-day-ink);
+  --color-advent-day-border: var(--advent-day-border);
+  --color-advent-day-bg: var(--advent-day-bg);
+  --color-advent-divider: var(--advent-divider);
+  --font-sans: "DM Sans", "Inter", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: "IM Fell English", "Libre Caslon Text", Georgia, serif;
+  --font-letter: "Libre Caslon Text", "IM Fell English", Georgia, serif;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+/* Subtle laid-paper texture on the archive floor */
+.archive-floor {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .12 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* A sheet of letter paper: ivory, deckled shadow, faint fibres */
+.letter-paper {
+  background-color: var(--paper);
+  color: var(--ink);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .15 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+  box-shadow:
+    0 1px 0 var(--paper-edge),
+    0 12px 28px -14px rgba(43, 33, 24, 0.45);
+}
+
+/* Perforated postage-stamp edge */
+.stamp-edge {
+  -webkit-mask: radial-gradient(circle 4px at 4px 4px, transparent 98%, #000) -4px -4px / 10px 10px;
+  mask: radial-gradient(circle 4px at 4px 4px, transparent 98%, #000) -4px -4px / 10px 10px;
+}
+
+/* Airmail-style border stripe used once on Dear Santa */
+.airmail-border {
+  border: 6px solid transparent;
+  border-image: repeating-linear-gradient(135deg, var(--accent) 0 14px, var(--paper) 14px 24px, var(--primary) 24px 38px, var(--paper) 38px 48px) 6;
+}
+
+.wish-mark {
+  background: linear-gradient(transparent 55%, var(--wish) 55%);
+  color: inherit;
+  padding: 0 1px;
+}
+
+.wish-mark-ai {
+  background: linear-gradient(transparent 55%, var(--wish) 55%);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+@keyframes letter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotate(-0.6deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.letter-rise {
+  animation: letter-rise 520ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter-rise {
+    animation: none;
+  }
+}

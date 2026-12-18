@@ -1,0 +1,123 @@
+bundle:
+  name: aogc-day-21
+
+# The builder chat documents the app; it isn't app code. (pipeline/ stays in sync:
+# the pipeline job runs the notebooks from there.)
+sync:
+  exclude:
+    - conversation.json
+    - prompts.md
+
+variables:
+  app_name:
+    description: Name of the Databricks App (unique per workspace)
+    default: aogc-day-21
+  catalog:
+    description: Existing Unity Catalog catalog for the pipeline's tables
+    default: main
+  schema:
+    description: Schema the bundle creates for the pipeline's tables
+    default: aogc_day_21
+
+resources:
+  sql_warehouses:
+    warehouse:
+      name: Advent of Genie Apps · Santa's Mailroom (${var.app_name})
+      cluster_size: 2X-Small
+      warehouse_type: PRO
+      enable_serverless_compute: true
+      max_num_clusters: 1
+      # Scale to zero: stop after 5 idle minutes.
+      auto_stop_mins: 5
+
+  # Holds the tables the queries in config/queries/ read (letters_raw,
+  # letters_clean, letters_enriched, letter_provenance, source_documents) plus
+  # the pipeline's other tables and the `archives` volume. The pipeline job
+  # fills them: `databricks bundle run pipeline`.
+  schemas:
+    letters:
+      name: ${var.schema}
+      catalog_name: ${var.catalog}
+      comment: Historical Santa letters, 1909-1923, for Advent of Genie Apps
+      grants:
+        # The app's build runs typegen (DESCRIBE QUERY) as the app's service principal.
+        - principal: ${resources.apps.app.service_principal_client_id}
+          privileges:
+            - USE_SCHEMA
+            - SELECT
+
+  # Ingests the public Denton Public Library PDF (no dogfood-only inputs),
+  # cleans, enriches with AI functions, and builds the analytics views.
+  # Run once after the first deploy, before the app's first start:
+  # `databricks bundle run pipeline` (about 15 minutes).
+  jobs:
+    pipeline:
+      name: Advent of Genie Apps · Santa's Mailroom pipeline (${var.app_name})
+      tasks:
+        - task_key: ingest
+          # No cluster: runs on serverless compute.
+          notebook_task:
+            notebook_path: ./pipeline/01_ingest_archives.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${resources.schemas.letters.name}
+              volume: archives
+              enable_loc: 'false'
+              refresh_sources: 'false'
+        - task_key: clean
+          depends_on:
+            - task_key: ingest
+          notebook_task:
+            notebook_path: ./pipeline/02_clean_letters.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${resources.schemas.letters.name}
+              # Reproduces the dogfood state: ~28 cleaned letters, ~26 eligible.
+              sample_size: '30'
+        - task_key: enrich
+          depends_on:
+            - task_key: clean
+          notebook_task:
+            notebook_path: ./pipeline/03_enrich_letters.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${resources.schemas.letters.name}
+              sample_size: '25'
+        - task_key: analytics
+          depends_on:
+            - task_key: enrich
+          notebook_task:
+            notebook_path: ./pipeline/04_build_analytics.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${resources.schemas.letters.name}
+              sample_size: '25'
+
+  apps:
+    app:
+      name: ${var.app_name}
+      description: Santa's Mailroom, a historical archive of children's letters to Santa, 1909-1923 (Advent of Genie Apps)
+      source_code_path: .
+      # The analytics queries (*.obo.sql) and the Dear Santa AI Gateway calls
+      # run as the signed-in user.
+      user_api_scopes:
+        - sql
+        - ai-gateway
+      config:
+        command: ['pnpm', 'run', 'start']
+        env:
+          - name: DATABRICKS_WAREHOUSE_ID
+            value_from: sql-warehouse
+          # Read by scripts/use-letters-schema.mjs during the build.
+          - name: LETTERS_SCHEMA
+            value: ${var.catalog}.${resources.schemas.letters.name}
+      resources:
+        # Name must match `valueFrom:` in app.yaml.
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${resources.sql_warehouses.warehouse.id}
+            permission: CAN_USE
+
+targets:
+  default:
+    default: true
