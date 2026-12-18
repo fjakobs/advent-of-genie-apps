@@ -76,7 +76,7 @@ export function OriginalArchives() {
                       <p className="font-display text-2xl">{formatDate(scan.newspaperDate)}</p>
                       <p className="text-xs text-muted-foreground">
                         {NEWSPAPER_NAME} · page {scan.newspaperPage}, column {scan.newspaperColumn}
-                        {scan.crop ? '' : ' · full page'}
+                        
                       </p>
                       {row ? (
                         <p className="mt-3 font-letter text-[15px] leading-7 text-foreground/90">“{excerpt(row.letter_text)}”</p>

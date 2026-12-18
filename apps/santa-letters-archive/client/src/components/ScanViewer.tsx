@@ -261,9 +261,11 @@ export function ScanViewer({ scan, className }: { scan: LetterScan; className?: 
         {scan.contentNote ? <p className="text-foreground">Content note: {scan.contentNote}</p> : null}
         <p className="text-sm text-foreground">{caption}</p>
         <p>
-          {scan.region
-            ? 'The outlined area is this letter. '
-            : `The archive gives no exact position for this letter; it is in column ${scan.newspaperColumn}, in the Santa Claus letters. `}
+          {scan.regionSource === 'archive'
+            ? 'The outlined area is this letter, as the archive clipped it. '
+            : scan.regionSource === 'review'
+              ? 'The outlined area is this letter. The archive gives no clipping for it, so the outline was placed by matching the transcription to the printed page. '
+              : `The archive gives no exact position for this letter; it is in column ${scan.newspaperColumn}, in the Santa Claus letters. `}
           Scan: {SCAN_ATTRIBUTION}.{' '}
           <a href={scan.archivePageUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline underline-offset-2">
             View on the Portal to Texas History

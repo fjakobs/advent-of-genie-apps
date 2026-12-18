@@ -48,7 +48,7 @@ function AlsoOnPage({ scan }: { scan: LetterScan }) {
               className="block border border-border transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring"
               aria-label={`Another letter from page ${o.newspaperPage}, column ${o.newspaperColumn}`}
             >
-              {o.crop ? (
+              {o.crop || o.region ? (
                 <ScanPreview scan={o} size="sm" className="min-h-24 p-2" />
               ) : (
                 <span className="flex min-h-24 items-center justify-center bg-card p-3 text-center text-xs text-muted-foreground">

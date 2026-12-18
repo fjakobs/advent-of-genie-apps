@@ -1,4 +1,4 @@
-# Santa's Mailroom — Prompts
+# Santa's Mailroom — Christmas Wishes Through Time — Prompts
 
 Everything typed into Genie app builder while building `santa-letters-archive`, in order. The full chat, including the builder's replies and tool calls, is in [`conversation.json`](conversation.json).
 
@@ -159,3 +159,7 @@ Verify all four bundled images in the running application and report any missing
 ## 2026-12-15 13:48 UTC
 
 i imported a few more newspaper scans. use them as well
+
+## 2026-12-15 15:55 UTC
+
+Outline the six letters that have no clipping
