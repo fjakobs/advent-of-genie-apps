@@ -45,6 +45,7 @@ To remove everything, run `databricks bundle destroy -p my-ws`. This deletes the
 - `shared/` holds prompts that Genie app builder gets for every app:
   - `advent-of-genie-design-system.txt` is the shared visual design system ("Lakehouse Wonderland").
   - `image-generation.md` covers generating or editing one image from a button click.
+  - `databricks-logo-overlay/` is a builder skill that adds the animated 3D Databricks logo as a corner watermark (from day 12, Fractalbricks).
 - `.claude/commands/` holds Claude Code commands: `/import-app <source app>`, `/publish-app <app> <N>`, `/lakebase-scale-to-zero <day or app>`, and `/linkedin-post <day or app>`.
 - `.claude/skills/builder-conversation/` is a Claude Code skill that exports an app's Genie app builder chat into `conversation.json` and its prompts into `prompts.md`.
 - `.claude/skills/bundle-resources/` is a Claude Code skill describing how each app declares its resources (Lakebase, SQL warehouse, Genie space) so it deploys anywhere.
