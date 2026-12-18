@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { fbm2, mulberry32, smoothstep } from '../../engine/noise';
+import { softDot } from '../../engine/textures';
 import { boxUV, instance, merge, tint } from '../shared';
 import { LANES, MILL, POND, RIVER, groundHeight, riverStripHalf, type RiverSample } from './layout';
 
@@ -614,7 +615,7 @@ export function createAlpineRiver(mats: { wood: THREE.Material; snow: THREE.Mate
   sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPos, 3));
   const spray = new THREE.Points(
     sprayGeo,
-    new THREE.PointsMaterial({ color: 0xdfeaf7, size: 0.12, transparent: true, opacity: 0.7, depthWrite: false }),
+    new THREE.PointsMaterial({ color: 0xdfeaf7, size: 0.16, map: softDot(), transparent: true, opacity: 0.7, depthWrite: false }),
   );
   spray.frustumCulled = false;
   group.add(spray);

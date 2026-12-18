@@ -39,15 +39,6 @@ function box(w: number, h: number, d: number, x: number, y: number, z: number, c
   return tint(g, color);
 }
 
-function along(a: THREE.Vector3, b: THREE.Vector3, r: number, seg: number): THREE.BufferGeometry {
-  const len = a.distanceTo(b);
-  const g = new THREE.CylinderGeometry(r, r, len, seg, 1, false);
-  g.translate(0, len / 2, 0);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()));
-  g.translate(a.x, a.y, a.z);
-  return g;
-}
-
 /** Stacked logs on all four walls; front/back and side courses interlock. */
 export function addLogWalls(kit: HouseKit, m: THREE.Matrix4, yaw: number, w: number, d: number, h: number, base: number): void {
   const courses = Math.floor(h / COURSE);
@@ -153,10 +144,10 @@ export function addRoofTrim(kit: HouseKit, m: THREE.Matrix4, W: number, H: numbe
   const eaveR = new THREE.Vector3(W / 2, y, 0);
   const ridge = new THREE.Vector3(0, y + H, 0);
   // Barge boards just under the snow along both gable ends.
-  for (const z of [-D / 2 + 0.06, D / 2 - 0.06]) {
+  for (const z of [-D / 2 - 0.04, D / 2 + 0.04]) {
     for (const e of [eaveL, eaveR]) {
-      const a = e.clone().setZ(z).add(new THREE.Vector3(0, -0.22, 0));
-      const b = ridge.clone().setZ(z).add(new THREE.Vector3(0, -0.22, 0));
+      const a = e.clone().setZ(z).add(new THREE.Vector3(0, -0.12, 0));
+      const b = ridge.clone().setZ(z).add(new THREE.Vector3(0, -0.12, 0));
       const len = a.distanceTo(b);
       const g = new THREE.BoxGeometry(len + 0.2, 0.32, 0.1);
       g.rotateZ(Math.atan2(b.y - a.y, b.x - a.x));
@@ -176,18 +167,6 @@ export function addRoofTrim(kit: HouseKit, m: THREE.Matrix4, W: number, H: numbe
     }
   }
   for (const g of parts) kit.trim.push(g.applyMatrix4(m));
-  // Rounded snow cornices on the eaves, the ridge and the gable edges.
-  const snow: THREE.BufferGeometry[] = [];
-  for (const e of [eaveL, eaveR]) {
-    const g = along(e.clone().setZ(-D / 2 - 0.05), e.clone().setZ(D / 2 + 0.05), 0.2, 12);
-    g.translate(0, -0.02, 0);
-    snow.push(g);
-  }
-  snow.push(along(ridge.clone().setZ(-D / 2 - 0.05), ridge.clone().setZ(D / 2 + 0.05), 0.2, 12));
-  for (const z of [-D / 2, D / 2]) {
-    for (const e of [eaveL, eaveR]) snow.push(along(e.clone().setZ(z), ridge.clone().setZ(z), 0.15, 10));
-  }
-  for (const g of snow) kit.snow.push(g.applyMatrix4(m));
 }
 
 export function shutterColor(kit: HouseKit): number | null {

@@ -396,6 +396,21 @@ export function softDot(): THREE.Texture {
   });
 }
 
+/** Solid round dot with an anti-aliased rim, for point markers that must read as circles. */
+export function discDot(): THREE.Texture {
+  return cached('disc-dot', () => {
+    const size = 64;
+    const [c, ctx] = canvas(size, size);
+    const r = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    r.addColorStop(0, 'rgba(255,255,255,1)');
+    r.addColorStop(0.8, 'rgba(255,255,255,1)');
+    r.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = r;
+    ctx.fillRect(0, 0, size, size);
+    return finish(c, false, false);
+  });
+}
+
 export function disposeTextureCache(): void {
   for (const t of cache.values()) t.dispose();
   cache.clear();

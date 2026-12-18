@@ -231,3 +231,49 @@ improve the snow on the roofs of the houses in the village and add more details 
 ## 2026-12-18 14:29 UTC
 
 when flying into the globe with the room we awkwardly zoom into the roof. make it so that we fly into the room without having the roof cover the top of the screen
+
+## 2026-12-18 14:32 UTC
+
+the workshop still looks boring, flat. not enough detail. tree i plain
+
+## 2026-12-18 15:06 UTC
+
+_Attached: [`databricks-logo-overlay.md`](<../shared/databricks-logo-overlay.md>)_
+
+add the databricks logo overlay. remove the top right badge.
+
+## 2026-12-18 15:06 UTC
+
+I'm seeing really ugly flicker now.
+
+## 2026-12-18 15:17 UTC
+
+_Attached: [`Screenshot 2026-12-18 at 16.17.42.png`](<attachments/Screenshot 2026-12-18 at 16.17.42.png>)_
+
+this is how flicker looks
+
+## 2026-12-18 15:17 UTC
+
+i think it came with the logo
+
+## 2026-12-18 15:50 UTC
+
+it's still flickering. add an option to disable the logo to check if that helps
+
+## 2026-12-18 15:50 UTC
+
+random black rectangles appeat on the screen
+
+## 2026-12-18 15:51 UTC
+
+it;s also in the village
+
+## 2026-12-18 15:52 UTC
+
+we could bisect to find the change that introduced it. I can tell you for each version if it flickers
+
+## 2026-12-18 15:56 UTC
+
+_Attached: [`Screenshot 2026-12-18 at 16.56.36.png`](<attachments/Screenshot 2026-12-18 at 16.56.36.png>)_
+
+the lights are still square

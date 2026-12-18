@@ -6,7 +6,9 @@ import { SnowGlobe } from '../engine/portals/SnowGlobe';
 import { brassRoughness, panorama, stoneTextures, woodTextures } from '../engine/textures';
 import { DEFAULT_WORLD_PARAMS, type World, type WorldFactoryContext, type WorldParams } from '../engine/types';
 import { createWorkshopDetails, RUG_RED, rugTexture } from './workshop/details';
-import { disposeTree, garland, instance, merge, pineGeometry, spiralOnCone, twinkleBulbs } from './shared';
+import { createChristmasTree } from './alpine/christmasTree';
+import { disposeTree, garland, instance, merge, twinkleBulbs } from './shared';
+import { createWallRelief } from './workshop/walls';
 
 /** Clockwork Workshop: Santa's toymaker's room of brass gears, fire and toys. */
 
@@ -151,6 +153,7 @@ export function createClockworkWorkshop(ctx: WorldFactoryContext): World {
   const panelWood = woodTextures({ base: 0x5a2f18, dark: 0x1e0d06, planks: 10, seed: 7 });
   panelWood.map.repeat.set(2, 1);
   const panelMat = new THREE.MeshStandardMaterial({ map: panelWood.map, bumpMap: panelWood.bump, roughness: 0.6 });
+  const mortarMat = new THREE.MeshStandardMaterial({ color: 0x2e221c, roughness: 1 });
   const walls: [THREE.Vector3, number, number][] = [
     [new THREE.Vector3(0, 0, -ROOM.hz), 0, ROOM.hx * 2],
     [new THREE.Vector3(0, 0, ROOM.hz), Math.PI, ROOM.hx * 2],
@@ -159,12 +162,14 @@ export function createClockworkWorkshop(ctx: WorldFactoryContext): World {
   ];
   for (const [p, yaw, w] of walls) {
     const lower = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.6), panelMat);
-    lower.position.set(p.x, 1.3, p.z);
+    // Set back behind the panelling and stones so their faces never fight it for depth.
+    const back = p.clone().normalize().multiplyScalar(0.05);
+    lower.position.set(p.x + back.x, 1.3, p.z + back.z);
     lower.rotation.y = yaw;
     lower.receiveShadow = true;
     scene.add(lower);
-    const upper = new THREE.Mesh(new THREE.PlaneGeometry(w, ROOM.h - 2.6), stoneMat);
-    upper.position.set(p.x, 2.6 + (ROOM.h - 2.6) / 2, p.z);
+    const upper = new THREE.Mesh(new THREE.PlaneGeometry(w, ROOM.h - 2.6), mortarMat);
+    upper.position.set(p.x + back.x, 2.6 + (ROOM.h - 2.6) / 2, p.z + back.z);
     upper.rotation.y = yaw;
     upper.receiveShadow = true;
     scene.add(upper);
@@ -180,9 +185,15 @@ export function createClockworkWorkshop(ctx: WorldFactoryContext): World {
     b.translate(i * 2.7, ROOM.h - 0.25, 0);
     beamParts.push(b);
   }
-  const rail = new THREE.BoxGeometry(ROOM.hx * 2, 0.16, 0.12);
-  rail.translate(0, 2.6, -ROOM.hz + 0.06);
-  beamParts.push(rail);
+  // Knee braces under each beam end.
+  for (let i = -4; i <= 4; i++) {
+    for (const z of [-ROOM.hz, ROOM.hz]) {
+      const k = new THREE.BoxGeometry(0.22, 0.22, 1.5);
+      k.rotateX(Math.sign(z) * -0.75);
+      k.translate(i * 2.7, ROOM.h - 0.95, z - Math.sign(z) * 0.5);
+      beamParts.push(k);
+    }
+  }
   const beams = new THREE.Mesh(merge(beamParts), beamMat);
   beams.castShadow = true;
   scene.add(beams);
@@ -195,6 +206,18 @@ export function createClockworkWorkshop(ctx: WorldFactoryContext): World {
     w.position.set(x, 3.9, -ROOM.hz + 0.02);
     scene.add(w);
   }
+  scene.add(
+    createWallRelief({
+      room: ROOM,
+      wood: panelMat,
+      stone: stoneMat,
+      windows: [-6.5, 6.5].map((x) => ({ x, y: 3.9, w: 2.4, h: 3.0 })),
+      clear: [
+        { wall: 2, u0: 1.5 - 2.3, u1: 1.5 + 2.3, v0: 0, v1: ROOM.h },
+        { wall: 2, u0: -5.9, u1: -2.1, v0: 0, v1: 3.4 },
+      ],
+    }),
+  );
   const moonFill = new THREE.PointLight(0x7f9fff, 8, 10, 1.6);
   moonFill.position.set(6.5, 3.8, -ROOM.hz + 1.5);
   scene.add(moonFill);
@@ -444,22 +467,17 @@ export function createClockworkWorkshop(ctx: WorldFactoryContext): World {
   const ribbons = instance(ribbonGeo, new THREE.MeshStandardMaterial({ color: 0xf2d27a, metalness: 0.6, roughness: 0.3 }), giftItems.map((g) => ({ p: g.p, s: g.s, yaw: g.yaw })));
   scene.add(ribbons);
 
-  // Christmas tree in the corner.
-  const tree = new THREE.Mesh(pineGeometry(false), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
-  tree.position.copy(treePos);
-  tree.scale.set(3.4, 4.4, 3.4);
-  tree.castShadow = true;
-  scene.add(tree);
-  const bulbPts = spiralOnCone(treePos.clone().add(new THREE.Vector3(0, 0.9, 0)), 3.3, 1.15, 6, 140);
+  // Christmas tree in the corner: the village tree's hand-built boughs, indoors.
+  const xmasTree = createChristmasTree(treePos, benchMat, { indoor: true, scale: 0.3 });
+  xmasTree.group.rotation.y = 0.8;
+  scene.add(xmasTree.group);
+  const bulbPts: THREE.Vector3[] = [];
   // Garlands along the beams.
   for (let i = -3; i <= 3; i += 2) {
     bulbPts.push(...garland(new THREE.Vector3(i * 2.7, ROOM.h - 0.55, -ROOM.hz + 0.5), new THREE.Vector3(i * 2.7, ROOM.h - 0.55, ROOM.hz - 0.5), 0.9, 60));
   }
   const bulbs = twinkleBulbs(bulbPts, 0.035, 12);
   scene.add(bulbs.mesh);
-  const treeStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(7, 5, 2) }));
-  treeStar.position.copy(treePos).add(new THREE.Vector3(0, 4.5, 0));
-  scene.add(treeStar);
   const treeLight = new THREE.PointLight(0xffb060, 12, 8, 1.6);
   treeLight.position.copy(treePos).add(new THREE.Vector3(0.8, 2.5, -0.8));
   scene.add(treeLight);
@@ -565,7 +583,7 @@ export function createClockworkWorkshop(ctx: WorldFactoryContext): World {
   return {
     id: 'workshop',
     scene,
-    entry: { origin: new THREE.Vector3(0, 6.5, 0), radius: 8.5, yaw: 0 },
+    entry: { origin: new THREE.Vector3(0, 3.4, 0), radius: 8.5, yaw: 0 },
     globe,
     near: 0.01,
     far: 400,
@@ -601,7 +619,7 @@ export function createClockworkWorkshop(ctx: WorldFactoryContext): World {
         car.position.set(trackCenter.x + Math.cos(a) * trackR, 0.04, trackCenter.z + Math.sin(a) * trackR);
         car.rotation.y = -a - Math.PI / 2;
       });
-      treeStar.rotation.y = t;
+      xmasTree.update(t, params.local);
     },
     setParams(p: WorldParams) {
       params = { ...p };

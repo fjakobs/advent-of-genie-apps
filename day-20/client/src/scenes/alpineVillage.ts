@@ -11,7 +11,9 @@ import { createAlpineDetails, STALLS } from './alpine/details';
 import { addDoorTrim, addLogWalls, addRoofTrim, addWindowTrim, buildHouseKit, createHouseKit, LOG_FACE, shutterColor } from './alpine/houseKit';
 import { CHURCH, HOUSES, POND, coarseRiverSink, groundHeight } from './alpine/layout';
 import { createChristmasTree } from './alpine/christmasTree';
+import { createChurch } from './alpine/church';
 import { createForest } from './alpine/forest';
+import { eaveIcicles, icicleMesh, snowSlab } from './alpine/roofSnow';
 import { createAlpineRiver } from './alpine/river';
 
 /** Alpine Village: a snowy mountain village at night, lit by windows and a market. */
@@ -178,6 +180,7 @@ export function createAlpineVillage(ctx: WorldFactoryContext): World {
   const windowParts: THREE.BufferGeometry[] = [];
   const doorParts: THREE.BufferGeometry[] = [];
   const chimneys: THREE.Vector3[] = [];
+  const icicleMats: THREE.Matrix4[] = [];
   const m = new THREE.Matrix4();
 
   const kit = createHouseKit();
@@ -203,16 +206,24 @@ export function createAlpineVillage(ctx: WorldFactoryContext): World {
     const fascia = prism(w + 1.2, roofH + 0.25, d + 1.2);
     fascia.translate(0, h + 0.55, 0);
     fasciaParts.push(place(fascia));
-    const roof = prism(w + 1.35, roofH + 0.45, d + 1.0);
-    roof.translate(0, h + 0.72, 0);
+    // Heavy snow blanket lying on the roof deck, curling over the eaves.
+    const seed = Math.floor(rnd() * 1e6);
+    const roof = snowSlab(w + 1.2, roofH + 0.25, d + 1.2, seed, near ? 0.45 + rnd() * 0.15 : 0.4);
+    roof.translate(0, h + 0.55, 0);
     roofParts.push(place(roof));
-    if (near) addRoofTrim(kit, houseM, w + 1.35, roofH + 0.45, d + 1.0, h + 0.72);
+    if (Math.hypot(x, z) < 140) {
+      eaveIcicles(w + 1.2, roofH + 0.25, d + 1.2, seed, icicleMats, new THREE.Matrix4().multiplyMatrices(houseM, new THREE.Matrix4().makeTranslation(0, h + 0.55, 0)), near ? 1 : 0.6);
+    }
+    if (near) addRoofTrim(kit, houseM, w + 1.2, roofH + 0.25, d + 1.2, h + 0.55);
     // Chimney
     const cx = (rnd() - 0.5) * w * 0.4;
     const cz = (rnd() - 0.5) * d * 0.5;
     const ch = new THREE.BoxGeometry(0.8, roofH + 1.6, 0.8);
     ch.translate(cx, h + 0.7 + (roofH + 1.6) / 2, cz);
     stoneParts.push(boxUV(place(ch), 0.4));
+    const chCap = new RoundedBoxGeometry(0.98, 0.2, 0.98, 2, 0.08);
+    chCap.translate(cx, h + 0.7 + roofH + 1.6 + 0.06, cz);
+    roofParts.push(place(chCap));
     const top = new THREE.Vector3(cx, h + 0.7 + roofH + 1.7, cz).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     chimneys.push(top.add(new THREE.Vector3(x, y, z)));
     // Windows on all four sides
@@ -257,41 +268,6 @@ export function createAlpineVillage(ctx: WorldFactoryContext): World {
   // Chalets, barns and cabins along the winding lanes (see alpine/layout).
   for (const h of HOUSES) addHouse(h.x, h.z, h.yaw, h.w, h.d, h.h, h.floors);
 
-  // Church with steeple up the lane.
-  {
-    const cx = CHURCH.x;
-    const cz = CHURCH.z;
-    const y = groundHeight(cx, cz);
-    const yaw = CHURCH.yaw;
-    const place = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.applyMatrix4(new THREE.Matrix4().makeRotationY(yaw).setPosition(cx, y, cz));
-    const nave = new THREE.BoxGeometry(10, 9, 20);
-    nave.translate(0, 4.5, 0);
-    stoneParts.push(boxUV(place(nave), 0.4));
-    const roof = prism(11.5, 6, 21);
-    roof.translate(0, 9, 0);
-    roofParts.push(place(roof));
-    const tower = new THREE.BoxGeometry(5, 22, 5);
-    tower.translate(0, 11, -11);
-    stoneParts.push(boxUV(place(tower), 0.4));
-    const spire = new THREE.ConeGeometry(3.9, 14, 4);
-    spire.rotateY(Math.PI / 4);
-    spire.translate(0, 29, -11);
-    fasciaParts.push(place(spire));
-    for (let i = 0; i < 4; i++) {
-      const win = new THREE.PlaneGeometry(1.6, 4.2);
-      win.rotateY(Math.PI / 2);
-      win.translate(5.03, 4.5, -6 + i * 4);
-      windowParts.push(place(tint(win, new THREE.Color(1.4, 1.1, 0.9))));
-      const win2 = new THREE.PlaneGeometry(1.6, 4.2);
-      win2.rotateY(-Math.PI / 2);
-      win2.translate(-5.03, 4.5, -6 + i * 4);
-      windowParts.push(place(tint(win2, new THREE.Color(1.4, 1.1, 0.9))));
-    }
-    const clock = new THREE.CircleGeometry(1.4, 24);
-    clock.translate(0, 17, -8.47);
-    windowParts.push(place(tint(clock, new THREE.Color(1.8, 1.6, 1.2))));
-  }
-
   const wood = woodTextures({ base: 0x7a4a2a, dark: 0x2b170b, planks: 6, seed: 3, weathered: true });
   const wallMat = new THREE.MeshStandardMaterial({
     map: wood.map,
@@ -314,6 +290,20 @@ export function createAlpineVillage(ctx: WorldFactoryContext): World {
     scene.add(mesh);
     return mesh;
   };
+  // Church with steeple up the lane.
+  const churchY = groundHeight(CHURCH.x, CHURCH.z);
+  const churchM = new THREE.Matrix4().makeRotationY(CHURCH.yaw).setPosition(CHURCH.x, churchY, CHURCH.z);
+  const church = createChurch(
+    churchM,
+    { stone: stoneMat, slate: fasciaMat, snow: roofMat },
+    (lx, lz) => {
+      const p = new THREE.Vector3(lx, 0, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), CHURCH.yaw);
+      return groundHeight(CHURCH.x + p.x, CHURCH.z + p.z) - churchY;
+    },
+    icicleMats,
+  );
+  scene.add(church.group);
+  scene.add(icicleMesh(icicleMats));
   addMerged(wallParts, wallMat);
   addMerged(roofParts, roofMat);
   addMerged(fasciaParts, fasciaMat);
@@ -493,6 +483,7 @@ export function createAlpineVillage(ctx: WorldFactoryContext): World {
       uni(bulbs.material, 'uTime').value = t;
       uni(bulbs.material, 'uGain').value = params.local;
       bigTree.update(t, params.local);
+      church.update(t, params.local);
       treeLight.intensity = (28 + Math.sin(t * 2.3) * 4) * params.local;
       details.update(t, params.local);
       river.update(t, params.local);

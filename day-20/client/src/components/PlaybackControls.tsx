@@ -1,5 +1,5 @@
 import { Button, Slider } from '@databricks/appkit-ui/react';
-import { Maximize, Minimize, Pause, Play, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
+import { Eye, EyeOff, Maximize, Minimize, Pause, Play, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Director, DirectorState } from '../cinematic/director';
 import { WORLD_LABELS, type WorldId } from '../engine/types';
@@ -12,12 +12,14 @@ interface PlaybackControlsProps {
   hidden: boolean;
   editorOpen: boolean;
   onToggleEditor: () => void;
+  logoOn: boolean;
+  onToggleLogo: () => void;
 }
 
 const RATES = [0.5, 1, 2];
 const SHORT: Record<WorldId, string> = { alpine: 'Village', frozen: 'Kingdom', workshop: 'Workshop' };
 
-export function PlaybackControls({ director, state, chapters, hidden, editorOpen, onToggleEditor }: PlaybackControlsProps) {
+export function PlaybackControls({ director, state, chapters, hidden, editorOpen, onToggleEditor, logoOn, onToggleLogo }: PlaybackControlsProps) {
   const [full, setFull] = useState(false);
   useEffect(() => {
     const on = (): void => setFull(document.fullscreenElement !== null);
@@ -91,6 +93,10 @@ export function PlaybackControls({ director, state, chapters, hidden, editorOpen
             <Button size="sm" variant={soundOn ? 'ghost' : 'secondary'} onClick={sound} aria-label={soundOn ? 'Mute sound' : 'Turn on sound'}>
               {soundOn ? <Volume2 /> : <VolumeX />}
               <span className="hidden sm:inline">{!state.audio ? 'Sound on' : state.muted ? 'Unmute' : 'Mute'}</span>
+            </Button>
+            <Button size="sm" variant="ghost" aria-pressed={logoOn} onClick={onToggleLogo} title={logoOn ? 'Hide the Databricks logo' : 'Show the Databricks logo'}>
+              {logoOn ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+              <span className="hidden sm:inline">{logoOn ? 'Logo on' : 'Logo off'}</span>
             </Button>
             <Button size="icon" variant={editorOpen ? 'secondary' : 'ghost'} aria-label="Edit the flight" aria-pressed={editorOpen} onClick={onToggleEditor}>
               <SlidersHorizontal />

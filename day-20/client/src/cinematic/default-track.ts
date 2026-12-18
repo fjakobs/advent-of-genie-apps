@@ -11,7 +11,7 @@ export const LOOP_SECONDS = 90;
 const ENTRY: Record<WorldId, { origin: THREE.Vector3; yaw: number }> = {
   alpine: { origin: new THREE.Vector3(0, 180, 0), yaw: 0 },
   frozen: { origin: new THREE.Vector3(0, 230, 0), yaw: 0 },
-  workshop: { origin: new THREE.Vector3(0, 6.5, 0), yaw: 0 },
+  workshop: { origin: new THREE.Vector3(0, 3.4, 0), yaw: 0 },
 };
 
 const v = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
@@ -68,6 +68,8 @@ export function defaultTrack(): Track {
     key('frozen', 61.5, fApproach, FROZEN_GLOBE.center.clone(), 40),
     // Dive → Clockwork Workshop, through the ice globe.
     afterDive('workshop', 66, fApproach, FROZEN_GLOBE, 7.2, 5, 0.6, 50),
+    // Rise over the bench lamp rather than skimming its shade.
+    key('workshop', 68.6, v(1.5, 4.2, -1.0), v(-6, 1.8, 6), 50),
     key('workshop', 71, v(-2, 3.6, 3.2), v(-7, 1.6, 6.5), 50),
     key('workshop', 76, v(-6.5, 2.3, 1.2), v(-11, 1.0, -1.5), 48),
     key('workshop', 81, v(-3, 3.4, -4.6), v(-0.6, 4.4, -9.75), 48),
