@@ -277,3 +277,39 @@ we could bisect to find the change that introduced it. I can tell you for each v
 _Attached: [`Screenshot 2026-12-18 at 16.56.36.png`](<attachments/Screenshot 2026-12-18 at 16.56.36.png>)_
 
 the lights are still square
+
+## 2026-12-19 10:15 UTC
+
+the flicker is still there. let's try bisecting
+
+## 2026-12-19 10:19 UTC
+
+flickers
+
+## 2026-12-19 10:22 UTC
+
+fisrt scnene flickers a bit
+
+## 2026-12-19 10:24 UTC
+
+no flicker
+
+## 2026-12-19 10:24 UTC
+
+large black rectangles flashng breifly
+
+## 2026-12-19 10:38 UTC
+
+i still see a little flicker. the screen turns black completeley in the first scene for a short moment. this only seems to heppen on the first run. subsequent runs don't show it
+
+## 2026-12-19 10:38 UTC
+
+make sure to pre-compile as much as possible
+
+## 2026-12-19 10:54 UTC
+
+we are good
+
+## 2026-12-19 10:55 UTC
+
+everthing pushed?
