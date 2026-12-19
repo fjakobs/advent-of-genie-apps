@@ -1,0 +1,701 @@
+@import "@databricks/appkit-ui/styles.css";
+
+/*
+ * Christmas Poker Night — Lakehouse Wonderland, WONDER mode.
+ * The lodge is always lit at night, so light and dark share one palette.
+ */
+:root,
+.dark {
+  --radius: 0.625rem;
+  --background: #071a22;
+  --foreground: #fff8eb;
+  --card: #10272e;
+  --card-foreground: #fff8eb;
+  --popover: #10272e;
+  --popover-foreground: #fff8eb;
+  --primary: #ff3621;
+  --primary-foreground: #0b2026;
+  --secondary: #173c43;
+  --secondary-foreground: #fff8eb;
+  --muted: #183038;
+  --muted-foreground: #b9c8c8;
+  --accent: #e8b85a;
+  --accent-foreground: #0b2026;
+  --destructive: #e5675e;
+  --destructive-foreground: #0b2026;
+  --success: #3fb28a;
+  --success-foreground: #0b2026;
+  --warning: #e8b85a;
+  --warning-foreground: #0b2026;
+  --border: rgba(255, 255, 255, 0.16);
+  --input: rgba(255, 255, 255, 0.22);
+  --ring: #e8b85a;
+
+  --chart-cat-1: #3fb28a;
+  --chart-cat-2: #ff725f;
+  --chart-cat-3: #6fb3dc;
+  --chart-cat-4: #e8b85a;
+  --chart-cat-5: #d47a8c;
+  --chart-cat-6: #b9c8c8;
+  --chart-cat-7: #9e8cf0;
+  --chart-cat-8: #f5a35c;
+  --chart-grid: rgba(255, 255, 255, 0.08);
+  --chart-axis-label: #b9c8c8;
+  --chart-axis-title: #fff8eb;
+  --chart-tooltip-bg: #10272e;
+
+  /* Design system tokens */
+  --color-lava: #ff3621;
+  --color-navy: #0b2026;
+  --color-midnight: #071a22;
+  --color-gold: #e8b85a;
+  --color-gold-bright: #ffcc73;
+  --color-gold-dark: #8b5d14;
+  --color-ivory: #fff8eb;
+  --color-evergreen: #176b53;
+  --color-pine: #10513f;
+  --color-emerald: #083c35;
+  --color-berry: #a63c50;
+  --color-ice: #eaf3f7;
+  --color-glass: rgba(23, 60, 67, 0.72);
+  --color-glass-border: rgba(255, 255, 255, 0.18);
+
+  /* Table materials */
+  --felt-center: #1d7a57;
+  --felt-mid: #10513f;
+  --felt-edge: #062f26;
+  --walnut-light: #6b4226;
+  --walnut: #4a2b17;
+  --walnut-dark: #2a170b;
+  --brass: #c99a46;
+
+  /* Card faces */
+  --card-face: #fffdf7;
+  --card-edge: #e6dfcf;
+  --card-red: #b3261e;
+  --card-black: #0b2026;
+  --card-back-a: #a63c50;
+  --card-back-b: #6e1f31;
+
+  /* Chip colors */
+  --chip-white: #f2ece0;
+  --chip-red: #c92c1b;
+  --chip-green: #176b53;
+  --chip-black: #1b2a30;
+  --chip-gold: #e8b85a;
+
+  /* Seat identity colors (one per player slot) */
+  --seat-1: #ff725f;
+  --seat-2: #6fb3dc;
+  --seat-3: #e8b85a;
+  --seat-4: #3fb28a;
+  --seat-5: #d47a8c;
+  --seat-6: #9e8cf0;
+
+  --font-sans-stack: "DM Sans", "Inter", system-ui, sans-serif;
+  --font-mono-stack: "DM Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+html,
+body {
+  background: var(--color-midnight);
+  color: var(--color-ivory);
+  font-family: var(--font-sans-stack);
+}
+
+.font-mono,
+.tabular {
+  font-family: var(--font-mono-stack);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Global collection header (identical across Advent apps) ---------- */
+.advent-header {
+  height: 76px;
+  background: var(--color-navy);
+  color: var(--color-ivory);
+  border-top: 3px solid var(--color-lava);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.advent-header__inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  height: 100%;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.advent-header__identity {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.advent-header__divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 16px;
+  background: rgba(255, 255, 255, 0.25);
+}
+.advent-header__collection {
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.advent-header__app-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: color-mix(in oklab, var(--color-ivory) 85%, var(--color-navy));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+.advent-header__day {
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--color-gold) 65%, transparent);
+  background: color-mix(in oklab, var(--color-gold) 12%, transparent);
+  color: var(--color-gold-bright);
+  font-family: "DM Mono", monospace;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 8px 12px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  .advent-header {
+    height: 64px;
+  }
+  .advent-header__inner {
+    padding: 0 16px;
+    gap: 8px;
+  }
+  .advent-header__collection {
+    font-size: 12px;
+  }
+  .advent-header__divider {
+    margin: 0 8px;
+  }
+  .advent-header__app-title {
+    display: none;
+  }
+  .advent-header__day {
+    font-size: 11px;
+    padding: 8px;
+  }
+}
+
+/* ---------- Lodge scene ---------- */
+.lodge-bg {
+  background:
+    radial-gradient(circle at 70% 20%, rgba(25, 125, 91, 0.32), transparent 45%),
+    radial-gradient(circle at 15% 80%, rgba(255, 54, 33, 0.1), transparent 40%),
+    radial-gradient(ellipse at 50% 55%, rgba(255, 190, 110, 0.12), transparent 60%),
+    linear-gradient(135deg, #071a22 0%, #0b2026 52%, #10483f 100%);
+}
+
+.glass {
+  background: var(--color-glass);
+  border: 1px solid var(--color-glass-border);
+  backdrop-filter: blur(12px);
+}
+
+.felt {
+  background:
+    radial-gradient(ellipse at 50% 45%, var(--felt-center) 0%, var(--felt-mid) 55%, var(--felt-edge) 100%);
+  box-shadow:
+    inset 0 0 80px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 2px rgba(232, 184, 90, 0.35);
+}
+.felt-texture {
+  /* AI-generated felt (client/public/art/felt.webp) under a light pool from above. */
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255, 236, 190, 0.16) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(2, 20, 14, 0.6) 100%),
+    url('/art/felt.webp') center / 420px repeat,
+    var(--felt-mid);
+}
+.rail {
+  /* AI-generated mahogany (client/public/art/wood.webp) with a soft top highlight. */
+  background:
+    linear-gradient(180deg, rgba(255, 210, 160, 0.18) 0%, transparent 35%, rgba(0, 0, 0, 0.35) 100%),
+    url('/art/wood.webp') center / 360px repeat,
+    var(--walnut);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.6),
+    inset 0 2px 0 rgba(255, 220, 160, 0.25),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.5);
+}
+.brass-ring {
+  box-shadow: 0 0 0 2px var(--brass), 0 0 18px rgba(232, 184, 90, 0.18);
+}
+
+.window-night {
+  background: linear-gradient(180deg, #0d2a3d 0%, #173f52 55%, #2b5566 100%);
+}
+.snow-ground {
+  background: linear-gradient(180deg, #dfeaf0 0%, #b6cad4 100%);
+}
+.pine {
+  background: var(--color-emerald);
+}
+
+.card-face {
+  background: linear-gradient(160deg, var(--card-face) 0%, #f6efe0 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--card-edge);
+}
+.card-back {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 7px),
+    linear-gradient(160deg, var(--card-back-a), var(--card-back-b));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 0 0 3px rgba(255, 240, 210, 0.85);
+}
+.text-card-red {
+  color: var(--card-red);
+}
+.text-card-black {
+  color: var(--card-black);
+}
+
+.gold-text {
+  color: var(--color-gold-bright);
+}
+.text-ivory {
+  color: var(--color-ivory);
+}
+
+/* Active seat glow */
+.seat-active {
+  box-shadow: 0 0 0 2px var(--color-gold), 0 0 32px rgba(232, 184, 90, 0.45);
+}
+
+/* ---------- Motion ---------- */
+@keyframes deal-in {
+  from {
+    transform: translate(var(--deal-from-x, 0), var(--deal-from-y, -120px)) rotate(-25deg) scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: translate(0, 0) rotate(var(--deal-rot, 0deg)) scale(1);
+    opacity: 1;
+  }
+}
+.anim-deal {
+  animation: deal-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes flip-in {
+  0% {
+    transform: rotateY(90deg) scale(1.08);
+  }
+  100% {
+    transform: rotateY(0deg) scale(1);
+  }
+}
+.anim-flip {
+  animation: flip-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-style: preserve-3d;
+}
+@keyframes chip-slide {
+  from {
+    transform: translate(var(--chip-from-x, 0), var(--chip-from-y, 0)) scale(0.8);
+    opacity: 0.2;
+  }
+  to {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+}
+.anim-chip {
+  animation: chip-slide 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes think-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+.think-dot {
+  animation: think-dot 1.2s infinite ease-in-out;
+}
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(232, 184, 90, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 18px rgba(232, 184, 90, 0);
+  }
+}
+.anim-pulse-ring {
+  animation: pulse-ring 1.6s infinite;
+}
+@keyframes pop-in {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.anim-pop {
+  animation: pop-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes snow-fall {
+  from {
+    transform: translate3d(0, -10%, 0);
+  }
+  to {
+    transform: translate3d(var(--drift, 10px), 110%, 0);
+  }
+}
+.snowflake {
+  position: absolute;
+  top: -8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  animation: snow-fall linear infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.twinkle {
+  animation: twinkle 2.4s infinite ease-in-out;
+}
+@keyframes confetti-fall {
+  0% {
+    transform: translate3d(0, -20px, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift, 0), 520px, 0) rotate(540deg);
+    opacity: 0;
+  }
+}
+.confetti {
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  animation: confetti-fall 2.6s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+@keyframes camera-in {
+  from {
+    transform: scale(1.06) translateY(12px);
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+.anim-camera {
+  animation: camera-in 600ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+.shimmer {
+  background-image: linear-gradient(90deg, transparent 0%, rgba(255, 220, 150, 0.35) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer 2.2s infinite;
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.anim-fade-up {
+  animation: fade-up 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+
+/* ---------- Chips ---------- */
+.chip {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 50% 50%, var(--c) 0 50%, transparent 51%),
+    repeating-conic-gradient(from 8deg, var(--c) 0 24deg, var(--stripe) 24deg 36deg);
+  box-shadow:
+    0 1.5px 0 var(--edge),
+    0 2.5px 3px rgba(0, 0, 0, 0.45);
+}
+.chip::after {
+  content: '';
+  position: absolute;
+  inset: 18% 20%;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.45);
+}
+.chip-black { --c: #1b2a30; --stripe: #e8b85a; --edge: #0a1114; }
+.chip-green { --c: #176b53; --stripe: #f2ece0; --edge: #0b3a2c; }
+.chip-red { --c: #c92c1b; --stripe: #f2ece0; --edge: #6e160c; }
+.chip-white { --c: #f2ece0; --stripe: #1e6fa8; --edge: #a59c8c; }
+.chip-white::after { border-color: rgba(11, 32, 38, 0.35); }
+
+/* ---------- Lodge backdrop ---------- */
+:root {
+  --panel-w: 400px;
+  --header-h: 76px; --wire: rgba(10, 22, 18, 0.9); }
+.lodge-photo {
+  position: absolute;
+  inset: 0;
+  background: url('/art/lodge.webp') center 40% / cover no-repeat;
+}
+/* Darkens the painting so text and cards stay readable; lighter at the edges where the fire and tree are. */
+.lodge-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 45%, rgba(7, 26, 34, 0.62), rgba(7, 26, 34, 0.28) 100%),
+    linear-gradient(180deg, rgba(7, 26, 34, 0.55) 0%, rgba(7, 26, 34, 0.15) 30%, rgba(7, 26, 34, 0.5) 100%);
+}
+.hearth-glow {
+  position: absolute;
+  left: -8%;
+  bottom: 5%;
+  width: 45%;
+  height: 55%;
+  background: radial-gradient(ellipse at 35% 70%, rgba(255, 140, 50, 0.32), transparent 62%);
+  mix-blend-mode: screen;
+  animation: hearth 1.8s ease-in-out infinite alternate;
+}
+.tree-twinkle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 226, 160, 0.95);
+  box-shadow: 0 0 8px 3px rgba(255, 200, 110, 0.6);
+  animation: twinkle 3s ease-in-out infinite;
+}
+@keyframes hearth {
+  from { opacity: 0.75; transform: scaleY(1); }
+  to { opacity: 1; transform: scaleY(1.06); }
+}
+.bokeh {
+  position: absolute;
+  border-radius: 999px;
+  background: radial-gradient(circle, var(--glow) 0%, transparent 68%);
+  opacity: 0.16;
+  filter: blur(6px);
+  animation: bokeh-drift 22s ease-in-out infinite alternate;
+}
+@keyframes bokeh-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(30px, -24px, 0) scale(1.15); }
+}
+.bulb {
+  position: absolute;
+  width: 9px;
+  height: 13px;
+  margin-left: -4.5px;
+  border-radius: 50% 50% 45% 45%;
+  background: var(--glow);
+  box-shadow: 0 0 10px 3px var(--glow), 0 0 26px 8px color-mix(in oklab, var(--glow) 35%, transparent);
+  animation: twinkle 2.6s ease-in-out infinite;
+}
+.bulb::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: #24302c;
+}
+.bulb-gold { --glow: #f3c86a; }
+.bulb-lava { --glow: #ff5a3c; }
+.bulb-green { --glow: #3fcf8e; }
+.bulb-berry { --glow: #e0607e; }
+.bulb-ivory { --glow: #fff4dc; }
+.tree-far { fill: #0a2a26; opacity: 0.75; }
+.tree-near { fill: #06201c; }
+.snowbank { fill: #d9e6ea; opacity: 0.12; }
+.drift-0 { --drift: -40px; }
+.drift-1 { --drift: 25px; }
+.drift-2 { --drift: 60px; }
+.snowflake { top: -10px; height: 4px; }
+.snowflake { animation-name: snow-fall-vh; }
+@keyframes snow-fall-vh {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--drift, 10px), 105vh, 0); }
+}
+
+
+/* ---------- Photo poker table ---------- */
+.table-photo {
+  position: absolute;
+  left: 4%;
+  top: 25.7%;
+  width: 92%;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 28px 30px rgba(0, 0, 0, 0.55)) drop-shadow(0 6px 8px rgba(0, 0, 0, 0.4));
+}
+.table-floor-shadow {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 70%;
+  height: 26%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.6), transparent 70%);
+  filter: blur(12px);
+  pointer-events: none;
+}
+.board-cards > * {
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.45));
+}
+.chip-shadow {
+  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.5));
+}
+
+.anim-slide-in {
+  animation: fade-up 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@media (min-width: 1024px) {
+  .anim-slide-in {
+    animation: slide-in-right 260ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+}
+@keyframes slide-in-right {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* Little tail pointing down at the seat. */
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  transform: translateX(-50%) rotate(45deg);
+  background: inherit;
+  border-right: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
+  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
+  border-radius: 0 0 3px 0;
+}
+
+/* Pot chips: start where the pot sits, glide to the winner's seat (the inline left/top), then settle into the stack. */
+.pot-fly {
+  animation: pot-fly 1100ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+@keyframes pot-fly {
+  0% { left: 50%; top: 59%; opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+  10% { left: 50%; top: 59%; opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  55% { transform: translate(-50%, -62%) scale(1.08); }
+  85% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.85); }
+}
+
+/* Showdown: the winning five glow gold and lift; the rest step back. */
+.card-win {
+  transform: translateY(-6px);
+  box-shadow: 0 0 0 2px var(--color-gold), 0 0 18px 4px rgba(232, 184, 90, 0.55), 0 10px 18px rgba(0, 0, 0, 0.45);
+  animation: card-win 1.6s ease-in-out 0.2s infinite alternate;
+  transition: transform 300ms cubic-bezier(0.2, 0, 0, 1), filter 300ms;
+}
+@keyframes card-win {
+  from { box-shadow: 0 0 0 2px var(--color-gold), 0 0 12px 2px rgba(232, 184, 90, 0.4), 0 10px 18px rgba(0, 0, 0, 0.45); }
+  to { box-shadow: 0 0 0 2px var(--color-gold), 0 0 24px 7px rgba(232, 184, 90, 0.7), 0 10px 18px rgba(0, 0, 0, 0.45); }
+}
+.card-muted {
+  filter: brightness(0.55) saturate(0.6);
+  transition: filter 300ms;
+}
+.win-caption {
+  color: var(--color-navy);
+  background: linear-gradient(180deg, #f3d48e, var(--color-gold));
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* Sticky player-panel header: opaque enough that scrolled thoughts don't show through. */
+.panel-header {
+  background: color-mix(in oklab, var(--card) 94%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 1px 0 var(--border);
+}
+
+.text-shadow-soft {
+  text-shadow: 0 1px 2px color-mix(in oklab, var(--color-navy) 40%, black);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-deal,
+  .anim-flip,
+  .anim-chip,
+  .anim-pop,
+  .anim-camera,
+  .anim-fade-up,
+  .anim-slide-in,
+  .pot-fly,
+  .card-win,
+  .anim-pulse-ring,
+  .think-dot,
+  .twinkle,
+  .shimmer,
+  .snowflake,
+  .bulb,
+  .bokeh,
+  .hearth-glow,
+  .tree-twinkle,
+  .confetti {
+    animation: none !important;
+  }
+  .snowflake,
+  .pot-fly,
+  .confetti {
+    display: none;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
