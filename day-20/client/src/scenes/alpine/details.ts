@@ -335,7 +335,7 @@ function well(stoneMat: THREE.Material, snowMat: THREE.Material, woodMat: THREE.
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.13, 6, 20), snowMat);
   rim.rotation.x = Math.PI / 2;
   rim.position.y = 0.97;
-  const water = new THREE.Mesh(new THREE.CircleGeometry(1.05, 20), new THREE.MeshStandardMaterial({ color: 0x0b1424, roughness: 0.1 }));
+  const water = new THREE.Mesh(new THREE.CircleGeometry(1.05, 20), new THREE.MeshStandardMaterial({ color: 0x0b1424, roughness: 0.2 }));
   water.rotation.x = -Math.PI / 2;
   water.position.y = 0.6;
   g.add(ring, rim, water);
@@ -405,7 +405,7 @@ export function createAlpineDetails(mats: { snow: THREE.Material; stone: THREE.M
   const driftTex = snowTex.clone();
   driftTex.repeat.set(3, 3);
   const driftMat = new THREE.MeshStandardMaterial({ color: 0xeef3fb, roughness: 0.78, bumpMap: driftTex, bumpScale: 0.3 });
-  const iceMat = new THREE.MeshStandardMaterial({ color: 0xd8f0ff, roughness: 0.06, metalness: 0.1, emissive: 0x2a5a9a, emissiveIntensity: 0.35 });
+  const iceMat = new THREE.MeshStandardMaterial({ color: 0xd8f0ff, roughness: 0.2, metalness: 0.1, emissive: 0x2a5a9a, emissiveIntensity: 0.35 });
 
   const near = HOUSES.filter((h) => Math.hypot(h.x, h.z) < 240);
 

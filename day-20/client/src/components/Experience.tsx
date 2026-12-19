@@ -33,12 +33,20 @@ export function Experience({ onDirector }: ExperienceProps) {
     size();
     const ro = new ResizeObserver(size);
     ro.observe(wrap);
-    director.start();
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        if (!cancelled) setStatus('ready');
-      }),
-    );
+    // Keep the loading screen up while every shader, texture and shadow map is prepared, so the
+    // first run plays as smoothly as the later ones.
+    void director.engine
+      .warmUp()
+      .catch((err: unknown) => console.warn('Warm-up incomplete', err))
+      .then(() => {
+        if (cancelled) return;
+        director.start();
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (!cancelled) setStatus('ready');
+          }),
+        );
+      });
     void loadSettings().then((saved) => {
       if (!cancelled && saved) director.applySettings(saved.settings);
     });

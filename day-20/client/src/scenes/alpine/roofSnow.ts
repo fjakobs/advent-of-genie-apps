@@ -196,7 +196,7 @@ export function icicleGeometry(): THREE.BufferGeometry {
 export function icicleMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
     color: 0xd9ecff,
-    roughness: 0.08,
+    roughness: 0.2,
     metalness: 0.1,
     transparent: true,
     opacity: 0.82,

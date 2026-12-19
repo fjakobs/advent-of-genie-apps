@@ -130,6 +130,81 @@ export class Engine {
     this.composer.addPass(this.film);
   }
 
+  private sizeDirty = false;
+
+  /**
+   * Prepares everything the GPU would otherwise build the first time it is seen, so the first
+   * pass through the loop does not stall or drop frames:
+   *  1. every material's program, compiled for the HDR render targets the worlds are drawn into
+   *  2. every texture uploaded,
+   *  3. each world drawn once from its entry point with shadows on (shadow-depth programs and
+   *     shadow maps), and
+   *  4. one full frame through bloom, output and film passes.
+   * Run it after the first resize.
+   */
+  async warmUp(): Promise<void> {
+    const r = this.renderer;
+    const target = this.rts[0];
+    if (!target) return;
+    const cam = new THREE.PerspectiveCamera(50, this.width / this.height);
+    // Compilation skips hidden objects, so show them for the duration.
+    const hidden: THREE.Object3D[] = [];
+    for (const id of WORLD_RING) {
+      this.worlds[id].scene.traverse((o) => {
+        if (o.visible) return;
+        hidden.push(o);
+        o.visible = true;
+      });
+    }
+    r.setRenderTarget(target);
+    for (const id of WORLD_RING) {
+      const world = this.worlds[id];
+      world.update(0);
+      cam.near = world.near;
+      cam.far = world.far;
+      cam.updateProjectionMatrix();
+      // compileAsync trips over materials three skips (it then reads a missing program), so
+      // compile synchronously and yield a frame between worlds to keep the page responsive.
+      r.compile(world.scene, cam, world.scene);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    }
+    r.setRenderTarget(null);
+    for (const o of hidden) o.visible = false;
+
+    const seen = new Set<THREE.Texture>();
+    for (const id of WORLD_RING) {
+      this.worlds[id].scene.traverse((o) => {
+        const m: unknown = Reflect.get(o, 'material');
+        for (const mat of Array.isArray(m) ? m : [m]) {
+          if (!(mat instanceof THREE.Material)) continue;
+          for (const v of Object.values(mat)) if (v instanceof THREE.Texture) seen.add(v);
+          if (mat instanceof THREE.ShaderMaterial) {
+            for (const u of Object.values(mat.uniforms)) if (u.value instanceof THREE.Texture) seen.add(u.value);
+          }
+        }
+      });
+    }
+    for (const tex of seen) r.initTexture(tex);
+
+    for (const id of WORLD_RING) {
+      const world = this.worlds[id];
+      cam.near = world.near;
+      cam.far = world.far;
+      cam.position.copy(world.entry.origin);
+      cam.lookAt(world.globe.center);
+      cam.updateProjectionMatrix();
+      cam.updateMatrixWorld(true);
+      r.setRenderTarget(target);
+      r.shadowMap.needsUpdate = true;
+      r.render(world.scene, cam);
+      world.shadowsDirty = true;
+    }
+    r.setRenderTarget(null);
+
+    this.render(0, 1 / 60, true);
+    this.frameTimes = [];
+  }
+
   resize(width: number, height: number): void {
     this.width = Math.max(1, Math.floor(width));
     this.height = Math.max(1, Math.floor(height));
@@ -210,6 +285,10 @@ export class Engine {
 
   /** Renders one frame for cinematic time `t`; `dt` is wall-clock seconds. */
   render(t: number, dt: number, effects = true): void {
+    if (this.sizeDirty) {
+      this.sizeDirty = false;
+      this.applySize();
+    }
     for (const id of WORLD_RING) this.worlds[id].update(t);
 
     const world = this.worlds[this.current];
@@ -360,7 +439,9 @@ export class Engine {
       this.pixelRatio = next;
       this.lastQualityChange = now;
       this.frameTimes = [];
-      this.applySize();
+      // Resizing clears the canvas, so wait until just before the next frame is drawn;
+      // resizing right after a frame left that frame black on screen.
+      this.sizeDirty = true;
     }
   }
 

@@ -47,17 +47,25 @@ export function createSanitizePass(): ShaderPass {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
+    // isnan()/isinf() can be compiled away under fast-math GPU drivers (Metal on macOS), so the
+    // checks read the raw float bits instead: an all-ones exponent means NaN or infinity.
     fragmentShader: /* glsl */ `
       uniform sampler2D tDiffuse;
       varying vec2 vUv;
+      bool badBits(float x) {
+        return (floatBitsToUint(x) & 0x7f800000u) == 0x7f800000u;
+      }
       void main() {
         vec4 c = texture2D(tDiffuse, vUv);
-        bool bad = any(isnan(c)) || any(isinf(c)) || any(greaterThan(abs(c), vec4(60000.0)));
-        vec3 rgb = max(c.rgb, vec3(0.0));
+        if (badBits(c.r) || badBits(c.g) || badBits(c.b) || badBits(c.a)) {
+          gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+          return;
+        }
+        vec3 rgb = clamp(c.rgb, vec3(0.0), vec3(60000.0));
         // Soft cap: extreme highlights keep their hue but cannot overload the coarsest bloom level.
         float peak = max(rgb.r, max(rgb.g, rgb.b));
         if (peak > 12.0) rgb *= (12.0 + log(1.0 + peak - 12.0)) / peak;
-        gl_FragColor = bad ? vec4(0.0, 0.0, 0.0, 1.0) : vec4(rgb, c.a);
+        gl_FragColor = vec4(rgb, clamp(c.a, 0.0, 1.0));
       }
     `,
   });

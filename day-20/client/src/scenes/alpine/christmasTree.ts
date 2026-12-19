@@ -379,7 +379,7 @@ export function createChristmasTree(base: THREE.Vector3, snowMat: THREE.Material
   const icicleGeo = new THREE.ConeGeometry(0.06, 0.6, 8);
   icicleGeo.rotateX(Math.PI);
   const icicleItems = tips.filter((t, i) => i % 3 === 1 && t.f > 0.15);
-  const icicles = new THREE.InstancedMesh(icicleGeo, new THREE.MeshStandardMaterial({ color: 0xe2ecf8, metalness: 0.95, roughness: 0.06, envMapIntensity: 2 }), icicleItems.length);
+  const icicles = new THREE.InstancedMesh(icicleGeo, new THREE.MeshStandardMaterial({ color: 0xe2ecf8, metalness: 0.95, roughness: 0.18, envMapIntensity: 2 }), icicleItems.length);
   icicleItems.forEach((t, i) => {
     const s = 0.7 + rnd() * 0.8;
     bm.compose(t.p.clone().add(new THREE.Vector3(0.15, -0.4 * s, 0.1)), new THREE.Quaternion(), new THREE.Vector3(s, s, s));
