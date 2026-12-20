@@ -199,8 +199,7 @@
             "After init, ensure config/queries/ has at least one .sql file before running npm run typegen"
           ]
         }
-      },
-      "requiredByTemplate": true
+      }
     },
     "design": {
       "name": "design",
@@ -475,7 +474,8 @@
             "After init, verify Lakebase connectivity with 'psql $PGHOST -c \"select 1\"'"
           ]
         }
-      }
+      },
+      "requiredByTemplate": true
     },
     "server": {
       "name": "server",

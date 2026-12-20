@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { getExecutionContext, sql } from '@databricks/appkit';
+import { getExecutionContext } from '@databricks/appkit';
+import type { LetterSource } from './letterSource';
 import { LEXICON, LEXICON_BY_ID, matchLexicon } from '../shared/lexicon';
 import { noiseRatio, readableText } from '../shared/letterText';
 
@@ -15,8 +14,6 @@ import { noiseRatio, readableText } from '../shared/letterText';
 const EXTRACT_MODEL = 'system.ai.claude-haiku-4-5';
 const EXPLAIN_MODEL = 'system.ai.claude-sonnet-5-5';
 const EMBED_MODEL = 'system.ai.gte-large-en';
-
-const CANDIDATE_SQL = readFileSync(path.resolve(process.cwd(), 'config/queries/santa_candidates.obo.sql'), 'utf8');
 
 export const DearSantaBody = z.object({
   letter: z.string().trim().min(15).max(2000),
@@ -132,55 +129,17 @@ Include non-gift wishes (family, health, other children, being good, war or sold
 
 // ---------- Step 2: candidates from the archive ----------
 
-const CandidateRow = z.object({
-  letter_key: z.string(),
-  publication_date: z.string().nullable(),
-  letter_year: z.coerce.number().nullable(),
-  letter_text: z.string(),
-  newspaper_reference: z.string().nullable().optional(),
-  pdf_page: z.coerce.number().nullable().optional(),
-  source_url: z.string().nullable().optional(),
-});
-type Candidate = z.infer<typeof CandidateRow>;
-
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-type Analytics = {
-  query: (q: string, p?: Record<string, ReturnType<typeof sql.string>>, format?: Record<string, string>) => Promise<unknown>;
-};
-
-const StatementResult = z.object({
-  columnNames: z.array(z.string()).optional(),
-  data: z.array(z.union([z.array(z.unknown()), z.record(z.string(), z.unknown())])).optional(),
-});
-
-/** Turns a statement result (column names + row arrays) into row objects. */
-function toRows(result: unknown): unknown[] {
-  if (Array.isArray(result)) return result;
-  const parsed = StatementResult.safeParse(result);
-  if (!parsed.success) return [];
-  const cols = parsed.data.columnNames ?? [];
-  return (parsed.data.data ?? []).map((r) => (Array.isArray(r) ? Object.fromEntries(cols.map((c, i) => [c, r[i] ?? null])) : r));
-}
-
-async function findCandidates(analytics: Analytics, ids: string[], terms: string[]): Promise<Candidate[]> {
+async function findCandidates(letters: LetterSource, ids: string[], terms: string[]) {
   const patterns = [
     ...ids.map((id) => LEXICON_BY_ID[id]?.pattern).filter((p): p is string => !!p),
     ...terms.map((t) => `\\b${escapeRegex(t)}`),
   ];
   const pattern = patterns.length ? patterns.join('|') : '\\bplease\\b';
-  const result = await analytics.query(CANDIDATE_SQL, { pattern: sql.string(pattern) }, { disposition: 'INLINE', format: 'JSON_ARRAY' });
-  const rows = toRows(result);
-  const parsed = z.array(CandidateRow).safeParse(rows);
-  if (!parsed.success) {
-    const first: unknown = Array.isArray(rows) ? rows[0] : rows;
-    const shape = first && typeof first === 'object' ? Object.keys(first).join(',') : typeof first;
-    console.error('[dear-santa] candidate shape', shape, parsed.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}: ${i.message}`).join(' | '));
-    throw new Error('Unexpected candidate rows');
-  }
-  return parsed.data;
+  return letters.candidates(pattern);
 }
 
 // ---------- Step 4: explain the matches ----------
@@ -192,14 +151,14 @@ const Explanation = z.object({
 
 // ---------- The whole journey ----------
 
-export async function runDearSanta(analytics: Analytics, letter: string, emit: Emit) {
+export async function runDearSanta(letters: LetterSource, letter: string, emit: Emit) {
   const stage = (s: Stage) => emit({ type: 'stage', stage: s });
 
   stage('reading');
   const visitor = await readVisitorLetter(letter);
 
   stage('searching');
-  const candidates = await findCandidates(analytics, visitor.ids, visitor.terms);
+  const candidates = await findCandidates(letters, visitor.ids, visitor.terms);
   const wanted = new Set(visitor.ids);
   const scored = candidates
     .filter((c) => noiseRatio(c.letter_text) <= 0.2)

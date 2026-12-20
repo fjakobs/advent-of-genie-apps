@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useArchive } from '../lib/archive';
 import { useSearchParams } from 'react-router';
 import {
   BarChart,
@@ -10,7 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
   Skeleton,
-  useAnalyticsQuery,
 } from '@databricks/appkit-ui/react';
 import { GIFT_CATEGORIES, LEXICON, LEXICON_BY_ID, THEME_CATEGORY } from '../../../shared/lexicon';
 import { fmtInt, fmtShare, yearsAgo } from '../lib/format';
@@ -44,9 +44,9 @@ function SectionTitle({ children, sub }: { children: string; sub?: string }) {
 export function TimeMachinePage() {
   const [params] = useSearchParams();
   const initialItem = params.get('item');
-  const yc = useAnalyticsQuery('year_counts', {});
-  const ym = useAnalyticsQuery('yearly_mentions', {});
-  const ycat = useAnalyticsQuery('yearly_categories', {});
+  const yc = useArchive('year_counts', {});
+  const ym = useArchive('yearly_mentions', {});
+  const ycat = useArchive('yearly_categories', {});
   const [year, setYear] = useState(1917);
   const [compareYear, setCompareYear] = useState<number | null>(null);
   const [trendItems, setTrendItems] = useState<string[]>(

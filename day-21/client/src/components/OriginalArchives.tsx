@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
+import { useArchive } from '../lib/archive';
 import { useState } from 'react';
-import { Button, Skeleton, useAnalyticsQuery } from '@databricks/appkit-ui/react';
-import { sql } from '@databricks/appkit-ui/js';
+import { Button, Skeleton } from '@databricks/appkit-ui/react';
 import { NEWSPAPER_NAME, SCANS, SCAN_KEYS, type LetterScan } from '../../../shared/scans';
 import { readableText } from '../../../shared/letterText';
 import { formatDate } from '../lib/format';
@@ -35,7 +35,7 @@ const ORDERED = displayOrder(SCANS);
 
 /** Homepage section for the four letters matched to their printed newspaper pages. */
 export function OriginalArchives() {
-  const { data, loading, error } = useAnalyticsQuery('letters_by_keys', { keys: sql.string(SCAN_KEYS.join(',')) });
+  const { data, loading, error } = useArchive('by_keys', { keys: SCAN_KEYS.join(',') });
   const byKey = new Map((data ?? []).map((r) => [r.letter_key, r]));
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? ORDERED : ORDERED.slice(0, FIRST_SHOWN);

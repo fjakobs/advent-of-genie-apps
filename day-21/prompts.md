@@ -163,3 +163,32 @@ i imported a few more newspaper scans. use them as well
 ## 2026-12-15 15:55 UTC
 
 Outline the six letters that have no clipping
+
+## 2026-12-20 15:30 UTC
+
+what are we using the datawarehouse for? Could we use a sync Lakebase table instead?
+
+## 2026-12-20 15:36 UTC
+
+do it
+
+## 2026-12-20 15:36 UTC
+
+move the warehouse code into an helper and out of the main app server code
+
+## 2026-12-20 16:49 UTC
+
+Go ahead with the Lakebase switch
+
+## 2026-12-20 19:41 UTC
+
+resume
+
+## 2026-12-20 20:43 UTC
+
+_Selected element: `<p>` at `client/src/pages/MailroomPage.tsx:146:552` ("The archive totals c...")_
+
+
+## 2026-12-20 20:46 UTC
+
+done

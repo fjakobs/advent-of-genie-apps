@@ -22,7 +22,7 @@
     "format:fix": "prettier --write .",
     "test": "vitest run",
     "clean": "rm -rf client/dist dist build node_modules",
-    "prebuild": "node scripts/use-letters-schema.mjs && pnpm run sync && NODE_ENV=production appkit generate-types --wait",
+    "prebuild": "pnpm run sync && NODE_ENV=production appkit generate-types --wait",
     "predev": "node --run githooks && pnpm run sync && pnpm run typegen",
     "githooks": "prefix=$(git rev-parse --show-prefix 2>/dev/null) || exit 0; git config core.hooksPath \"$prefix.githooks\"",
     "sync": "appkit plugin sync --write --silent",

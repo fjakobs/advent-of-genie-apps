@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
-import { Button, Skeleton, useAnalyticsQuery } from '@databricks/appkit-ui/react';
-import { sql } from '@databricks/appkit-ui/js';
+import { useArchive } from '../lib/archive';
+import { Button, Skeleton } from '@databricks/appkit-ui/react';
 import { FEATURED } from '../lib/featured';
 import { fmtInt, formatDate, yearsAgo } from '../lib/format';
 import { LetterBrowser } from '../components/LetterBrowser';
@@ -17,9 +17,9 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 export function MailroomPage() {
-  const overview = useAnalyticsQuery('archive_overview', {});
-  const years = useAnalyticsQuery('year_counts', {});
-  const featured = useAnalyticsQuery('letters_by_keys', { keys: sql.string(FEATURED.map((f) => f.key).join(',')) });
+  const overview = useArchive('overview', {});
+  const years = useArchive('year_counts', {});
+  const featured = useArchive('by_keys', { keys: FEATURED.map((f) => f.key).join(',') });
 
   const o = overview.data?.[0];
   const firstYear = o ? Number(o.first_date.slice(0, 4)) : null;

@@ -12,44 +12,44 @@ variables:
   app_name:
     description: Name of the Databricks App (unique per workspace)
     default: aogc-day-21
+  lakebase_project_id:
+    description: ID of the Lakebase Postgres project created for this app (unique per workspace)
+    default: aogc-day-21
   catalog:
-    description: Existing Unity Catalog catalog for the pipeline's tables
+    description: Existing Unity Catalog catalog for the optional pipeline's tables
     default: main
   schema:
     description: Schema the bundle creates for the pipeline's tables
     default: aogc_day_21
 
 resources:
-  sql_warehouses:
-    warehouse:
-      name: Advent of Genie Apps · Santa's Mailroom (${var.app_name})
-      cluster_size: 2X-Small
-      warehouse_type: PRO
-      enable_serverless_compute: true
-      max_num_clusters: 1
-      # Scale to zero: stop after 5 idle minutes.
-      auto_stop_mins: 5
+  # The app's database. On first start the app loads the archive into it from
+  # data/archive-snapshot.json.gz (2,676 letters), so no pipeline run is needed.
+  postgres_projects:
+    db:
+      project_id: ${var.lakebase_project_id}
+      display_name: Advent of Genie Apps · Santa's Mailroom
+      pg_version: 17
+      # Scale to zero: suspend compute after 5 idle minutes; resumes on the next connection.
+      default_endpoint_settings:
+        autoscaling_limit_min_cu: 0.5
+        autoscaling_limit_max_cu: 1
+        suspend_timeout_duration: 300s
 
-  # Holds the tables the queries in config/queries/ read (letters_raw,
-  # letters_clean, letters_enriched, letter_provenance, source_documents) plus
-  # the pipeline's other tables and the `archives` volume. The pipeline job
-  # fills them: `databricks bundle run pipeline`.
+  # Optional: holds the pipeline's tables (letters_raw, letters_clean,
+  # letters_enriched, letter_provenance, source_documents) and the `archives`
+  # volume, for rebuilding the archive from its sources with
+  # `databricks bundle run pipeline`. The app doesn't read them.
   schemas:
     letters:
       name: ${var.schema}
       catalog_name: ${var.catalog}
       comment: Historical Santa letters, 1909-1923, for Advent of Genie Apps
-      grants:
-        # The app's build runs typegen (DESCRIBE QUERY) as the app's service principal.
-        - principal: ${resources.apps.app.service_principal_client_id}
-          privileges:
-            - USE_SCHEMA
-            - SELECT
 
-  # Ingests the public Denton Public Library PDF (no dogfood-only inputs),
-  # cleans, enriches with AI functions, and builds the analytics views.
-  # Run once after the first deploy, before the app's first start:
-  # `databricks bundle run pipeline` (about 15 minutes).
+  # Optional: ingests the public Denton Public Library PDF, cleans, enriches
+  # with AI functions, and builds the analytics tables (up to an hour). With
+  # its default sample sizes it processes about 30 letters, not the full
+  # archive in the snapshot.
   jobs:
     pipeline:
       name: Advent of Genie Apps · Santa's Mailroom pipeline (${var.app_name})
@@ -98,25 +98,17 @@ resources:
       name: ${var.app_name}
       description: Santa's Mailroom, a historical archive of children's letters to Santa, 1909-1923 (Advent of Genie Apps)
       source_code_path: .
-      # The analytics queries (*.obo.sql) and the Dear Santa AI Gateway calls
-      # run as the signed-in user.
+      # The Dear Santa AI Gateway calls run as the signed-in user.
       user_api_scopes:
-        - sql
         - ai-gateway
-      config:
-        command: ['pnpm', 'run', 'start']
-        env:
-          - name: DATABRICKS_WAREHOUSE_ID
-            value_from: sql-warehouse
-          # Read by scripts/use-letters-schema.mjs during the build.
-          - name: LETTERS_SCHEMA
-            value: ${var.catalog}.${resources.schemas.letters.name}
       resources:
-        # Name must match `valueFrom:` in app.yaml.
-        - name: sql-warehouse
-          sql_warehouse:
-            id: ${resources.sql_warehouses.warehouse.id}
-            permission: CAN_USE
+        # Name must match `valueFrom: postgres` in app.yaml.
+        # A new project gets a default `production` branch and `databricks-postgres` database.
+        - name: postgres
+          postgres:
+            branch: ${resources.postgres_projects.db.name}/branches/production
+            database: ${resources.postgres_projects.db.name}/branches/production/databases/databricks-postgres
+            permission: CAN_CONNECT_AND_CREATE
 
 targets:
   default:

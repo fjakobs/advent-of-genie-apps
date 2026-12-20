@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router';
+import { useArchive } from '../lib/archive';
 import { z } from 'zod';
-import { Button, Skeleton, useAnalyticsQuery } from '@databricks/appkit-ui/react';
-import { sql } from '@databricks/appkit-ui/js';
+import { Button, Skeleton } from '@databricks/appkit-ui/react';
 import { LEXICON_BY_ID, matchLexicon } from '../../../shared/lexicon';
 import { cleanForDisplay } from '../../../shared/letterText';
 import { formatDate, sourcePageUrl, yearsAgo } from '../lib/format';
@@ -65,8 +65,8 @@ function AlsoOnPage({ scan }: { scan: LetterScan }) {
 
 export function LetterPage() {
   const { key = '' } = useParams();
-  const detail = useAnalyticsQuery('letter_detail', { key: sql.string(key) });
-  const related = useAnalyticsQuery('related_letters', { key: sql.string(key) });
+  const detail = useArchive('detail', { key });
+  const related = useArchive('related', { key });
   const row = detail.data?.[0];
 
   if (detail.loading && !row) {

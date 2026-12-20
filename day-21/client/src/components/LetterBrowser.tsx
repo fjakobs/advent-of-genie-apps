@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useArchive } from '../lib/archive';
 import { Link } from 'react-router';
 import {
   Button,
@@ -11,9 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
   Skeleton,
-  useAnalyticsQuery,
 } from '@databricks/appkit-ui/react';
-import { sql } from '@databricks/appkit-ui/js';
 import { GIFT_CATEGORIES, LEXICON, LEXICON_BY_ID, THEME_CATEGORY } from '../../../shared/lexicon';
 import { fmtInt } from '../lib/format';
 import { LetterSheet } from './LetterSheet';
@@ -38,14 +37,14 @@ export function LetterGrid({ filters, pageSize = PAGE_SIZE }: { filters: BrowseF
     setLastFilters(filters);
     setPage(0);
   }
-  const { data, loading, error } = useAnalyticsQuery('letters_browse', {
-    search: sql.string(filters.search),
-    year: sql.int(filters.year),
-    item: sql.string(filters.item),
-    category: sql.string(filters.category),
-    page_size: sql.int(pageSize),
-    page_offset: sql.int(page * pageSize),
-    only_keys: sql.string(filters.scansOnly ? SCAN_KEYS.join(',') : ''),
+  const { data, loading, error } = useArchive('browse', {
+    search: filters.search,
+    year: filters.year,
+    item: filters.item,
+    category: filters.category,
+    page_size: pageSize,
+    page_offset: page * pageSize,
+    only_keys: filters.scansOnly ? SCAN_KEYS.join(',') : '',
   });
   const total = Number(data?.[0]?.total_matches ?? 0);
   const highlightIds = filters.item ? [filters.item] : undefined;
