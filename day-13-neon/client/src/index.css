@@ -1,0 +1,188 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Lexi: calm paper, forest green, and a bright learning accent. */
+:root {
+  --radius: 0.625rem;
+  --background: #F9F7F4;
+  --foreground: #0B2026;
+  --card: #FFFFFF;
+  --card-foreground: #0B2026;
+  --popover: #FFFFFF;
+  --popover-foreground: #0B2026;
+  --primary: #176B53;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EEEDE9;
+  --secondary-foreground: #0B2026;
+  --muted: #EEEDE9;
+  --muted-foreground: #526269;
+  --accent: #EAF4F0;
+  --accent-foreground: #10513F;
+  --destructive: #B3261E;
+  --destructive-foreground: #FFFFFF;
+  --success: #176B53;
+  --success-foreground: #FFFFFF;
+  --warning: #8B5D14;
+  --warning-foreground: #FFFFFF;
+  --border: #DDDCD5;
+  --input: #B5BDBA;
+  --ring: #176B53;
+
+  --chart-cat-1: #176B53;
+  --chart-cat-2: #FF3621;
+  --chart-cat-3: #245D80;
+  --chart-cat-4: #A63C50;
+  --chart-grid: #EEEDE9;
+  --chart-axis-label: #526269;
+
+  /* Supporting interface accents. */
+  --lava: #FF3621;
+  --navy: #0B2026;
+  --on-dark: #FFFFFF;
+  --header-subtle: #D8E4E4;
+  --gold: #E8B85A;
+  --gold-ink: #FFE3A2;
+  --gold-soft: #FFF4D8;
+  --gold-dark: #8B5D14;
+  --evergreen: #176B53;
+  --evergreen-soft: #EAF4F0;
+  --ice: #EAF3F7;
+  --info: #245D80;
+  --berry: #A63C50;
+  --error-soft: #FBEAE8;
+  --warning-soft: #FFF4D8;
+  --shadow-card: 0 4px 16px rgba(11, 32, 38, 0.06);
+  --shadow-hover: 0 10px 28px rgba(11, 32, 38, 0.12);
+  --shadow-dialog: 0 24px 64px rgba(11, 32, 38, 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0B2026;
+    --foreground: #F9F7F4;
+    --card: #132A31;
+    --card-foreground: #F9F7F4;
+    --popover: #132A31;
+    --popover-foreground: #F9F7F4;
+    --primary: #5CC9A2;
+    --primary-foreground: #0B2026;
+    --secondary: #1E3A42;
+    --secondary-foreground: #F9F7F4;
+    --muted: #1E3A42;
+    --muted-foreground: #A9B8BC;
+    --accent: #10483F;
+    --accent-foreground: #EAF4F0;
+    --destructive: #FF8A7E;
+    --destructive-foreground: #0B2026;
+    --success: #5CC9A2;
+    --success-foreground: #0B2026;
+    --warning: #E8B85A;
+    --warning-foreground: #0B2026;
+    --border: #28434B;
+    --input: #47646C;
+    --ring: #5CC9A2;
+    --chart-cat-1: #5CC9A2;
+    --chart-cat-2: #FF725F;
+    --chart-cat-3: #7FB6D9;
+    --chart-cat-4: #E08A9B;
+    --chart-grid: #1E3A42;
+    --chart-axis-label: #A9B8BC;
+    --gold-soft: #3A3220;
+    --gold-dark: #FFD27F;
+    --evergreen-soft: #10483F;
+    --ice: #183038;
+    --error-soft: #3A1F22;
+    --warning-soft: #3A3220;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: 'DM Sans', 'Inter', system-ui, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
+  --color-lava: var(--lava);
+  --color-navy: var(--navy);
+  --color-on-dark: var(--on-dark);
+  --color-header-subtle: var(--header-subtle);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-gold-soft: var(--gold-soft);
+  --color-gold-dark: var(--gold-dark);
+  --color-evergreen: var(--evergreen);
+  --color-evergreen-soft: var(--evergreen-soft);
+  --color-ice: var(--ice);
+  --color-info: var(--info);
+  --color-berry: var(--berry);
+  --color-error-soft: var(--error-soft);
+  --color-warning-soft: var(--warning-soft);
+  --shadow-card: var(--shadow-card);
+  --shadow-hover: var(--shadow-hover);
+  --shadow-dialog: var(--shadow-dialog);
+}
+
+html,
+body {
+  font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+  background: var(--background);
+  color: var(--foreground);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes lexi-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-rise {
+  animation: lexi-rise 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes lexi-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+.animate-shake {
+  animation: lexi-shake 180ms ease-in-out 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise,
+  .animate-shake {
+    animation: none;
+  }
+}
