@@ -1,0 +1,12 @@
+node_modules/
+.env*
+!.env.example
+.neon
+.vercel/
+client/dist/
+dist/
+*.tsbuildinfo
+.pnpm-store/
+.browser-test/
+.vercel
+.esm-check/
