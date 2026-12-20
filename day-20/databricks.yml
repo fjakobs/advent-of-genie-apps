@@ -1,0 +1,27 @@
+bundle:
+  name: aogc-day-20
+
+# The builder chat and its attachments document the app; they aren't app code.
+sync:
+  exclude:
+    - conversation.json
+    - prompts.md
+    - attachments
+
+variables:
+  app_name:
+    description: Name of the Databricks App (unique per workspace)
+    default: aogc-day-20
+
+resources:
+  apps:
+    app:
+      name: ${var.app_name}
+      description: The Infinite Snow Globe, a looping real-time 3D flight through three nested Christmas worlds (Advent of Genie Apps)
+      source_code_path: .
+      # No resources or user scopes: the experience renders in the browser, and the
+      # server only stores the authored camera path in a local file.
+
+targets:
+  default:
+    default: true
