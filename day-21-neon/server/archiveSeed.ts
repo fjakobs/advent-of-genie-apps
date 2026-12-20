@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { z } from 'zod';
 
@@ -53,8 +54,17 @@ CREATE INDEX IF NOT EXISTS mailroom_letters_year_idx ON ${SCHEMA}.mailroom_lette
 CREATE INDEX IF NOT EXISTS mailroom_mentions_letter_idx ON ${SCHEMA}.mailroom_mentions_synced (letter_key);
 CREATE INDEX IF NOT EXISTS mailroom_mentions_kind_item_idx ON ${SCHEMA}.mailroom_mentions_synced (kind, item_id);`;
 
-export function snapshotPath(root = process.cwd()): string {
-  return path.join(root, 'data', 'archive-snapshot.json.gz');
+const SNAPSHOT = path.join('data', 'archive-snapshot.json.gz');
+
+/**
+ * Finds the snapshot next to the code (the bundle in dist/, or server/ when run from source) or in
+ * the working directory. On Vercel the function's files keep the project's folder layout, which
+ * isn't the working directory when the project has a Root Directory.
+ */
+export function snapshotPath(): string {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [path.join(here, '..', SNAPSHOT), path.join(process.cwd(), SNAPSHOT)];
+  return candidates.find((c) => existsSync(c)) ?? candidates[0]!;
 }
 
 function readSnapshot(file: string) {
