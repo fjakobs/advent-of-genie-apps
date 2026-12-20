@@ -45,6 +45,7 @@ To remove everything, run `databricks bundle destroy -p my-ws`. This deletes the
 ## Repo layout
 
 - `day-NN/` holds one app per published day; a new folder appears each day. Each folder has a `databricks.yml` that declares the app and the resources it needs, plus `prompts.md` and `conversation.json`, which show how the app was built in Genie app builder.
+- `day-08-neon/` and `day-13-neon/` are ports of day 8 (Christmas Party Fitting Room) and day 13 (Lexi) to Neon Postgres and Vercel, live at https://aogc-fitting-room-neon.vercel.app and https://aogc-lexi-neon.vercel.app. Vercel deploys each from its branch of the same name.
 - `shared/` holds prompts that Genie app builder gets for every app:
   - `advent-of-genie-design-system.txt` is the shared visual design system ("Lakehouse Wonderland").
   - `image-generation.md` covers generating or editing one image from a button click.
