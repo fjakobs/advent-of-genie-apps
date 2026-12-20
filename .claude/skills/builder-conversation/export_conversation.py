@@ -29,7 +29,7 @@ FILE_TAGS_RE = re.compile(r"^(?:\[[^\]\n]+\.[A-Za-z0-9]+\])+|(?:\[[^\]\n]+\.[A-Z
 INSPECT_RE = re.compile(r"<inspect>(.*?)</inspect>\s*", re.S)
 BASE64_RE = re.compile(r"[A-Za-z0-9+/]{1000,}={0,2}")
 # Messages the builder injects into the chat as user turns: status updates, not typed by the user.
-HARNESS_RE = re.compile(r"<(context-state|task-result|system-reminder)\b.*?</\1>", re.S)
+HARNESS_RE = re.compile(r"<(context-state|task-result|task-event|system-reminder)\b.*?</\1>", re.S)
 BUILDER_NOTE_PREFIX = "App Builder note, not from the user:"
 # When a chat gets long, the builder replaces it with a summary it writes itself, sent as a user turn.
 COMPACT_SUMMARY_PREFIX = "This conversation is being continued from earlier messages that were summarized"
