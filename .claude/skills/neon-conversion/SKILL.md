@@ -141,10 +141,21 @@ This BYTEA migration does not migrate identities or data out of Lakebase by itse
   Vercel environment. Feed secrets to `vercel env add` through stdin, never argv
   or output. For example, `printf '%s' "$VALUE" | vercel env add NAME production`.
   Mark secrets sensitive. Only public Auth URLs belong in `VITE_` variables.
-- Day 8 uses a Git-connected production deploy on every branch push. Only
-  `day-08-neon` currently has a push exception in `CLAUDE.md`: after asking the
-  user, use `git push origin day-08-neon:day-08-neon`, never `--force`. A new
-  port needs explicit user permission and a `CLAUDE.md` update before any push.
+- Day 8 uses a Git-connected production deploy on every branch push. The ports
+  with a push exception in `CLAUDE.md` are `day-08-neon`, `day-13-neon` and
+  `day-21-neon`: after asking the user, use `git push origin day-NN-neon:day-NN-neon`,
+  never `--force`. A new port needs explicit user permission and a `CLAUDE.md`
+  update before any push.
+- Create the Vercel project with its Git repository and Root Directory in one call:
+  `vercel api /v11/projects -X POST --input <json>` with `name`, `rootDirectory`,
+  `framework: null` and `gitRepository: {type: "github", repo}`. Set the production
+  branch only after the branch exists on GitHub:
+  `vercel api /v9/projects/<id>/branch -X PATCH --input <json>` with `{"branch": "day-NN-neon"}`.
+- A port that's a public, read-only archive (day 21) needs no Auth, approval or AI
+  Gateway; `neon.ts` can be `defineConfig({})`. Ship read-only data as a committed
+  snapshot and load it lazily on the first API request under an advisory lock
+  (`day-21-neon/server/archiveSeed.ts`, `server/app.ts`). In `vercel.json`, add
+  `includeFiles` for the snapshot so the function bundle contains it.
   Check current Vercel plan limits; monitoring on Hobby was reported unavailable,
   and long-running image requests can hit function timeouts.
 - Do not expose production variables to previews. The reference has **no PR
