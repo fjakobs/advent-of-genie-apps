@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "queries": {
+    "clusters": {
+      "columns": [
+        {
+          "name": "cluster_id",
+          "type": "INT"
+        },
+        {
+          "name": "name",
+          "type": "STRING"
+        },
+        {
+          "name": "description",
+          "type": "STRING"
+        },
+        {
+          "name": "entity_count",
+          "type": "INT"
+        },
+        {
+          "name": "centroid_x",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "centroid_y",
+          "type": "DOUBLE"
+        }
+      ],
+      "sqlHash": "9eba81c503a5abd2ee4a5215f0dcc904"
+    },
+    "entity_comentions": {
+      "columns": [
+        {
+          "name": "entity_id",
+          "type": "STRING"
+        },
+        {
+          "name": "shared_passages",
+          "type": "INT"
+        }
+      ],
+      "sqlHash": "0382b311e5c42701286ad21aa46ee95a"
+    },
+    "entity_passages": {
+      "columns": [
+        {
+          "name": "chunk_id",
+          "type": "STRING"
+        },
+        {
+          "name": "document_id",
+          "type": "STRING"
+        },
+        {
+          "name": "section_title",
+          "type": "STRING"
+        },
+        {
+          "name": "text",
+          "type": "STRING"
+        },
+        {
+          "name": "chunk_url",
+          "type": "STRING"
+        },
+        {
+          "name": "title",
+          "type": "STRING"
+        },
+        {
+          "name": "author",
+          "type": "STRING"
+        },
+        {
+          "name": "source_type",
+          "type": "STRING"
+        },
+        {
+          "name": "source_url",
+          "type": "STRING"
+        },
+        {
+          "name": "license",
+          "type": "STRING"
+        },
+        {
+          "name": "attribution",
+          "type": "STRING"
+        },
+        {
+          "name": "publication_year",
+          "type": "INT"
+        }
+      ],
+      "sqlHash": "7041478eb0252d50c2c3a9d0b73bf103"
+    },
+    "neighbors": {
+      "columns": [
+        {
+          "name": "entity_id",
+          "type": "STRING"
+        },
+        {
+          "name": "neighbor_entity_id",
+          "type": "STRING"
+        },
+        {
+          "name": "similarity",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "rank",
+          "type": "INT"
+        }
+      ],
+      "sqlHash": "f2beb84c6ecbc85f37610565bf000ecf"
+    },
+    "rag_entities": {
+      "columns": [
+        {
+          "name": "entity_id",
+          "type": "STRING"
+        },
+        {
+          "name": "name",
+          "type": "STRING"
+        },
+        {
+          "name": "short_description",
+          "type": "STRING"
+        },
+        {
+          "name": "detailed_description",
+          "type": "STRING"
+        },
+        {
+          "name": "search_score",
+          "type": "DOUBLE"
+        }
+      ],
+      "sqlHash": "e5c51ec008aa6687c4a743c6d47321a7"
+    },
+    "rag_passages": {
+      "columns": [
+        {
+          "name": "chunk_id",
+          "type": "STRING"
+        },
+        {
+          "name": "document_id",
+          "type": "STRING"
+        },
+        {
+          "name": "section_title",
+          "type": "STRING"
+        },
+        {
+          "name": "text",
+          "type": "STRING"
+        },
+        {
+          "name": "chunk_url",
+          "type": "STRING"
+        },
+        {
+          "name": "search_score",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "title",
+          "type": "STRING"
+        },
+        {
+          "name": "author",
+          "type": "STRING"
+        },
+        {
+          "name": "source_type",
+          "type": "STRING"
+        },
+        {
+          "name": "source_url",
+          "type": "STRING"
+        },
+        {
+          "name": "license",
+          "type": "STRING"
+        },
+        {
+          "name": "attribution",
+          "type": "STRING"
+        },
+        {
+          "name": "publication_year",
+          "type": "INT"
+        },
+        {
+          "name": "entities_json",
+          "type": "STRING"
+        }
+      ],
+      "sqlHash": "2c9ceb31ed65921ea2d67897e5100e14"
+    },
+    "semantic_entities": {
+      "columns": [
+        {
+          "name": "entity_id",
+          "type": "STRING"
+        },
+        {
+          "name": "search_score",
+          "type": "DOUBLE"
+        }
+      ],
+      "sqlHash": "312672b62ed413af9379a48c9c714b91"
+    },
+    "universe": {
+      "columns": [
+        {
+          "name": "entity_id",
+          "type": "STRING"
+        },
+        {
+          "name": "name",
+          "type": "STRING"
+        },
+        {
+          "name": "aliases_json",
+          "type": "STRING"
+        },
+        {
+          "name": "entity_type",
+          "type": "STRING"
+        },
+        {
+          "name": "short_description",
+          "type": "STRING"
+        },
+        {
+          "name": "detailed_description",
+          "type": "STRING"
+        },
+        {
+          "name": "countries_json",
+          "type": "STRING"
+        },
+        {
+          "name": "regions_json",
+          "type": "STRING"
+        },
+        {
+          "name": "latitude",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "longitude",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "historical_period",
+          "type": "STRING"
+        },
+        {
+          "name": "wikidata_id",
+          "type": "STRING"
+        },
+        {
+          "name": "x",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "y",
+          "type": "DOUBLE"
+        },
+        {
+          "name": "cluster_id",
+          "type": "INT"
+        },
+        {
+          "name": "is_outlier",
+          "type": "BOOLEAN"
+        },
+        {
+          "name": "source_count",
+          "type": "INT"
+        }
+      ],
+      "sqlHash": "e704a8ede3e763a8ec4532c71556d89a"
+    }
+  }
+}

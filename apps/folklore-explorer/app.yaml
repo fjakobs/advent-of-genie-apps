@@ -1,0 +1,14 @@
+command: ['pnpm', 'run', 'start']
+health_check:
+  path: /health
+env:
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  # System Foundation Model endpoints: same name in every workspace, no app resource.
+  - name: DATABRICKS_SERVING_ENDPOINT_NAME
+    value: "databricks-claude-opus-5-5"
+  - name: DATABRICKS_EMBEDDING_ENDPOINT
+    value: "databricks-gte-large-en"
+  # Read by scripts/use-folklore-schema.mjs during the build.
+  - name: FOLKLORE_SCHEMA
+    value: "main.aogc_folklore_explorer"

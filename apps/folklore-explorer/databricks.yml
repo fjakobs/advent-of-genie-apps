@@ -1,0 +1,124 @@
+bundle:
+  name: aogc-folklore-explorer
+
+# The builder chat and its attachments document the app; they aren't app code.
+sync:
+  exclude:
+    - conversation.json
+    - prompts.md
+    - attachments
+
+variables:
+  app_name:
+    description: Name of the Databricks App (unique per workspace)
+    default: aogc-folklore-explorer
+  catalog:
+    description: Existing Unity Catalog catalog in which to create the folklore schema
+    default: main
+  schema:
+    description: Schema the bundle creates for the folklore tables
+    default: aogc_folklore_explorer
+
+resources:
+  sql_warehouses:
+    warehouse:
+      name: Advent of Genie Apps · Christmas Folklore Explorer (${var.app_name})
+      cluster_size: 2X-Small
+      warehouse_type: PRO
+      enable_serverless_compute: true
+      max_num_clusters: 1
+      # Scale to zero: stop after 5 idle minutes.
+      auto_stop_mins: 5
+
+  # Holds the seven folklore tables. `databricks bundle run import_data` fills
+  # them from data/*.jsonl.gz before the app's first start.
+  schemas:
+    folklore:
+      name: ${var.schema}
+      catalog_name: ${var.catalog}
+      comment: Christmas folklore corpus, entities and semantic layout for Advent of Genie Apps
+      grants:
+        # The app's build runs typegen (DESCRIBE QUERY) as the app's service principal.
+        - principal: ${resources.apps.app.service_principal_client_id}
+          privileges:
+            - USE_SCHEMA
+            - SELECT
+
+  apps:
+    app:
+      name: ${var.app_name}
+      description: Christmas Folklore Explorer, a semantic universe of the world's Christmas traditions with RAG answers (Advent of Genie Apps)
+      source_code_path: .
+      # The *.obo.sql queries and the serving calls (embeddings and answers) run
+      # as the signed-in user.
+      user_api_scopes:
+        - sql
+        - model-serving
+      config:
+        command: ['pnpm', 'run', 'start']
+        # Replaces the env list in app.yaml, so every entry is repeated here.
+        env:
+          - name: DATABRICKS_WAREHOUSE_ID
+            value_from: sql-warehouse
+          - name: DATABRICKS_SERVING_ENDPOINT_NAME
+            value: databricks-claude-opus-5-5
+          - name: DATABRICKS_EMBEDDING_ENDPOINT
+            value: databricks-gte-large-en
+          - name: FOLKLORE_SCHEMA
+            value: ${var.catalog}.${resources.schemas.folklore.name}
+      resources:
+        # Name must match `valueFrom:` in app.yaml.
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${resources.sql_warehouses.warehouse.id}
+            permission: CAN_USE
+
+# Loads the snapshot in data/ (exported from the builder's main.christmas_folklore
+# on E2 Dogfood, without documents.full_text, which the app doesn't read) into the
+# bundle's schema. Run once after the first deploy: `databricks bundle run import_data`.
+scripts:
+  import_data:
+    env:
+      CATALOG: ${var.catalog}
+      SCHEMA: ${var.schema}
+      WAREHOUSE_NAME: Advent of Genie Apps · Christmas Folklore Explorer (${var.app_name})
+    content: |
+      set -eu
+      case "$CATALOG.$SCHEMA" in *[!a-zA-Z0-9_.]*|.*|*.) echo 'Invalid catalog or schema' >&2; exit 1;; esac
+      FQN="$CATALOG.$SCHEMA"
+      VOL="$FQN.data_files"
+      VOLPATH="$CATALOG/$SCHEMA/data_files"
+      WAREHOUSE_ID=$(databricks warehouses list -o json | jq -r --arg n "$WAREHOUSE_NAME" '.[] | select(.name == $n) | .id' | head -1)
+      [ -n "$WAREHOUSE_ID" ] || { echo "Warehouse not found: $WAREHOUSE_NAME" >&2; exit 1; }
+      if ! databricks api get "/api/2.1/unity-catalog/volumes/$VOL" >/dev/null 2>&1; then
+        databricks api post /api/2.1/unity-catalog/volumes --json "$(jq -n --arg c "$CATALOG" --arg s "$SCHEMA" '{catalog_name:$c,schema_name:$s,name:"data_files",volume_type:"MANAGED"}')" >/dev/null
+      fi
+      for t in documents document_chunks entities entity_sources entity_neighbors entity_layout clusters; do
+        databricks fs cp --overwrite "data/$t.jsonl.gz" "dbfs:/Volumes/$VOLPATH/$t.jsonl.gz"
+      done
+      sql() {
+        PAYLOAD=$(jq -n --arg s "$1" --arg w "$WAREHOUSE_ID" '{statement:$s,warehouse_id:$w,wait_timeout:"0s"}')
+        ID=$(databricks api post /api/2.0/sql/statements --json "$PAYLOAD" | jq -r .statement_id)
+        [ -n "$ID" ] && [ "$ID" != null ] || { echo 'Could not submit SQL' >&2; return 1; }
+        while :; do
+          S=$(databricks api get "/api/2.0/sql/statements/$ID")
+          ST=$(printf '%s' "$S" | jq -r .status.state)
+          case "$ST" in
+            SUCCEEDED) return 0;;
+            FAILED|CANCELED|CLOSED) printf '%s\n' "$S" | jq -r '.status.error.message // .status.state' >&2; return 1;;
+          esac
+          sleep 5
+        done
+      }
+      sql "CREATE OR REPLACE TABLE $FQN.documents AS SELECT * FROM read_files('/Volumes/$VOLPATH/documents.jsonl.gz', format => 'json', schema => 'document_id STRING, title STRING, author STRING, source_type STRING, source_url STRING, license STRING, attribution STRING, publication_year INT, revision_id STRING, retrieved_at TIMESTAMP, language STRING')"
+      sql "CREATE OR REPLACE TABLE $FQN.document_chunks AS SELECT * FROM read_files('/Volumes/$VOLPATH/document_chunks.jsonl.gz', format => 'json', schema => 'chunk_id STRING, document_id STRING, section_title STRING, chunk_index INT, text STRING, token_count INT, source_url STRING')"
+      sql "CREATE OR REPLACE TABLE $FQN.entities AS SELECT * FROM read_files('/Volumes/$VOLPATH/entities.jsonl.gz', format => 'json', schema => 'entity_id STRING, name STRING, alternative_names ARRAY<STRING>, entity_type STRING, short_description STRING, detailed_description STRING, countries ARRAY<STRING>, regions ARRAY<STRING>, latitude DOUBLE, longitude DOUBLE, historical_period STRING, wikidata_id STRING, image_prompt STRING, embedding ARRAY<DOUBLE>')"
+      sql "CREATE OR REPLACE TABLE $FQN.entity_sources AS SELECT * FROM read_files('/Volumes/$VOLPATH/entity_sources.jsonl.gz', format => 'json', schema => 'entity_id STRING, chunk_id STRING, relevance_score DOUBLE, extraction_method STRING')"
+      sql "CREATE OR REPLACE TABLE $FQN.entity_neighbors AS SELECT * FROM read_files('/Volumes/$VOLPATH/entity_neighbors.jsonl.gz', format => 'json', schema => 'entity_id STRING, neighbor_entity_id STRING, similarity DOUBLE, rank INT')"
+      sql "CREATE OR REPLACE TABLE $FQN.entity_layout AS SELECT * FROM read_files('/Volumes/$VOLPATH/entity_layout.jsonl.gz', format => 'json', schema => 'entity_id STRING, cluster_id INT, x DOUBLE, y DOUBLE, cluster_membership_score DOUBLE, is_outlier BOOLEAN')"
+      sql "CREATE OR REPLACE TABLE $FQN.clusters AS SELECT * FROM read_files('/Volumes/$VOLPATH/clusters.jsonl.gz', format => 'json', schema => 'cluster_id INT, name STRING, description STRING, entity_count INT, centroid_x DOUBLE, centroid_y DOUBLE, representative_entity_ids ARRAY<STRING>')"
+      echo "Folklore data imported into $FQN"
+
+targets:
+  default:
+    default: true
