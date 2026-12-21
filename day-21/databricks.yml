@@ -1,0 +1,115 @@
+bundle:
+  name: aogc-day-21
+
+# The builder chat documents the app; it isn't app code. (pipeline/ stays in sync:
+# the pipeline job runs the notebooks from there.)
+sync:
+  exclude:
+    - conversation.json
+    - prompts.md
+
+variables:
+  app_name:
+    description: Name of the Databricks App (unique per workspace)
+    default: aogc-day-21
+  lakebase_project_id:
+    description: ID of the Lakebase Postgres project created for this app (unique per workspace)
+    default: aogc-day-21
+  catalog:
+    description: Existing Unity Catalog catalog for the optional pipeline's tables
+    default: main
+  schema:
+    description: Schema the bundle creates for the pipeline's tables
+    default: aogc_day_21
+
+resources:
+  # The app's database. On first start the app loads the archive into it from
+  # data/archive-snapshot.json.gz (2,676 letters), so no pipeline run is needed.
+  postgres_projects:
+    db:
+      project_id: ${var.lakebase_project_id}
+      display_name: Advent of Genie Apps · Santa's Mailroom
+      pg_version: 17
+      # Scale to zero: suspend compute after 5 idle minutes; resumes on the next connection.
+      default_endpoint_settings:
+        autoscaling_limit_min_cu: 0.5
+        autoscaling_limit_max_cu: 1
+        suspend_timeout_duration: 300s
+
+  # Optional: holds the pipeline's tables (letters_raw, letters_clean,
+  # letters_enriched, letter_provenance, source_documents) and the `archives`
+  # volume, for rebuilding the archive from its sources with
+  # `databricks bundle run pipeline`. The app doesn't read them.
+  schemas:
+    letters:
+      name: ${var.schema}
+      catalog_name: ${var.catalog}
+      comment: Historical Santa letters, 1909-1923, for Advent of Genie Apps
+
+  # Optional: ingests the public Denton Public Library PDF, cleans, enriches
+  # with AI functions, and builds the analytics tables (up to an hour). With
+  # its default sample sizes it processes about 30 letters, not the full
+  # archive in the snapshot.
+  jobs:
+    pipeline:
+      name: Advent of Genie Apps · Santa's Mailroom pipeline (${var.app_name})
+      tasks:
+        - task_key: ingest
+          # No cluster: runs on serverless compute.
+          notebook_task:
+            notebook_path: ./pipeline/01_ingest_archives.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${resources.schemas.letters.name}
+              volume: archives
+              enable_loc: 'false'
+              refresh_sources: 'false'
+        - task_key: clean
+          depends_on:
+            - task_key: ingest
+          notebook_task:
+            notebook_path: ./pipeline/02_clean_letters.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${resources.schemas.letters.name}
+              # Reproduces the dogfood state: ~28 cleaned letters, ~26 eligible.
+              sample_size: '30'
+        - task_key: enrich
+          depends_on:
+            - task_key: clean
+          notebook_task:
+            notebook_path: ./pipeline/03_enrich_letters.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${resources.schemas.letters.name}
+              sample_size: '25'
+        - task_key: analytics
+          depends_on:
+            - task_key: enrich
+          notebook_task:
+            notebook_path: ./pipeline/04_build_analytics.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${resources.schemas.letters.name}
+              sample_size: '25'
+
+  apps:
+    app:
+      name: ${var.app_name}
+      description: Santa's Mailroom, a historical archive of children's letters to Santa, 1909-1923 (Advent of Genie Apps)
+      source_code_path: .
+      # The Dear Santa AI Gateway calls run as the signed-in user.
+      user_api_scopes:
+        - ai-gateway
+      resources:
+        # Name must match `valueFrom: postgres` in app.yaml.
+        # A new project gets a default `production` branch and `databricks-postgres` database.
+        - name: postgres
+          postgres:
+            branch: ${resources.postgres_projects.db.name}/branches/production
+            database: ${resources.postgres_projects.db.name}/branches/production/databases/databricks-postgres
+            permission: CAN_CONNECT_AND_CREATE
+
+targets:
+  default:
+    default: true
