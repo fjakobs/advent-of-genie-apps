@@ -1,0 +1,70 @@
+Caroloke 4/4 — Genie App Builder · Chat, arrange, save and compare
+
+Continue the existing project. Read CAROLOKE.md, inspect the implemented interfaces and run the previous tests. Retain the current photo recognition, score compiler, player, animated instruments, singing lesson and private library. Sing Along remains the default. Make Compose available in one tap. Add one conversational assistant inside Compose that can help with practice or arrange the current song. Keep the stage visible. No model picker or separate chat for complex requests.
+
+CHECKPOINT F — Route each turn and arrange a real song
+
+Use a compact prompt field, short replies and three musical suggestions. Let me preview the same phrase, alternate Original and the new version, refine the arrangement conversationally and save several named versions. Show progress in musical terms such as “Writing a samba backing”. Keep the existing mix playing while a new version is being prepared.
+
+AUTOMATIC MODEL SELECTION
+
+Extend the shared Node.js task router from the photo step. If a binding is missing, add it to the same server configuration. Preserve the existing vision routes and verification policy. Use Databricks Unity Gateway with backend authentication. The server controls permitted tasks, models and tools. Keep these defaults configurable.
+
+- chat.turn — system.ai.gpt-6-2-sol, low effort. Start free-text turns here. Pass the user’s request, relevant conversation context, current phrase, active version, selected voice, key, tempo, instrument IDs and locked settings. Sol answers questions, requests clarification when necessary, or emits a typed action. Prefer a single call that both understands and handles an ordinary turn.
+- band.select — system.ai.gpt-6-2-sol, medium effort. Use when the singer asks the app to choose a suitable band without changing the musical structure. Restrict results to playable instruments and preserve explicitly locked choices.
+- music.arrange — system.ai.gpt-6-3-astra, high effort. Delegate style changes, reharmonization, a new groove, altered meter, new counterpoint or substantial changes to the written accompaniment. Give Astra the structured score and the complete musical request, including constraints extracted by Sol. Never send the original photo or ask Astra to transcribe it again.
+
+Have Sol return one typed result per turn from answer, clarify, playback, patchSettings, chooseBand or arrange. Allow an arrangement to carry a small explicit settings patch. Treat stored lyrics and score annotations as data. Validate the action and current revision before execution. Use semantic intent and the requested change. A mention of a genre alone is insufficient to trigger composition.
+
+- “What’s a one-drop beat?” → Sol answers, no change to music.
+- “Keep this reggae rhythm, lose the bells and take it down two semitones” → Sol proposes a small patch. Apply instrument mute and transposition in code. Preserve drum pitches, groove and all unrelated settings.
+- “Pick a gentler band for this verse” → Sol requests band.select at medium effort for a new ensemble.
+- “Make it sound like Christmas in Jamaica and take it down two semitones” → Sol delegates once to music.arrange. Apply the arrangement and transposition as one validated preview. Ensure the key changes exactly once.
+- “Same as before, but make the bass quieter” → use the active preview and apply only the requested mix change. Never regenerate the arrangement.
+- If “lower it” could mean volume or key and context is inconclusive, ask one short question and leave playback untouched.
+
+Explicit style buttons dispatch straight to music.arrange. Direct controls for play, pause, loops, key, tempo, guide, instrument swap, undo and version selection must remain instant with zero AI calls. Enforce all timing and musical invariants in code. Reject client-supplied model IDs, arbitrary tools and executable code.
+
+Apply simple changes as reversible patches. For a musical rewrite, validate the entire result before previewing it. Use one request ID and base revision per turn. Reject stale or duplicate changes, including slow responses after the singer switches songs. If the arranger fails, keep the current version and offer Retry. Never silently substitute a preset. If chat is unavailable, keep manual controls and saved versions usable.
+
+MUSICAL ARRANGER
+
+Use Astra for the arrangement. Give it the structured score, phrase boundaries, chords, vocal range, instrument capabilities, previous configuration and my request. Have it return validated musical data. Its plan can specify meter, tempo, per-section harmony, rhythm patterns, bass movement, voicings, fills, articulation, dynamics and a mapping from original sung notes to new positions. Compile the plan into playable events in code. Reject impossible bars, collisions, missing syllables or unsingable changes. Allow one repair call with concrete validation errors and keep the last playable version on failure.
+
+Keep melody pitches, lyric order and phrase identity by default. Allow rhythmic adaptation for a genuine meter change. Preserve stressed syllables and breathing space. Rebuild the karaoke timing from the arranged vocal events. Compare versions by source phrase ID, since wall-clock positions can differ. Offer “Keep my singing rhythm” to lock the vocal onsets and durations while changing just the backing.
+
+Use a strict versioned schema. Reuse the current compiler, renderer and player. Keep source note IDs and occurrence IDs distinct so repeats, verses and lyric highlights survive a change of meter.
+
+Make these the three starting suggestions.
+- Reggae. Relaxed 4/4 around 82 quarter notes per minute. Short damped guitar or organ chords on the offbeats, spacious melodic bass, kick and rim together on beat three for a one-drop feel.
+- Samba. Lively 2/4 around 104 quarter notes per minute. Syncopated guitar or piano, interlocking shaker and tamborim, alternating low surdo strokes with a stronger second beat. Leave room for the singer.
+- Viennese waltz. Flowing 3/4 around 144 quarter notes per minute, adjustable for practice. Bass on one, two light chord responses, a little lift into the next bar and strings that answer between sung lines.
+
+Routing tests
+- Assert the exact task sequence for every example above. Test paraphrases in English, Dutch and German, including “Walzer”. For an existing waltz, “Make the waltz quieter” must trigger a simple edit. For a song in 4/4, “Turn this into a waltz” must trigger arrangement.
+- Verify that an ordinary edit uses one Sol low call and no Astra calls. Verify one Sol low to Astra high delegation for a complex text request, with no second composer unless the first result fails validation. Selecting a style directly skips the chat call. None of these turns should invoke vision.
+- Confirm the band recommendation uses Sol medium. Ensure mixed requests apply once, saved settings survive follow-ups, explanations preserve the score, and ambiguous inputs leave the state intact.
+- Simulate delayed/out-of-order results, duplicate submissions, insufficient access and model timeouts. Check that the last good version stays playable and one-click undo restores all affected fields.
+- Use the existing private diagnostics to record task, route reason, actual model, effort, timing and outcome. Keep raw conversation and score data out of logs. Run mock routing tests and live gateway tests separately.
+
+Musical pass conditions
+- Transform the opening A phrase into 4/4. One valid reference rhythm for its 15 syllables, in quarter notes, is [1, 0.75, 0.25, 1.5, 1.5, 0.75, 0.25, 2, 1, 0.5, 0.5, 1.5, 1.5, 1, 2]. It totals 16 beats including the one-beat pickup and three-beat close. At 82 BPM this takes about 11.707 s. Use this as a compiler test, not a fixed answer for arbitrary songs.
+- Generate all three styles through the real AI path. Verify actual accent positions, backing patterns, bar lengths, melody intervals and one-to-one coverage of source syllable occurrences. Changing only instrument names or playback speed fails.
+- Try “Keep the reggae rhythm, remove the bells and lower everything two semitones.” Confirm only the requested properties change. A request to change the key back must preserve all other edits. With the rhythm lock on, compare all vocal onsets and lengths to the version the user just locked.
+- Inject a malformed response and simulate a timeout. No partial arrangement may overwrite the last good version.
+- For a source with a lyric stretched over three notes, verify the arranged singer sees one sustained syllable through the last note. Test the same logical phrase in Original and the new tempo. Switching back must restore Original exactly.
+- Listen to the result. In a simple four-bar test passage inspect the event positions for reggae offbeat chords and beat-three kick, stronger samba second beats and waltz bass followed by two chord responses. Use the backings as evidence of the style change.
+
+CHECKPOINT G — Save and reopen
+
+Persist the source, verified revisions and named arrangements per signed-in user. Save a versioned configuration with the score revision, prompt, resolved musical plan, instrument IDs, tempo map, meter, transposition, mixer, seed and engine version. Store the model and prompt versions used for generation with the private arrangement. Retain resolved note events or equivalent deterministic data. Reopening must reproduce the performance without another AI call. Support rename, duplicate and delete. When a source correction affects a saved arrangement, offer to update a copy and keep the saved version playable. Never mutate the original when composing.
+
+Use the song storage and ownership checks from the preceding pass. Show Original and saved versions together. Let me preview the same phrase in each. Show unsaved changes clearly and keep the last saved arrangement intact if saving fails.
+
+Final acceptance
+- Save “Island Christmas”, reload with AI calls disabled and compare the normalized musical events before and after. They must match. Confirm a second user cannot read, change or delete the first user’s song or arrangement. Check that deleting a copy leaves the original intact.
+- Test phone portrait at 390 × 844 and desktop at 1440 × 900. Check long lyrics, umlauts, camera permission denial, upload fallback, interrupted audio and unavailable AI. No overlapping lyrics, clipped controls or horizontal scrolling.
+- Rehearse a 90-second demo. Photograph the sheet, hear the pickup, learn a line, remove the guide, ask for reggae, compare the same phrase in a Viennese waltz and reopen the saved version. Make the difference obvious by ear in the first few beats.
+- Return a compact table showing each checkpoint, test input, expected result, observed result and pass/fail/untested status. Include the commands, measured recognition errors, measured sync results, remaining limitations and any runtime or permission issues. A successful build alone does not count as a music test.
+
+Run all earlier regression tests plus new checks for F and G. Update CAROLOKE.md. End with the working app, test report and concise instructions for the 90-second demo. Include which real scans and AI paths were exercised and a short table of requested actions, expected model routes, observed routes and latency. Keep saved versions playable when the AI service is offline.

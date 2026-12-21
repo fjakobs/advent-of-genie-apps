@@ -1,0 +1,866 @@
+{
+ "schema": "caroloke.arrangement/1",
+ "name": "Reggae One-Drop",
+ "summary": "A relaxed 82 QPM reggae groove with damped offbeat guitar chops, spacious melodic bass, light eighth-note hats and a kick-and-rim one-drop on beat three, supporting a four-beat vocal phrasing with the",
+ "meter": {
+  "beats": 4,
+  "beatType": 4
+ },
+ "qpm": 82,
+ "pickupQ": 1,
+ "bars": 12,
+ "finalBarQ": 3,
+ "harmony": [
+  {
+   "q": 1,
+   "symbol": "F"
+  },
+  {
+   "q": 5,
+   "symbol": "Dm"
+  },
+  {
+   "q": 9,
+   "symbol": "C7"
+  },
+  {
+   "q": 13,
+   "symbol": "F"
+  },
+  {
+   "q": 17,
+   "symbol": "Dm"
+  },
+  {
+   "q": 21,
+   "symbol": "Bb"
+  },
+  {
+   "q": 25,
+   "symbol": "C7"
+  },
+  {
+   "q": 29,
+   "symbol": "F"
+  },
+  {
+   "q": 37,
+   "symbol": "Dm"
+  },
+  {
+   "q": 41,
+   "symbol": "C7"
+  },
+  {
+   "q": 45,
+   "symbol": "F"
+  }
+ ],
+ "patterns": [
+  {
+   "id": "skank",
+   "role": "comp",
+   "hits": [
+    {
+     "at": 0.5,
+     "dur": 0.25,
+     "tone": "chord",
+     "vel": 68,
+     "art": "short"
+    },
+    {
+     "at": 1.5,
+     "dur": 0.25,
+     "tone": "chord",
+     "vel": 76,
+     "art": "short"
+    },
+    {
+     "at": 2.5,
+     "dur": 0.25,
+     "tone": "chord",
+     "vel": 69,
+     "art": "short"
+    },
+    {
+     "at": 3.5,
+     "dur": 0.25,
+     "tone": "chord",
+     "vel": 75,
+     "art": "short"
+    }
+   ]
+  },
+  {
+   "id": "skank_lift",
+   "role": "comp",
+   "hits": [
+    {
+     "at": 0.5,
+     "dur": 0.25,
+     "tone": "upper",
+     "vel": 72,
+     "art": "short"
+    },
+    {
+     "at": 1.5,
+     "dur": 0.25,
+     "tone": "chord",
+     "vel": 80,
+     "art": "short"
+    },
+    {
+     "at": 2.5,
+     "dur": 0.25,
+     "tone": "upper",
+     "vel": 73,
+     "art": "short"
+    },
+    {
+     "at": 3.5,
+     "dur": 0.25,
+     "tone": "chord",
+     "vel": 79,
+     "art": "short"
+    }
+   ]
+  },
+  {
+   "id": "skank_end",
+   "role": "comp",
+   "hits": [
+    {
+     "at": 0.5,
+     "dur": 0.25,
+     "tone": "chord",
+     "vel": 72,
+     "art": "short"
+    },
+    {
+     "at": 1.5,
+     "dur": 0.25,
+     "tone": "chord",
+     "vel": 76,
+     "art": "short"
+    },
+    {
+     "at": 2.5,
+     "dur": 0.25,
+     "tone": "chord",
+     "vel": 67,
+     "art": "short"
+    }
+   ]
+  },
+  {
+   "id": "bass_anchor",
+   "role": "bass",
+   "hits": [
+    {
+     "at": 0,
+     "dur": 1.25,
+     "tone": "root",
+     "vel": 86,
+     "art": "long"
+    },
+    {
+     "at": 2,
+     "dur": 0.75,
+     "tone": "fifth",
+     "vel": 78,
+     "art": "normal"
+    },
+    {
+     "at": 3.5,
+     "dur": 0.5,
+     "tone": "approach",
+     "vel": 70,
+     "art": "normal"
+    }
+   ]
+  },
+  {
+   "id": "bass_answer",
+   "role": "bass",
+   "hits": [
+    {
+     "at": 0,
+     "dur": 1,
+     "tone": "root",
+     "vel": 84,
+     "art": "long"
+    },
+    {
+     "at": 1.5,
+     "dur": 0.5,
+     "tone": "fifth",
+     "vel": 73,
+     "art": "normal"
+    },
+    {
+     "at": 2,
+     "dur": 1,
+     "tone": "third",
+     "vel": 79,
+     "art": "long"
+    },
+    {
+     "at": 3.5,
+     "dur": 0.5,
+     "tone": "approach",
+     "vel": 69,
+     "art": "normal"
+    }
+   ]
+  },
+  {
+   "id": "bass_roll",
+   "role": "bass",
+   "hits": [
+    {
+     "at": 0,
+     "dur": 1.5,
+     "tone": "root",
+     "vel": 87,
+     "art": "long"
+    },
+    {
+     "at": 2,
+     "dur": 0.5,
+     "tone": "fifth",
+     "vel": 78,
+     "art": "normal"
+    },
+    {
+     "at": 2.75,
+     "dur": 0.5,
+     "tone": "seventh",
+     "vel": 74,
+     "art": "normal"
+    },
+    {
+     "at": 3.5,
+     "dur": 0.5,
+     "tone": "approach",
+     "vel": 71,
+     "art": "normal"
+    }
+   ]
+  },
+  {
+   "id": "bass_breathe",
+   "role": "bass",
+   "hits": [
+    {
+     "at": 0,
+     "dur": 1.5,
+     "tone": "root",
+     "vel": 85,
+     "art": "long"
+    },
+    {
+     "at": 2.5,
+     "dur": 0.75,
+     "tone": "fifth",
+     "vel": 76,
+     "art": "normal"
+    }
+   ]
+  },
+  {
+   "id": "bass_end",
+   "role": "bass",
+   "hits": [
+    {
+     "at": 0,
+     "dur": 1.25,
+     "tone": "root",
+     "vel": 87,
+     "art": "long"
+    },
+    {
+     "at": 1.5,
+     "dur": 0.5,
+     "tone": "fifth",
+     "vel": 72,
+     "art": "normal"
+    },
+    {
+     "at": 2,
+     "dur": 1,
+     "tone": "root",
+     "vel": 83,
+     "art": "long"
+    }
+   ]
+  },
+  {
+   "id": "one_drop",
+   "role": "perc",
+   "hits": [
+    {
+     "at": 0.5,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 43,
+     "art": "short"
+    },
+    {
+     "at": 1,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 35,
+     "art": "short"
+    },
+    {
+     "at": 1.5,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 48,
+     "art": "short"
+    },
+    {
+     "at": 2,
+     "dur": 0.5,
+     "tone": "kick",
+     "vel": 92,
+     "art": "normal"
+    },
+    {
+     "at": 2,
+     "dur": 0.25,
+     "tone": "rim",
+     "vel": 83,
+     "art": "short"
+    },
+    {
+     "at": 2,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 37,
+     "art": "short"
+    },
+    {
+     "at": 2.5,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 46,
+     "art": "short"
+    },
+    {
+     "at": 3,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 36,
+     "art": "short"
+    },
+    {
+     "at": 3.5,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 49,
+     "art": "short"
+    }
+   ]
+  },
+  {
+   "id": "one_drop_lift",
+   "role": "perc",
+   "hits": [
+    {
+     "at": 0.5,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 47,
+     "art": "short"
+    },
+    {
+     "at": 1,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 38,
+     "art": "short"
+    },
+    {
+     "at": 1.5,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 52,
+     "art": "short"
+    },
+    {
+     "at": 2,
+     "dur": 0.5,
+     "tone": "kick",
+     "vel": 96,
+     "art": "normal"
+    },
+    {
+     "at": 2,
+     "dur": 0.25,
+     "tone": "rim",
+     "vel": 87,
+     "art": "short"
+    },
+    {
+     "at": 2,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 39,
+     "art": "short"
+    },
+    {
+     "at": 2.5,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 50,
+     "art": "short"
+    },
+    {
+     "at": 3,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 38,
+     "art": "short"
+    },
+    {
+     "at": 3.5,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 53,
+     "art": "short"
+    }
+   ]
+  },
+  {
+   "id": "one_drop_end",
+   "role": "perc",
+   "hits": [
+    {
+     "at": 0.5,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 43,
+     "art": "short"
+    },
+    {
+     "at": 1,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 34,
+     "art": "short"
+    },
+    {
+     "at": 1.5,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 46,
+     "art": "short"
+    },
+    {
+     "at": 2,
+     "dur": 0.5,
+     "tone": "kick",
+     "vel": 92,
+     "art": "normal"
+    },
+    {
+     "at": 2,
+     "dur": 0.25,
+     "tone": "rim",
+     "vel": 81,
+     "art": "short"
+    },
+    {
+     "at": 2,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 36,
+     "art": "short"
+    },
+    {
+     "at": 2.5,
+     "dur": 0.25,
+     "tone": "hat",
+     "vel": 40,
+     "art": "short"
+    }
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "name": "Vocal pickup",
+   "fromBar": 0,
+   "toBar": 0,
+   "comp": null,
+   "bass": null,
+   "counter": null,
+   "perc": null,
+   "dynamic": "mp"
+  },
+  {
+   "name": "Opening call",
+   "fromBar": 1,
+   "toBar": 1,
+   "comp": "skank",
+   "bass": "bass_anchor",
+   "counter": null,
+   "perc": "one_drop",
+   "dynamic": "mp"
+  },
+  {
+   "name": "Opening response",
+   "fromBar": 2,
+   "toBar": 2,
+   "comp": "skank",
+   "bass": "bass_answer",
+   "counter": null,
+   "perc": "one_drop",
+   "dynamic": "mp"
+  },
+  {
+   "name": "First dominant",
+   "fromBar": 3,
+   "toBar": 3,
+   "comp": "skank",
+   "bass": "bass_roll",
+   "counter": null,
+   "perc": "one_drop",
+   "dynamic": "mp"
+  },
+  {
+   "name": "First cadence",
+   "fromBar": 4,
+   "toBar": 4,
+   "comp": "skank",
+   "bass": "bass_anchor",
+   "counter": null,
+   "perc": "one_drop",
+   "dynamic": "mp"
+  },
+  {
+   "name": "Middle lift",
+   "fromBar": 5,
+   "toBar": 5,
+   "comp": "skank_lift",
+   "bass": "bass_answer",
+   "counter": null,
+   "perc": "one_drop_lift",
+   "dynamic": "mf"
+  },
+  {
+   "name": "Winter night",
+   "fromBar": 6,
+   "toBar": 6,
+   "comp": "skank_lift",
+   "bass": "bass_anchor",
+   "counter": null,
+   "perc": "one_drop_lift",
+   "dynamic": "mf"
+  },
+  {
+   "name": "Middle dominant",
+   "fromBar": 7,
+   "toBar": 7,
+   "comp": "skank_lift",
+   "bass": "bass_roll",
+   "counter": null,
+   "perc": "one_drop_lift",
+   "dynamic": "mf"
+  },
+  {
+   "name": "Breathing cadence",
+   "fromBar": 8,
+   "toBar": 8,
+   "comp": "skank",
+   "bass": "bass_breathe",
+   "counter": null,
+   "perc": "one_drop",
+   "dynamic": "mp"
+  },
+  {
+   "name": "Refrain return",
+   "fromBar": 9,
+   "toBar": 9,
+   "comp": "skank",
+   "bass": "bass_anchor",
+   "counter": null,
+   "perc": "one_drop",
+   "dynamic": "mf"
+  },
+  {
+   "name": "Refrain response",
+   "fromBar": 10,
+   "toBar": 10,
+   "comp": "skank",
+   "bass": "bass_answer",
+   "counter": null,
+   "perc": "one_drop",
+   "dynamic": "mf"
+  },
+  {
+   "name": "Final dominant",
+   "fromBar": 11,
+   "toBar": 11,
+   "comp": "skank_lift",
+   "bass": "bass_roll",
+   "counter": null,
+   "perc": "one_drop_lift",
+   "dynamic": "mf"
+  },
+  {
+   "name": "Closing one-drop",
+   "fromBar": 12,
+   "toBar": 12,
+   "comp": "skank_end",
+   "bass": "bass_end",
+   "counter": null,
+   "perc": "one_drop_end",
+   "dynamic": "mp"
+  }
+ ],
+ "fills": [],
+ "instruments": {
+  "comp": "guitar",
+  "bass": "bass",
+  "counter": "glockenspiel",
+  "perc": "kit"
+ },
+ "voicing": {
+  "register": "mid",
+  "spread": "close"
+ },
+ "melody": [
+  {
+   "id": "ev:P1-m0-n0@0",
+   "q": 0,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m1-n0@1",
+   "q": 1,
+   "dur": 1.5
+  },
+  {
+   "id": "ev:P1-m1-n1@1",
+   "q": 2.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m1-n2@1",
+   "q": 3,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m1-n3@1",
+   "q": 4,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m2-n0@2",
+   "q": 5,
+   "dur": 1.5
+  },
+  {
+   "id": "ev:P1-m2-n1@2",
+   "q": 6.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m2-n2@2",
+   "q": 7,
+   "dur": 1.25
+  },
+  {
+   "id": "ev:P1-m2-n3@2",
+   "q": 8.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m3-n0@3",
+   "q": 9,
+   "dur": 1.5
+  },
+  {
+   "id": "ev:P1-m3-n1@3",
+   "q": 10.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m3-n2@3",
+   "q": 11,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m3-n3@3",
+   "q": 12,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m4-n0@4",
+   "q": 13,
+   "dur": 1.5
+  },
+  {
+   "id": "ev:P1-m4-n1@4",
+   "q": 14.5,
+   "dur": 1.25
+  },
+  {
+   "id": "ev:P1-m4-n2@4",
+   "q": 16,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m5-n0@5",
+   "q": 17,
+   "dur": 1.5
+  },
+  {
+   "id": "ev:P1-m5-n1@5",
+   "q": 18.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m5-n2@5",
+   "q": 19,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m5-n3@5",
+   "q": 20,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m6-n0@6",
+   "q": 21,
+   "dur": 1.5
+  },
+  {
+   "id": "ev:P1-m6-n1@6",
+   "q": 22.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m6-n2@6",
+   "q": 23,
+   "dur": 1.25
+  },
+  {
+   "id": "ev:P1-m6-n3@6",
+   "q": 24.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m7-n0@7",
+   "q": 25,
+   "dur": 1.5
+  },
+  {
+   "id": "ev:P1-m7-n1@7",
+   "q": 26.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m7-n2@7",
+   "q": 27,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m7-n3@7",
+   "q": 28,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m8-n0@8",
+   "q": 29,
+   "dur": 1.5
+  },
+  {
+   "id": "ev:P1-m8-n1@8",
+   "q": 30.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m8-n2@8",
+   "q": 31,
+   "dur": 0.75
+  },
+  {
+   "id": "ev:P1-m8-n3@8",
+   "q": 32,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m9-n0@9",
+   "q": 33,
+   "dur": 1.5
+  },
+  {
+   "id": "ev:P1-m9-n1@9",
+   "q": 34.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m9-n2@9",
+   "q": 35,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m9-n3@9",
+   "q": 36,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m10-n0@10",
+   "q": 37,
+   "dur": 1.5
+  },
+  {
+   "id": "ev:P1-m10-n1@10",
+   "q": 38.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m10-n2@10",
+   "q": 39,
+   "dur": 1.25
+  },
+  {
+   "id": "ev:P1-m10-n3@10",
+   "q": 40.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m11-n0@11",
+   "q": 41,
+   "dur": 1.5
+  },
+  {
+   "id": "ev:P1-m11-n1@11",
+   "q": 42.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m11-n2@11",
+   "q": 43,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m11-n3@11",
+   "q": 44,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m12-n0@12",
+   "q": 45,
+   "dur": 1.5
+  },
+  {
+   "id": "ev:P1-m12-n1@12",
+   "q": 46.5,
+   "dur": 1.5
+  }
+ ]
+}

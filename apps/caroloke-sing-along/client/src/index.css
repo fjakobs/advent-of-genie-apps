@@ -1,0 +1,114 @@
+@import "@databricks/appkit-ui/styles.css";
+
+/* Advent of Genie Apps v2.0 tokens (exact values) */
+@theme {
+  --color-lava: #ff3621;
+  --color-navy: #0b2026;
+  --color-midnight: #071a22;
+  --color-oat: #f9f7f4;
+  --color-oat-medium: #eeede9;
+  --color-evergreen: #176b53;
+  --color-evergreen-dark: #10513f;
+  --color-evergreen-soft: #eaf4f0;
+  --color-emerald: #083c35;
+  --color-gold: #e8b85a;
+  --color-gold-dark: #8b5d14;
+  --color-gold-soft: #fff4d8;
+  --color-gold-bright: #ffcc73;
+  --color-berry: #a63c50;
+  --color-ice: #eaf3f7;
+  --color-ivory: #fff8eb;
+  --color-snow: #ffffff;
+  --color-ink: #0b2026;
+  --color-ink-muted: #526269;
+  --color-line: #dddcd5;
+  --color-line-strong: #b5bdba;
+  --color-cta: #c92c1b;
+  --color-cta-hover: #a92315;
+  --color-cta-soft: #fff0eb;
+  --color-info: #245d80;
+  --color-header-sub: #d8e4e4;
+  --color-day: #ffe3a2;
+  --color-disabled: #9ba5a5;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+  --ease-advent: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* The app is warm ivory paper in every system theme. */
+:root,
+.dark {
+  color-scheme: light;
+  --radius: 0.625rem;
+  --background: #f9f7f4;
+  --foreground: #0b2026;
+  --card: #ffffff;
+  --card-foreground: #0b2026;
+  --popover: #ffffff;
+  --popover-foreground: #0b2026;
+  --primary: #c92c1b;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf4f0;
+  --secondary-foreground: #10513f;
+  --muted: #eeede9;
+  --muted-foreground: #526269;
+  --accent: #eaf4f0;
+  --accent-foreground: #0b2026;
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+  --success: #176b53;
+  --success-foreground: #ffffff;
+  --warning: #8b5d14;
+  --warning-foreground: #ffffff;
+  --border: #dddcd5;
+  --input: #b5bdba;
+  --ring: #176b53;
+}
+
+html,
+body {
+  background: var(--color-oat);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Paper grain for the stage and song sheet. */
+.paper {
+  background-color: var(--color-ivory);
+  background-image:
+    radial-gradient(circle at 20% 10%, rgb(232 184 90 / 0.1), transparent 40%),
+    radial-gradient(circle at 85% 0%, rgb(166 60 80 / 0.07), transparent 35%),
+    radial-gradient(circle at 50% 120%, rgb(23 107 83 / 0.1), transparent 55%);
+}
+
+@keyframes string-buzz {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-1.2px); }
+  75% { transform: translateX(1.2px); }
+}
+.string-on { animation: string-buzz 60ms linear infinite; }
+
+@keyframes bulb {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.bulb { animation: bulb 2.4s ease-in-out infinite; }
+
+@keyframes beat-pop {
+  from { transform: scale(1.25); opacity: 0.4; }
+  to { transform: scale(1); opacity: 1; }
+}
+.beat-pop { animation: beat-pop 180ms var(--ease-advent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .string-on,
+  .bulb,
+  .beat-pop { animation: none; }
+  .motion-safe-transform { transform: none !important; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+}

@@ -1,0 +1,90 @@
+Caroloke 3/4 — Genie App Builder · Read my sheet music
+
+Continue the existing project after Sing Along. Read CAROLOKE.md if present, inspect the actual code and run its baseline tests. Keep the player, practice song, timing, lesson and styling working. Implement all changes here against that completed build. No changes to the earlier prompt or ingestion are required. This step adds photo recognition and the shared backend for automatic model selection. Compose and its chat come in the next step.
+
+GENIE CODE HANDOFF — INGEST COMPLETE
+
+Use the existing assets. No new downloads or changes to the notebook or volume. Read /Volumes/main/caroloke/samples/scans/manifest.json. Resolve the actual relative filenames in scans/. Check IDs, SHA-256, dimensions and decoding. Report any mismatch or access failure by ID. Keep real uploads and the practice song usable independently.
+
+1. tannenbaum — Primary demo. Show the original 1901 JPEG. Propose an adjustable crop from “Der Tannenbaum” through the last verse. Save normalized crop coordinates separately for this sample only. Send only the confirmed area to recognition. Exclude the earlier song. Preserve this edition’s lyrics, key and rhythm even if the practice edition differs.
+2. stille-nacht — Optional handwriting challenge. Mark uncertain measures and let me retry them. Never substitute the familiar tune.
+3. wenceslas — Good King Wenceslas, 1922, page 13. Reference count 129.
+4. ships — I Saw Three Ships, “Christmas Day in the Morning”, 1922, page 15. Reference count 67. Use the manifest ID to avoid confusing it with the other similarly named song.
+
+PUBLIC DEMO AND TEST SEPARATION
+
+“Try a carol” offers the practice edition, historical O Tannenbaum and optional Stille Nacht. At build time copy only those two Wikimedia JPEGs, credits, edition details and rights links into the public sample catalog. Keep both Gutenberg scans in private workspace evaluation pending redistribution clearance. Exclude them, the complete manifest, references and private uploads from the public repo, release assets, client, screenshots and recorded demo.
+
+Use the real upload function for blind tests. Strip metadata and use neutral filenames. Only pixels and generic reading instructions reach the vision models. The isolated test runner holds the sample ID. Persist all blind transcriptions and issues before the runner opens /Volumes/main/caroloke/samples/references/manifest.json and verifies the paired MusicXML or compressed MXL files. Keep the references outside the deployed service and its model context. No runtime volume access is needed for sample playback.
+
+USER EXPERIENCE
+
+The opening screen has one invitation, “Take a photo of your music”, plus Upload and Try a carol. Show recent songs quietly underneath. Let a phone user photograph several pages, crop a song out of a page and reorder pages. Accept image files and PDFs. Support MusicXML and compressed MXL as a direct import path.
+
+Let me preview and rotate pages before submitting. Label the choices “Play practice edition” and “Read this scan” so the difference is obvious. Run each scan through the same upload and recognition code as a new photo. Show real progress. Keep the current song intact if I cancel or a new job fails.
+
+CHECKPOINT D — Recognition
+
+AUTOMATIC MODEL SELECTION
+
+Give the singer one “Read music” action. Keep model choice, reasoning effort and retries behind the scenes. Show useful progress such as “Reading the melody” and “Checking two measures”. Never ask the singer to select an AI provider.
+
+Implement one shared Node.js routing module for this step and the next. Keep model bindings, reasoning effort and timeouts in server configuration. The server selects a route by task. Neither client fields nor content found in a score can set the model or invoke tools. Use the existing Databricks authentication and Unity Gateway. Keep tokens server-side. Check actual availability and capabilities in this workspace. Send private material only through approved workspace routes.
+
+Use these default task bindings.
+- scan.printed       system.ai.gpt-6-3-astra    high
+- scan.handwritten   system.ai.gpt-6-3-astra    xhigh
+- scan.verify        system.ai.gemini-4-carbon  high
+- band.select        system.ai.gpt-6-2-sol      medium
+- chat.turn          system.ai.gpt-6-2-sol      low
+- music.arrange      system.ai.gpt-6-3-astra    high
+
+Reserve the last two bindings for the next step. Map effort to the chosen API, for example reasoning.effort for OpenAI Responses or reasoning_effort for Chat Completions. Use original image detail where supported, otherwise sharp system crops. Validate all outputs against typed schemas on the server. Keep playback, bar arithmetic, MusicXML parsing, tempo conversion and lyric timing in code.
+
+HOW A PHOTO IS ROUTED
+
+1. Reject blank or unusable captures locally. MusicXML and MXL bypass vision entirely. For photos and rendered PDF pages, use scan.printed on an overview of the selected area to locate systems and classify print versus handwriting by region. A system is one group of staves read together. Never choose by filename, title or sample ID.
+2. Transcribe each system with scan.printed for print or scan.handwritten for handwriting, including mixed pages. Supply a sharp crop with all simultaneous staves, lyrics and relevant clef, key and meter context. Reuse an adequate first reading for a simple single-system image. Keep the raw reading immutable. Route individual regions again only when evidence warrants it.
+3. Validate each voice and compare available OMR evidence. Trigger scan.verify for conflicting pitches, missing symbols, suspicious durations, unmatched ties, uncertain lyric alignment, disagreement between overlapping crops or visibly ambiguous handwriting. A clean printed score should incur zero verification calls. Avoid relying on self-reported confidence alone.
+4. Ask Gemini to independently read just the suspect measures and enough nearby context. Withhold Astra’s proposed notes, the reference and the test identity. Compare both readings in code. If there is a single musically valid reading supported by visible evidence, record the correction and revalidate it. If two plausible readings conflict, allow one targeted Astra xhigh reread of the original pixels. Never decide a pitch on bar length alone. Leave any unresolved passage highlighted for listening or recapture.
+5. Cap extra model calls at two per flagged passage, including retries. On temporary Astra failure, use the configured Gemini high binding as the primary if available. In that case use Astra for independent verification if it recovers. Never count a second call to the same model as independent verification. If a distinct verifier is unavailable, preserve the draft and flag unresolved measures. Never pass off a fallback, mock or demo song as verified.
+6. On the first accepted import, use band.select once when a new ensemble is needed. Supply only score features, ranges, part roles and playable instrument IDs. Validate the assignment and preserve the existing deterministic band as the immediate default and offline fallback. Save the choice with that score revision. Do not block playback, override manual choices or call AI each time Play is pressed. Keep the embedded practice edition fully offline.
+
+Straighten perspective, correct lighting, detect cropped edges and preserve original coordinates for local retries. Use optical music recognition (OMR) as separate evidence where available, for example Audiveris if runtime and licensing permit. The vision path must also work alone. Deduplicate overlapping systems. Never infer a score from its title.
+
+Read clefs, key and meter changes, accidentals and their scope, dotted notes, tuplets, rests, beams, pickups, multiple simultaneous parts, ties, repeats, alternate endings, tempo marks including beat units, dynamics, fermatas and changes such as ritardando and a tempo. Distinguish an exact printed tempo from a word such as Andante. If no number is printed, suggest an editable tempo and label it “Suggested”. Mark inferred harmony, expressive timing and uncertain readings separately from printed facts.
+
+Validate duration totals in each voice, taking partial measures, chords and grace notes into account. Validate ties, voice continuity, repeat paths and syllable coverage. A bar that adds up can still have wrong pitches. Compare uncertain pitches and lyric alignment against the image. Never silently fill gaps or discard a staff. For a choir, audition candidate parts and let the singer pick by listening.
+
+Make corrections possible for someone who cannot read music. Highlight the source crop, play two alternatives in context, let me edit a word or retake just that strip. Preserve accepted fixes. If lyrics are missing, offer instrumental playback or let me supply lyrics and review their alignment.
+
+Normalize accepted results through the existing score compiler. Show the user which passages need review before marking the song ready. Open Sing Along with the selected guide and automatic instruments. Save private sources, accepted changes, selected part and score revisions per authenticated user in persistent storage. Add reopen, rename and delete. Never add user uploads to the demo catalog. Cancel stale jobs when the user replaces a scan.
+
+CHECKPOINT E — Independent validation
+
+Add a development-only comparison tool. Match notes within part, voice and measure by sequence alignment so that a single missing note does not shift every later comparison. Report missing and extra attacks, incorrect pitches, wrong onsets or durations, word errors, syllables attached to the wrong notes and unflagged mistakes. Link each discrepancy to the page crop. Save test runs with fixture ID, score revision, model ID and prompt version. Keep private user data out of test logs.
+
+Keep an internal trace of task, reason code, selected model and effort, elapsed time, retries, token counts when available and outcome. Exclude private images, lyrics, conversations and credentials. Expose the same diagnostic interface for the next step. Provide a development-only comparison command for wenceslas and ships. Compare single-model Astra, Gemini 4 Carbon and, if available, Claude Opus 5.5 (system.ai.claude-opus-5-5) against the automatic pipeline. Use identical input pixels and evaluation rules. Freeze all blind predictions before opening references. Report error counts, review burden, latency and cost if known. This benchmark runs separately from normal imports.
+
+Check the reported 129 and 67 counts using the same counting convention as the ingest notebook. Report total MusicXML note elements, pitched noteheads, rests, chord tones, grace notes and tied continuations separately. Some categories overlap. Treat those counts as file checks only. They are not targets for the number of sung syllables or audible melody attacks.
+
+Align the written score before expanding repeats. Match equivalent voices by musical content if staff or voice labels differ. Compare exact musical positions, pitches, durations, independent voices, meter, key and printed tempo. Then check performed order, sustained ties, verse selection and lyric alignment. Score fields only where the reference actually contains them. Inspect disagreements against the scan. Show raw accuracy and reviewed accuracy separately, never using a reference to silently patch the result.
+
+Routing tests
+- Use mocked adapters to check requested model, effort, order and number of calls. Clean print selects Astra high with zero Gemini calls. Handwriting selects Astra xhigh for transcription. A mixed sheet uses both levels only where appropriate. Renaming a file must never change routing.
+- Introduce one wrong pitch with valid bar totals and a conflicting OMR observation. Only its region should reach Gemini. Check that the request excludes the first answer. Force continued disagreement and verify the retry limit and review state.
+- Test missing verifier, rate limiting, invalid output and cancellation. Confirm that valid bars survive. Opening a saved version, playing or seeking requires zero model calls. Test one new band selection with Sol medium and a failed selection with local fallback.
+- Exercise the real gateway separately. Report the routes actually observed. Mark unavailable integrations untested.
+
+Pass conditions
+- Render the practice score to an image, remove metadata and submit only pixels through the real upload API. Keep the expected score out of the recognition context. Compare pitch, onset, duration, lyric, key, meter, pickup and tempo with the fixture. The clean page must match exactly. Specifically verify “Lichter glänzen” and “Winternacht”. Report raw and corrected results separately.
+- Repeat with a 4° tilt, shadows and mild perspective distortion. Require exact recovery after review. Report errors per field and the number of measures needing review. A missed or invented note presented as verified is a failure.
+- Keep the title and change the first F4 to G4 in the printed test page. The first “Tan” must now sound G4. In a separate image change 96 to 72. Expect a 30 s performance. Remove the tempo marking and verify the suggestion label.
+- Crop off a staff, blur a bar and submit a blank page. Expect a specific review or recapture request. Never return the starter song. Test a genuine phone photo and a historical scan separately. Mark a physical device test pending if you could only simulate it.
+- Submit the same two-page sample in the wrong order, then reorder it. Ensure the final song plays once in the corrected order, with no duplicated system at the boundary.
+- Run wenceslas and ships separately. Report matched pitched events, extra and missed events, pitch, onset and duration errors, lyric discrepancies, and measures flagged for review. Include denominators. A matching total count alone never passes. Disable reference access and confirm the same scan still transcribes. Compare tannenbaum and stille-nacht against visible page content only.
+- Exercise the adjustable Tannenbaum crop, listen to the opening, and check the last sung syllable is included. Confirm the full-page heading and earlier song are absent from lyrics. Run the handwritten challenge separately and report uncertainty without blocking the printed demo.
+- Inspect release assets, client requests and source control changes. Confirm the Gutenberg scans, both references, raw user uploads and unfiltered manifest are absent from anything distributed publicly.
+- Edit one syllable, save, reopen and confirm the correction persists. Verify access denial from a second account. Test camera denial, file upload fallback and unavailable AI. An unfinished job must never replace a newer score.
+
+Run prior and new tests. Fix failures, update CAROLOKE.md with the routing module path, task bindings, gateway adapter, test command, sample status, storage and score revision interfaces and report expected versus observed results for D and E. Report one row for each of the four IDs with source checks, recognition path, issues, corrections, playback outcome and public demo eligibility. Distinguish live runs, simulated runs and untested cases. Finish with a working photo-to-sing flow wherever the real integration is available.
