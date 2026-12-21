@@ -2,7 +2,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-const target = process.env.FOLKLORE_SCHEMA?.trim() || 'main.aogc_folklore_explorer';
+const target = process.env.FOLKLORE_SCHEMA?.trim() || 'main.aogc_day_22';
 if (!/^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$/.test(target)) {
   throw new Error('FOLKLORE_SCHEMA must be <catalog>.<schema>');
 }

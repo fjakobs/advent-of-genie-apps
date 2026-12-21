@@ -1,5 +1,5 @@
 bundle:
-  name: aogc-folklore-explorer
+  name: aogc-day-22
 
 # The builder chat and its attachments document the app; they aren't app code.
 sync:
@@ -11,13 +11,13 @@ sync:
 variables:
   app_name:
     description: Name of the Databricks App (unique per workspace)
-    default: aogc-folklore-explorer
+    default: aogc-day-22
   catalog:
     description: Existing Unity Catalog catalog in which to create the folklore schema
     default: main
   schema:
     description: Schema the bundle creates for the folklore tables
-    default: aogc_folklore_explorer
+    default: aogc_day_22
 
 resources:
   sql_warehouses:

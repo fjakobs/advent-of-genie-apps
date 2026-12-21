@@ -11,4 +11,4 @@ env:
     value: "databricks-gte-large-en"
   # Read by scripts/use-folklore-schema.mjs during the build.
   - name: FOLKLORE_SCHEMA
-    value: "main.aogc_folklore_explorer"
+    value: "main.aogc_day_22"
