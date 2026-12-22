@@ -15,7 +15,9 @@ import { BandFeatures, selectBand } from './recognition/band';
 import { Box } from './recognition/schema';
 import type { SongStore } from './storage/songs';
 import type { ArrangementStore } from './storage/arrangements';
+import type { LibraryStore } from './storage/library';
 import { registerComposeRoutes } from './compose/routes';
+import { DirectRequest, directPerformance } from './perform/director';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -90,6 +92,8 @@ const SongPatch = z.strictObject({
 export interface CarolokeDeps {
   songs: SongStore | null;
   arrangements?: ArrangementStore | null;
+  /** Uploaded photos, scans and Compose chat (same database). */
+  library?: LibraryStore | null;
   /** Tests inject a mock adapter; production builds a gateway adapter per request. */
   adapterFor?: (req: Request) => ModelAdapter;
 }
@@ -104,7 +108,18 @@ function gatewayFor(req: Request): ModelAdapter {
 
 function jobView(j: Job) {
   const result = j.result ? (({ state: _s, raw: _r, ...rest }) => rest)(j.result) : null;
-  return { id: j.id, status: j.status, message: j.message, fraction: j.fraction, error: j.error, result };
+  const now = Date.now();
+  return {
+    id: j.id,
+    status: j.status,
+    message: j.message,
+    fraction: j.fraction,
+    step: j.step,
+    elapsedSec: Math.round((now - j.createdAt) / 1000),
+    stepSec: Math.round((now - j.stepStartedAt) / 1000),
+    error: j.error,
+    result,
+  };
 }
 
 export function registerCarolokeRoutes(app: Application, deps: CarolokeDeps) {
@@ -118,13 +133,19 @@ export function registerCarolokeRoutes(app: Application, deps: CarolokeDeps) {
     return o;
   };
 
+  const lib = deps.library ?? null;
+  /** Best-effort write: the live request never fails because a background save did. */
+  const keep = (what: string, p: Promise<unknown> | undefined) =>
+    void p?.catch((e: unknown) => console.error(`[caroloke] persist ${what}`, e instanceof Error ? e.message : 'unknown'));
+  const persistResult = (owner: string, j: Job) => keep('scan result', lib?.updateScanResult(owner, j.id, jobView(j).result));
+
   app.get(`${base}/status`, (req, res) => {
     const owner = ownerOf(req);
     res.json({ signedIn: !!owner, storage: !!deps.songs, tasks: ALL_TASKS.length });
   });
 
   // Raw image/PDF-page upload (already rasterised on the device). Metadata is stripped later.
-  app.post(`${base}/uploads`, (req, res) => {
+  app.post(`${base}/uploads`, async (req, res) => {
     const owner = requireOwner(req, res);
     if (!owner) return;
     // Photos arrive base64 in JSON: some proxies in front of the app stall raw image bodies.
@@ -144,6 +165,13 @@ export function registerCarolokeRoutes(app: Application, deps: CarolokeDeps) {
       for (const [k, u] of uploads) if (now - u.at > UPLOAD_TTL) uploads.delete(k);
       const id = randomUUID();
       uploads.set(id, { owner, bytes, at: now });
+      if (lib) {
+        try {
+          await lib.saveUpload(owner, id, bytes);
+        } catch (e) {
+          console.error('[caroloke] persist upload', e instanceof Error ? e.message : 'unknown');
+        }
+      }
       res.json({ uploadId: id });
     } catch (e) {
       res.status(e instanceof ImageProblem ? 413 : 400).json({ error: e instanceof ImageProblem ? e.message : 'Upload failed.' });
@@ -158,7 +186,15 @@ export function registerCarolokeRoutes(app: Application, deps: CarolokeDeps) {
       res.status(400).json({ error: 'Invalid scan request' });
       return;
     }
-    const raw = body.data.pages.map((p) => ({ ...p, up: uploads.get(p.uploadId) }));
+    const raw: (z.infer<typeof ScanBody>['pages'][number] & { up: { owner: string; bytes: Buffer } | undefined })[] = [];
+    for (const p of body.data.pages) {
+      let up: { owner: string; bytes: Buffer } | undefined = uploads.get(p.uploadId);
+      if (!up && lib) {
+        const bytes = await lib.upload(owner, p.uploadId).catch(() => null);
+        if (bytes) up = { owner, bytes };
+      }
+      raw.push({ ...p, up });
+    }
     if (raw.some((p) => !p.up || p.up.owner !== owner)) {
       res.status(404).json({ error: 'A page upload expired. Add the photo again.' });
       return;
@@ -188,19 +224,29 @@ export function registerCarolokeRoutes(app: Application, deps: CarolokeDeps) {
       pages.map((pg, i) => ({ mime: 'image/png', bytes: pg.png, crop: raw[i]?.crop ?? null, rotation: raw[i]?.rotation ?? 0 }))
     );
     const router = new Router(adapter);
+    if (lib) {
+      try {
+        await lib.startScan(owner, job.id, { title: body.data.title ?? null, uploadIds: raw.map((p) => p.uploadId), pages: job.sources });
+      } catch (e) {
+        console.error('[caroloke] persist scan', e instanceof Error ? e.message : 'unknown');
+      }
+    }
     res.status(202).json({ jobId: job.id });
     void recognise(pages, {
       router,
       signal: job.abort.signal,
       jobId: job.id,
       title: body.data.title ?? undefined,
-      onProgress: (message, fraction) => {
-        if (job.status === 'running') Object.assign(job, { message, fraction });
+      onProgress: (message, fraction, step) => {
+        if (job.status !== 'running') return;
+        if (step && step.stage !== job.step?.stage) job.stepStartedAt = Date.now();
+        Object.assign(job, { message, fraction, step: step ?? job.step });
       },
     })
       .then((result) => {
         if (job.status !== 'running') return;
         Object.assign(job, { status: 'done', result, message: 'Done', fraction: 1 });
+        keep('scan', lib?.finishScan(owner, job.id, 'done', jobView(job).result, null));
       })
       .catch((e: unknown) => {
         if (job.status !== 'running') return;
@@ -211,18 +257,27 @@ export function registerCarolokeRoutes(app: Application, deps: CarolokeDeps) {
           console.error('[caroloke] recognition failed', e instanceof Error ? e.message : 'unknown');
           job.error = { code: 'error', message: 'Something went wrong while reading. Your current song is unchanged.' };
         }
+        keep('scan', lib?.finishScan(owner, job.id, job.error.code === 'cancelled' ? 'cancelled' : 'failed', null, job.error));
       });
   });
 
-  app.get(`${base}/scans/:id`, (req, res) => {
+  app.get(`${base}/scans/:id`, async (req, res) => {
     const owner = requireOwner(req, res);
     if (!owner) return;
-    const j = Id.safeParse(req.params.id).success ? getJob(owner, req.params.id) : null;
-    if (!j) {
+    const valid = Id.safeParse(req.params.id).success;
+    const j = valid ? getJob(owner, req.params.id) : null;
+    if (j) {
+      res.json(jobView(j));
+      return;
+    }
+    // The live job expired or the server restarted: answer from the database.
+    const saved = valid && lib ? await lib.scan(owner, req.params.id).catch(() => null) : null;
+    if (!saved) {
       res.status(404).json({ error: 'Not found' });
       return;
     }
-    res.json(jobView(j));
+    const elapsedSec = Math.round((Date.now() - Date.parse(saved.createdAt)) / 1000);
+    res.json({ id: saved.id, status: saved.status, message: saved.status === 'done' ? 'Done' : 'Stopped', fraction: 1, step: null, elapsedSec, stepSec: 0, error: saved.error, result: saved.result });
   });
 
   app.delete(`${base}/scans/:id`, (req, res) => {
@@ -242,6 +297,7 @@ export function registerCarolokeRoutes(app: Application, deps: CarolokeDeps) {
       return;
     }
     j.result = render(j.result.state);
+    persistResult(owner, j);
     res.json(jobView(j));
   });
 
@@ -260,7 +316,11 @@ export function registerCarolokeRoutes(app: Application, deps: CarolokeDeps) {
     }
     let strip: Buffer | null = null;
     if (body.data.uploadId) {
-      const up = uploads.get(body.data.uploadId);
+      let up: { owner: string; bytes: Buffer } | undefined = uploads.get(body.data.uploadId);
+      if (!up && lib) {
+        const bytes = await lib.upload(owner, body.data.uploadId).catch(() => null);
+        if (bytes) up = { owner, bytes };
+      }
       if (!up || up.owner !== owner) {
         res.status(404).json({ error: 'The photo upload expired.' });
         return;
@@ -280,6 +340,7 @@ export function registerCarolokeRoutes(app: Application, deps: CarolokeDeps) {
         return;
       }
       j.result = render(j.result.state);
+      persistResult(owner, j);
       res.json(jobView(j));
     } catch (e) {
       res.status(503).json({ error: e instanceof RouteError ? 'The second reading isn’t available right now.' : 'Retry failed.' });
@@ -305,6 +366,91 @@ export function registerCarolokeRoutes(app: Application, deps: CarolokeDeps) {
     }
     const r = await selectBand(router, f.data);
     res.json(r ? { choice: r.choice, source: 'ai' } : { choice: null, source: 'local' });
+  });
+
+  // ── Musical director: how a melody-only song is played ──
+  app.post(`${base}/perform/plan`, async (req, res) => {
+    const owner = requireOwner(req, res);
+    if (!owner) return;
+    const f = DirectRequest.safeParse(req.body);
+    if (!f.success) {
+      res.status(400).json({ error: 'Invalid performance request' });
+      return;
+    }
+    let router: Router;
+    try {
+      router = new Router(adapterFor(req));
+    } catch {
+      res.json({ plan: null, source: 'local' });
+      return;
+    }
+    try {
+      const r = await directPerformance(router, f.data);
+      res.json(r.source === 'local' ? { plan: null, source: 'local' } : { plan: r.plan, source: r.source, key: r.key });
+    } catch (e) {
+      console.error('[perform] director failed', e instanceof Error ? e.message : 'unknown');
+      res.json({ plan: null, source: 'local' });
+    }
+  });
+
+  // ── Compose chat, per saved song ──
+  const ChatBody = z.strictObject({
+    role: z.enum(['user', 'assistant']),
+    text: z.string().min(1).max(4000),
+    options: z.array(z.string().max(200)).max(8).nullable(),
+  });
+  const chatStore = (res: Response): LibraryStore | null => {
+    if (!lib) res.status(503).json({ error: 'Saving isn’t available right now.' });
+    return lib;
+  };
+  app.get(`${base}/songs/:id/chat`, async (req, res) => {
+    const owner = requireOwner(req, res);
+    const l = owner && chatStore(res);
+    if (!owner || !l) return;
+    if (!Id.safeParse(req.params.id).success) {
+      res.status(404).json({ error: 'Not found' });
+      return;
+    }
+    try {
+      res.json({ messages: await l.chat(owner, req.params.id) });
+    } catch (e) {
+      console.error('[caroloke] read chat', e instanceof Error ? e.message : 'unknown');
+      res.status(503).json({ error: 'The chat couldn’t be loaded right now.' });
+    }
+  });
+  app.post(`${base}/songs/:id/chat`, async (req, res) => {
+    const owner = requireOwner(req, res);
+    const l = owner && chatStore(res);
+    if (!owner || !l) return;
+    const b = ChatBody.safeParse(req.body);
+    if (!Id.safeParse(req.params.id).success || !b.success) {
+      res.status(400).json({ error: 'Invalid message' });
+      return;
+    }
+    try {
+      const id = await l.addChat(owner, req.params.id, b.data);
+      if (!id) res.status(404).json({ error: 'Not found' });
+      else res.json({ id });
+    } catch (e) {
+      console.error('[caroloke] save chat', e instanceof Error ? e.message : 'unknown');
+      res.status(503).json({ error: 'The message couldn’t be saved right now.' });
+    }
+  });
+  app.delete(`${base}/songs/:id/chat`, async (req, res) => {
+    const owner = requireOwner(req, res);
+    const l = owner && chatStore(res);
+    if (!owner || !l) return;
+    if (!Id.safeParse(req.params.id).success) {
+      res.status(404).json({ error: 'Not found' });
+      return;
+    }
+    try {
+      await l.clearChat(owner, req.params.id);
+      res.json({ ok: true });
+    } catch (e) {
+      console.error('[caroloke] clear chat', e instanceof Error ? e.message : 'unknown');
+      res.status(503).json({ error: 'The chat couldn’t be cleared right now.' });
+    }
   });
 
   // ── Saved songs ──
@@ -335,6 +481,8 @@ export function registerCarolokeRoutes(app: Application, deps: CarolokeDeps) {
       return;
     }
     const job = b.data.jobId ? getJob(owner, b.data.jobId) : null;
+    // Pages come from the live job, else from the stored scan (job expired or server restarted).
+    const sources = job?.sources ?? (b.data.jobId && lib ? await lib.scanPages(owner, b.data.jobId).catch(() => []) : []);
     try {
       const id = await s.create(owner, {
         title: b.data.title,
@@ -349,7 +497,7 @@ export function registerCarolokeRoutes(app: Application, deps: CarolokeDeps) {
           tempo: b.data.tempo ?? null,
           meta: job?.result ? { promptVersion: job.result.promptVersion, notation: job.result.notation, modelCalls: job.result.modelCalls } : null,
         },
-        sources: job?.sources ?? [],
+        sources,
       });
       res.json({ id });
     } catch (e) {

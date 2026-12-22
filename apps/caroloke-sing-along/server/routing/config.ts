@@ -12,7 +12,8 @@ export type TaskName =
   | 'scan.verify'
   | 'band.select'
   | 'chat.turn'
-  | 'music.arrange';
+  | 'music.arrange'
+  | 'music.direct';
 
 export type Effort = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
 
@@ -49,10 +50,13 @@ const DEFAULTS: Record<TaskName, Omit<TaskBinding, 'task'>> = {
   },
   'scan.verify': {
     model: 'system.ai.gemini-4-carbon',
-    effort: 'high',
+    // Lighter check for printed music: high effort spent 3–5 min per small strip and could hit
+    // the gateway's 5-minute limit. Handwritten passages use verifyBindingFor('handwritten'),
+    // and the transcription fallback to this model still uses high (fallbacksFor).
+    effort: 'medium',
     api: 'responses',
-    timeoutMs: 420_000,
-    maxOutputTokens: 24_000,
+    timeoutMs: 240_000,
+    maxOutputTokens: 16_000,
     imageDetail: null,
   },
   'band.select': {
@@ -81,6 +85,15 @@ const DEFAULTS: Record<TaskName, Omit<TaskBinding, 'task'>> = {
     maxOutputTokens: 32_000,
     imageDetail: null,
   },
+  /** Musical director: how a melody-only song is played (dynamics, breathing, bar figures). */
+  'music.direct': {
+    model: 'system.ai.gpt-6-3-astra',
+    effort: 'medium',
+    api: 'responses',
+    timeoutMs: 120_000,
+    maxOutputTokens: 16_000,
+    imageDetail: null,
+  },
 };
 
 const EFFORTS: readonly Effort[] = ['minimal', 'low', 'medium', 'high', 'xhigh'];
@@ -100,6 +113,15 @@ export function bindingFor(task: TaskName): TaskBinding {
 }
 
 export const ALL_TASKS: TaskName[] = Object.keys(DEFAULTS).filter((k): k is TaskName => k in DEFAULTS);
+
+/**
+ * Double-check binding by notation. Handwriting gets the careful check (high effort, more
+ * output room), capped just under the gateway's 5-minute request limit; print gets the lighter one.
+ */
+export function verifyBindingFor(notation: 'printed' | 'handwritten'): TaskBinding {
+  const v = bindingFor('scan.verify');
+  return notation === 'handwritten' ? { ...v, effort: 'high', timeoutMs: 290_000, maxOutputTokens: 24_000 } : v;
+}
 
 /**
  * First fallback when a primary binding is unavailable. Scan transcription: Astra → the

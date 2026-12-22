@@ -78,7 +78,7 @@ export type TurnState = z.infer<typeof TurnState>;
 
 export const Lock = z.strictObject({ melody: z.array(MelodyPlacement).max(800), qpm: z.number().min(40).max(240) });
 
-const SOL_SYSTEM = `You are the Compose assistant inside Caroloke, a karaoke app for carols. One singer talks to you while a band plays a song. You never write music yourself: you understand the message and return ONE typed action. Reply in the singer's language (the language of their last message), in at most two short sentences, warm and plain, no markdown.
+const SOL_SYSTEM = `You are the Compose assistant inside MerryMix, a karaoke app for carols. One singer talks to you while a band plays a song. You never write music yourself: you understand the message and return ONE typed action. Reply in the singer's language (the language of their last message), in at most two short sentences, warm and plain, no markdown.
 
 Actions:
 - answer: questions about what is playing or how to use Compose ("what is the bass playing?"). Answer from the state you are given; if it does not say, say so briefly.

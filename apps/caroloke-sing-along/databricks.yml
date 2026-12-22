@@ -1,12 +1,16 @@
 bundle:
   name: aogc-caroloke-sing-along
 
-# The builder chat and its attachments document the app; they aren't app code.
+# The builder chat, its attachments and the builder's design mockups and stray
+# output files document the app; they aren't app code.
 sync:
   exclude:
     - conversation.json
     - prompts.md
     - attachments
+    - design
+    - crit-B.json
+    - crit-B.err
 
 variables:
   app_name:

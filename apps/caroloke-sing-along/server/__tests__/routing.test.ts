@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { ALL_TASKS, bindingFor, fallbackFor, fallbacksFor } from '../routing/config';
+import { ALL_TASKS, bindingFor, fallbackFor, fallbacksFor, verifyBindingFor } from '../routing/config';
 import { Router, RouteError, clearTrace, getTrace, type AdapterRequest, type ModelAdapter } from '../routing/router';
 import { printedQpm } from '../recognition/toMusicXml';
 import { suggestTempoFromWord } from '../recognition/music';
@@ -29,6 +29,9 @@ describe('task routing', () => {
     expect(bindingFor('scan.printed')).toMatchObject({ model: 'system.ai.gpt-6-3-astra', effort: 'high' });
     expect(bindingFor('scan.handwritten').effort).toBe('xhigh');
     expect(bindingFor('scan.verify').model).toBe('system.ai.gemini-4-carbon');
+    expect(verifyBindingFor('printed')).toMatchObject({ model: 'system.ai.gemini-4-carbon', effort: 'medium' });
+    expect(verifyBindingFor('handwritten')).toMatchObject({ model: 'system.ai.gemini-4-carbon', effort: 'high' });
+    expect(verifyBindingFor('handwritten').timeoutMs).toBeLessThan(300_000);
   });
 
   it('lets deployment config override a binding but rejects malformed names', () => {

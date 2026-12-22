@@ -17,6 +17,17 @@ export const Overview = z.strictObject({
   usable: z.boolean(),
   problem: z.enum(['blank', 'blurry', 'not_music', 'too_dark', 'cut_off', 'none']),
   problemDetail: z.string().nullable(),
+  /** The song's title as written on the page (heading or caption), verbatim; null when none is legible. */
+  heading: z.string().max(160).nullable(),
+  /** Verses printed as plain text outside the music (e.g. "3. No more let sin…" below it), verbatim. */
+  stanzas: z.array(
+    z.strictObject({
+      /** The printed verse number; null when the block has none. */
+      number: z.number().int().min(1).max(12).nullable(),
+      /** The verse's words exactly as printed, one printed line per line. */
+      text: z.string().max(2000),
+    })
+  ),
   systems: z.array(
     z.strictObject({
       box: Box,
@@ -102,6 +113,17 @@ const json = (s: z.ZodType): Record<string, unknown> => {
   return out;
 };
 
+/** Further verses split into sung syllables, one per note slot of the tune. */
+export const StanzaFit = z.strictObject({
+  verses: z.array(
+    z.strictObject({
+      syllables: z.array(z.strictObject({ text: z.string().max(40), syllabic: z.enum(['single', 'begin', 'middle', 'end']) })),
+    })
+  ),
+});
+export type StanzaFit = z.infer<typeof StanzaFit>;
+
 export const OVERVIEW_SCHEMA = { name: 'overview', schema: json(Overview) };
 export const SYSTEM_SCHEMA = { name: 'system_reading', schema: json(SystemReading) };
+export const STANZA_SCHEMA = { name: 'stanza_fit', schema: json(StanzaFit) };
 export const BAND_SCHEMA = { name: 'band_selection', schema: json(BandSelection) };

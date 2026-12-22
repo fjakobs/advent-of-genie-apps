@@ -23,6 +23,8 @@ import { isRecord } from '../../../../shared/audio/json';
 import { PerformancePatch } from '../../../../shared/audio/performance';
 import type { Measures } from '../../../../shared/audio/measure';
 
+import { audition } from './audition';
+
 const BASE = '/api/audio-eval';
 
 export class AudioEvalError extends Error {
@@ -322,10 +324,10 @@ export type AudioEvalApi = typeof audioEval;
 
 declare global {
   interface Window {
-    caroloke?: { audioEval: AudioEvalApi };
+    caroloke?: { audioEval: AudioEvalApi; audition?: typeof audition };
   }
 }
 
 export function installAudioEval() {
-  window.caroloke = { ...(window.caroloke ?? {}), audioEval };
+  window.caroloke = { ...(window.caroloke ?? {}), audioEval, audition };
 }

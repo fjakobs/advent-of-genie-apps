@@ -17,6 +17,9 @@ importers:
 
   .:
     dependencies:
+      '@breezystack/lamejs':
+        specifier: 1.2.7
+        version: 1.2.7
       '@databricks/appkit':
         specifier: 0.115.2
         version: 0.115.2(@modelcontextprotocol/client@2.5.0)(@modelcontextprotocol/core@2.5.0)(@types/node@22.20.5)(@types/pg@8.15.6)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tsx@4.20.6)(vitest@4.1.12(@opentelemetry/api@1.9.0)(@types/node@22.20.5)(vite@8.4.1(@types/node@22.20.5)(jiti@2.6.1)(tsx@4.20.6)(yaml@2.9.1)))
@@ -271,6 +274,9 @@ packages:
   '@babel/types@7.29.11':
     resolution: {integrity: sha512-WCsemW40Cpc6gouC1SrY6PBaZ+oLRlEVY9XBvZBI7il/HyUrb2nJ505wE1MHEFyDZNnrWDEuy4jL50WVHfTTSQ==}
     engines: {node: '>=6.9.0'}
+
+  '@breezystack/lamejs@1.2.7':
+    resolution: {integrity: sha512-6wc7ck65ctA75Hq7FYHTtTvGnYs6msgdxiSUICQ+A01nVOWg6rqouZB8IdyteRlfpYYiFovkf67dIeOgWIUzTA==}
 
   '@clack/core@1.0.1':
     resolution: {integrity: sha512-WKeyK3NOBwDOzagPR5H08rFk9D/WuN705yEbuZvKqlkmoLM2woKtXb10OO2k1NoSU4SFG947i2/SCYh+2u5e4g==}
@@ -5464,6 +5470,8 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 7.29.11
       '@babel/helper-validator-identifier': 7.29.7
+
+  '@breezystack/lamejs@1.2.7': {}
 
   '@clack/core@1.0.1':
     dependencies:

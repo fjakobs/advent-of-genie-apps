@@ -64,7 +64,7 @@ export function CropEditor({ url, width, height, crop, onChange, highlight }: Pr
   const pct = (v: number) => `${(v * 100).toFixed(2)}%`;
 
   return (
-    <div ref={ref} className="relative w-full touch-none select-none overflow-hidden rounded-xl border border-line bg-snow" style={{ aspectRatio: `${width} / ${height}` }} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+    <div ref={ref} className="relative w-full touch-none select-none overflow-hidden rounded-md border border-line bg-snow shadow-sm" style={{ aspectRatio: `${width} / ${height}` }} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
       <img src={url} alt="Page preview" className="absolute inset-0 size-full object-contain" draggable={false} />
       {crop && (
         <>

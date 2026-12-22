@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import {
+  ArrowLeftRight,
+  BookOpen,
   Camera,
   ChevronLeft,
-  ChevronRight,
   FileMusic,
   GraduationCap,
   Music2,
@@ -12,9 +13,12 @@ import {
   Printer,
   Repeat,
   RotateCcw,
-  Settings2,
+  SkipBack,
+  SkipForward,
   SlidersHorizontal,
   Sparkles,
+  Volume2,
+  Wand2,
 } from 'lucide-react';
 import {
   Alert,
@@ -25,34 +29,81 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Skeleton,
   Slider,
   Toggle,
 } from '@databricks/appkit-ui/react';
 import { AdventHeader } from '@/components/AdventHeader';
 import { cn } from '@/lib/utils';
-import { APP_SUBTITLE, APP_TITLE } from '@/config';
+import { formatTime } from '@/lib/format';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import { loadPracticeSong, loadSong, type LoadedSong } from '@/music/load';
+import type { Phrase } from '@/music/performance/timeline';
 import { applyPerformance } from '@/music/performance/defaults';
+import { usePerformStyle } from './usePerformStyle';
+import { PERFORM_STYLES, PERFORM_STYLE_INFO } from '../../../../shared/perform/plan';
 import { fromLine, fromLyric, loopLines, teachLine, wholeSong } from '@/music/playback/programs';
-import { Band } from './Band';
-import { Garland } from './Garland';
+import { BandSheet, StageScene } from './Band';
 import { ImprovePlayback } from './ImprovePlayback';
 import { LyricStage } from './LyricStage';
 import { lineIndexAt, useEngine, useFrame, useReducedMotion, type PracticeMode } from './useCaroloke';
-import { getCurrentSong, getStageMeta, setCurrentSong } from './songStore';
+import { getCurrentSong, getStageMeta, setCurrentSong, type StageMeta } from './songStore';
+import { extractMxl } from '@/music/core/mxl';
+import { DownloadMenu } from './DownloadMenu';
 import { SEAT_SWAPS } from '@/music/arrangement/arrange';
 import { api } from '@/lib/api';
 import { bandFeatures } from '@/lib/accept';
 import { ComposePanel } from './ComposePanel';
+import { CompareTakes } from './CompareTakes';
+import { PresetsScreen } from './PresetsScreen';
 import { useCompose } from './useCompose';
 
 const SPEEDS = [0.5, 0.75, 0.9, 1];
 
+type ChatView = 'band' | 'chat';
+const CHAT_VIEWS: ChatView[] = ['band', 'chat'];
+
 /** Keep an opened file's MusicXML so Compose can save the song with its versions. */
-function rememberSource(name: string, bytes: Uint8Array) {
-  const meta = getStageMeta();
-  if (meta && !name.toLowerCase().endsWith('.mxl')) meta.sourceXml = new TextDecoder().decode(bytes);
+/** The uncompressed MusicXML of an opened file (.mxl is unzipped), or null. */
+async function sourceXmlOf(name: string, bytes: Uint8Array): Promise<string | null> {
+  try {
+    return name.toLowerCase().endsWith('.mxl') ? (await extractMxl(bytes)).xml : new TextDecoder().decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+function importedMeta(savedId: string | null, xml: string | null): StageMeta {
+  const meta: StageMeta = { source: 'import', savedId, band: null, needsReview: 0, tempoSuggested: false };
+  if (xml) meta.sourceXml = xml;
+  return meta;
+}
+
+/** Every opened file goes to the singer's library right away; saving is best-effort. */
+async function saveOpened(song: LoadedSong, xml: string | null): Promise<string | null> {
+  if (!xml) return null;
+  try {
+    const r = await api.saveSong({
+      title: song.score.title || 'Untitled song',
+      kind: 'import',
+      jobId: null,
+      musicxml: xml,
+      corrections: [],
+      passages: [],
+      selectedGuide: `${song.timeline.melody.partId}:${song.timeline.melody.voice}`,
+      band: null,
+      tempo: null,
+      needsReview: 0,
+    });
+    return r.id;
+  } catch {
+    return null;
+  }
 }
 
 export function CarolokePage() {
@@ -71,11 +122,11 @@ export function CarolokePage() {
   const [loopOn, setLoopOn] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const adopt = (s: LoadedSong) => {
+  const adopt = (s: LoadedSong, meta?: StageMeta) => {
     engine.load(s.arrangement);
     setSong(s);
     setOriginal(s);
-    setCurrentSong(s);
+    setCurrentSong(s, meta);
     setSelected(0);
     setMode('song');
     setLoopOn(false);
@@ -144,6 +195,10 @@ export function CarolokePage() {
   const paused = engine.state === 'paused';
   const pos = frame.pos;
   const lineIndex = tl && pos && (playing || paused) ? lineIndexAt(tl, pos.songT) : selected;
+  // K-pop stage light: icy blue in the verses and pre-chorus, pink and gold in the chorus.
+  const stageMood = song?.arrangement.style?.startsWith('K-Pop')
+    ? moodAt(song.arrangement.sections ?? [], pos && (playing || paused) ? pos.songT : null)
+    : null;
   const lineCount = tl?.phrases.length ?? 0;
 
   /** Put a version on the stage; if it was playing, carry on from the same line. */
@@ -151,7 +206,10 @@ export function CarolokePage() {
     const wasPlaying = engine.state === 'playing';
     engine.load(next.arrangement);
     setSong(next);
-    const i = Math.max(0, next.timeline.phrases.findIndex((p) => p.id === phraseId));
+    const i = Math.max(
+      0,
+      next.timeline.phrases.findIndex((p) => p.id === phraseId)
+    );
     setSelected(i);
     if (wasPlaying) engine.play(i > 0 ? fromLine(next.timeline, i) : wholeSong(next.timeline));
   };
@@ -171,6 +229,14 @@ export function CarolokePage() {
       else if (command === 'teachLine') start('teach', at);
       else start('song', at);
     },
+  });
+
+  // How a melody-only song is played (solo piano by default). The original version follows it.
+  const perform = usePerformStyle(engine, original, (next) => {
+    setOriginal(next);
+    setCurrentSong(next);
+    if (compose.activeKey === 'original' || compose.versions.length <= 1)
+      show(next, tl?.phrases[lineIndex]?.id ?? null);
   });
 
   const toggleCompose = () => {
@@ -221,8 +287,9 @@ export function CarolokePage() {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const loaded = await loadSong(bytes, file.name);
-      adopt(loaded);
-      rememberSource(file.name, bytes);
+      const xml = await sourceXmlOf(file.name, bytes);
+      const savedId = await saveOpened(loaded, xml);
+      adopt(loaded, importedMeta(savedId, xml));
       applyBand(loaded);
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : 'That file could not be opened.');
@@ -237,359 +304,606 @@ export function CarolokePage() {
   };
 
   const phrase = tl?.phrases[lineIndex];
+  const ended = engine.state === 'ended';
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const [scrub, setScrub] = useState<number | null>(null);
+  const duration = tl?.durationSec ?? 0;
+  const now = pos && (playing || paused) ? Math.max(0, pos.songT) : ended ? duration : (phrase?.startSec ?? 0);
+  const guideMix = song?.arrangement.tracks.some((t) => t.seat === 'guide') ? engine.mix.get('guide') : undefined;
+  const countBeat =
+    pos?.inCountIn && (playing || paused) && !engine.blocked && (pos.countBeat ?? 0) >= 1
+      ? (pos.countBeat ?? null)
+      : null;
+
+  /** Jump to the line holding song second t. */
+  const seek = (t: number) => {
+    if (!tl) return;
+    let i = 0;
+    tl.phrases.forEach((p: Phrase, k) => {
+      if (p.startSec <= t + 1e-6) i = k;
+    });
+    setSelected(i);
+    if (playing || paused || ended) start(loopOn ? 'loop' : 'song', i);
+  };
+
   const status = (() => {
-    if (!pos || !playing)
-      return paused
-        ? 'Paused'
-        : engine.state === 'ended'
-          ? 'That’s the song — sing it again?'
-          : 'Press play: two clicks count you in, then sing.';
-    if (pos.inCountIn) return mode === 'teach' && pos.pass === 1 ? 'Your turn — get ready…' : 'Get ready…';
-    if (mode === 'teach') return pos.pass === 0 ? 'Listen to the guide' : 'Your turn — the guide is resting';
-    if (mode === 'loop') return `Looping line ${lineIndex + 1} · time ${pos.pass + 1}`;
-    return 'Sing along!';
+    if (!pos || !playing) return paused ? 'Paused' : '';
+    if (pos.inCountIn) return mode === 'teach' && pos.pass === 1 ? 'Your turn, get ready' : 'Get ready';
+    if (mode === 'teach') return pos.pass === 0 ? 'Listen to the guide' : 'Your turn, the guide is resting';
+    if (mode === 'loop') return `Looping this line · time ${pos.pass + 1}`;
+    return '';
   })();
 
+  const versions = compose.versions;
+  const title = original?.score.title || song?.score.title || 'Untitled song';
+
+  const [chatView, setChatView] = useState<ChatView>('chat');
+  const [comparing, setComparing] = useState<number | null>(null);
+  const [presets, setPresets] = useState<null | 'browse' | 'save'>(null);
+  const openCompare = () => {
+    if (versions.length < 2) return;
+    if (compose.compare) compose.ctl.stopCompare();
+    engine.stop();
+    setComparing(lineIndex);
+  };
+  const chatInPlace = composeOpen && !wide && chatView === 'chat';
+  const remix = (
+    <ComposePanel
+      c={compose}
+      onClose={toggleCompose}
+      onHear={() => start(loopOn ? 'loop' : 'song', lineIndex)}
+      hearLabel={`Hear line ${lineIndex + 1}`}
+      onCompare={openCompare}
+      onPresets={() => setPresets('browse')}
+      onSavePreset={() => setPresets('save')}
+    />
+  );
+  const takeIsRemix = !!compose.active && compose.active.key !== 'original';
+
   return (
-    <div className="min-h-screen bg-oat">
+    <div className="flex min-h-dvh flex-col bg-oat">
       <AdventHeader />
-      <main className="mx-auto flex max-w-[1200px] flex-col gap-6 px-4 pb-10 pt-6 sm:px-6 lg:px-8">
-        <section className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-[clamp(2.25rem,5vw,3.5rem)] font-extrabold leading-none tracking-tight text-navy">
-              {APP_TITLE} <span className="text-cta">{APP_SUBTITLE}</span>
-            </h1>
-            <p className="mt-2 text-base text-ink-muted">
-              {song ? (
-                <>
-                  <span className="font-semibold text-navy">{song.score.title || 'Untitled song'}</span>
-                  {song.score.edition ? ` · ${song.score.edition}` : ''}
-                  {song.arrangement.melodyOnly ? ' · with added backing' : ''}
-                </>
-              ) : (
-                'Getting the band ready…'
-              )}
-            </p>
-          </div>
-          <div className="no-print flex flex-wrap items-center gap-1">
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml"
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = '';
-                if (f) void openFile(f);
-              }}
-            />
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-ink-muted hover:text-navy"
-              onClick={() => fileRef.current?.click()}
-              disabled={busy}
-            >
-              <FileMusic className="size-4" /> {busy ? 'Opening…' : 'Open MusicXML'}
-            </Button>
-            {song && !song.isPractice && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-ink-muted hover:text-navy"
-                onClick={() => void loadPracticeSong().then(adopt)}
-              >
-                <Music2 className="size-4" /> Play practice edition
-              </Button>
-            )}
-            <Button variant="ghost" size="sm" asChild className="text-ink-muted hover:text-navy">
-              <Link to="/">
-                <Camera className="size-4" /> Read sheet music
-              </Link>
-            </Button>
-            <Button variant="ghost" size="sm" asChild className="text-ink-muted hover:text-navy">
-              <Link to="/sheet">
-                <Printer className="size-4" /> Printable sheet
-              </Link>
-            </Button>
-          </div>
-        </section>
-
-        {loadError && (
-          <Alert variant="destructive" className="bg-snow">
-            <AlertTitle>That song couldn’t be opened</AlertTitle>
-            <AlertDescription>{loadError}</AlertDescription>
-          </Alert>
+      <main className="flex min-h-[560px] flex-1 flex-col">
+        {presets !== null && (
+          <PresetsScreen
+            c={compose}
+            engine={engine}
+            title={title}
+            lineIndex={lineIndex}
+            startSaving={presets === 'save'}
+            onExit={() => setPresets(null)}
+          />
         )}
-
-        <div className={cn('grid items-start gap-6', composeOpen && 'lg:grid-cols-[minmax(0,1fr)_360px]')}>
+        {/* Upper half: the concert room, with the band as the mixer. */}
         <section
           aria-label="Concert stage"
-          className="paper relative overflow-hidden rounded-[28px] border border-line shadow-[0_18px_50px_-30px_rgb(11_32_38/0.45)]"
+          className={cn(
+            'relative flex min-h-[220px] grow basis-0 bg-navy',
+            presets !== null && 'hidden',
+            comparing !== null ? 'bg-oat' : composeOpen ? 'min-h-[360px]' : 'max-h-[max(33.333vw,300px)]'
+          )}
         >
-          <Garland playing={playing} reduced={reduced} />
-          <div className="px-3 pt-2 sm:px-8">
+          {comparing !== null && (
+            <CompareTakes
+              c={compose}
+              engine={engine}
+              engineState={engine.state}
+              title={title}
+              startLine={comparing}
+              onExit={() => setComparing(null)}
+            />
+          )}
+          <div
+            className={cn(
+              'relative min-w-0 flex-1 overflow-hidden [container-type:size]',
+              (chatInPlace || comparing !== null) && 'hidden'
+            )}
+          >
             {song ? (
-              <Band engine={engine} arrangement={song.arrangement} active={frame.active} />
+              <StageScene
+                engine={engine}
+                arrangement={song.arrangement}
+                active={frame.active}
+                mood={stageMood}
+                reduced={reduced}
+              />
             ) : (
-              <Skeleton className="h-32 w-full rounded-2xl" />
+              <Skeleton className="absolute inset-0 rounded-none bg-navy/80" />
+            )}
+            <div className="absolute inset-x-0 top-0 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 p-3 sm:p-4">
+              <Button asChild variant="ghost" className="h-11 gap-1.5 px-3 text-snow hover:bg-snow/10 hover:text-snow">
+                <Link to="/">
+                  <ChevronLeft className="size-4" aria-hidden />
+                  <span className="hidden sm:inline">Songbook</span>
+                  <span className="sr-only sm:hidden">Songbook</span>
+                </Link>
+              </Button>
+              <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+                <h1 className="max-w-full truncate text-lg font-bold text-snow sm:text-2xl">
+                  {song ? title : 'Opening the song…'}
+                </h1>
+                <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5">
+                  {versions.length > 1 ? (
+                    <Select
+                      value={compose.activeKey}
+                      onValueChange={(k) => {
+                        const v = versions.find((x) => x.key === k);
+                        if (v) compose.ctl.switchTo(v, { keepSettings: true });
+                      }}
+                    >
+                      <SelectTrigger
+                        aria-label="Version"
+                        className="h-9 min-w-40 max-w-[16rem] border-snow/30 bg-navy/60 text-sm text-snow backdrop-blur"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {versions.map((v) => (
+                          <SelectItem key={v.key} value={v.key}>
+                            {v.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    song &&
+                    !perform.style && (
+                      <span className="rounded-md border border-snow/25 px-2.5 py-1 text-sm text-snow/85">
+                        {compose.active?.name ?? 'Original'}
+                      </span>
+                    )
+                  )}
+                  {perform.style && (compose.activeKey === 'original' || versions.length <= 1) && (
+                    <Select
+                      value={perform.style}
+                      onValueChange={(v) => {
+                        const st = PERFORM_STYLES.find((x) => x === v);
+                        if (st) perform.setStyle(st);
+                      }}
+                    >
+                      <SelectTrigger
+                        aria-label="How it's played"
+                        title={perform.character ?? undefined}
+                        className="h-9 min-w-36 max-w-[14rem] border-snow/30 bg-navy/60 text-sm text-snow backdrop-blur"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PERFORM_STYLES.map((st) => (
+                          <SelectItem key={st} value={st} title={PERFORM_STYLE_INFO[st].blurb}>
+                            {PERFORM_STYLE_INFO[st].label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+              </div>
+              <Toggle
+                pressed={composeOpen}
+                onPressedChange={toggleCompose}
+                disabled={!tl}
+                aria-label="Remix"
+                className="h-11 gap-1.5 rounded-md border border-snow/30 bg-navy/60 px-3 text-snow backdrop-blur hover:bg-navy hover:text-snow data-[state=on]:border-gold data-[state=on]:bg-gold data-[state=on]:text-navy"
+              >
+                <Wand2 className="size-4" aria-hidden /> <span className="hidden sm:inline">Remix</span>
+              </Toggle>
+            </div>
+            {song && composeOpen && wide && compose.active && (
+              <div className="absolute bottom-3 left-1/2 flex max-w-[calc(100%-8rem)] -translate-x-1/2 items-center rounded-md border border-line bg-oat shadow-sm sm:bottom-4">
+                <Button
+                  variant="ghost"
+                  className="h-11 min-w-0 gap-2 rounded-r-none px-3 text-navy"
+                  onClick={togglePlay}
+                  aria-label={`${playing ? 'Pause' : 'Play'} ${compose.active.name}`}
+                >
+                  {playing ? (
+                    <Pause className="size-4 shrink-0 fill-cta text-cta" aria-hidden />
+                  ) : (
+                    <Play className="size-4 shrink-0 fill-cta text-cta" aria-hidden />
+                  )}
+                  <span className="truncate font-semibold">{compose.active.name}</span>
+                </Button>
+                {takeIsRemix && (
+                  <Button
+                    variant="ghost"
+                    className="h-11 shrink-0 gap-1.5 rounded-l-none border-l border-line px-3 text-navy"
+                    onClick={openCompare}
+                  >
+                    <ArrowLeftRight className="size-4" aria-hidden /> Compare
+                  </Button>
+                )}
+              </div>
+            )}
+            {song && (
+              <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4">
+                <BandSheet engine={engine} arrangement={song.arrangement} />
+              </div>
             )}
           </div>
-          <div
-            className="mx-4 mt-3 h-px bg-gradient-to-r from-transparent via-gold to-transparent sm:mx-8"
-            aria-hidden
-          />
-
-          <div className="px-4 pb-6 pt-5 sm:px-10 sm:pb-8">
-            <div className="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">
-              <p className="flex items-center gap-3 text-sm font-semibold text-evergreen-dark" aria-live="polite">
-                {status}
-                {pos?.inCountIn && !engine.blocked && (pos.countBeat ?? 0) >= 1 && (
-                  <span
-                    key={`${pos.pass}-${pos.countBeat}`}
-                    className="beat-pop inline-flex size-8 items-center justify-center rounded-full bg-lava font-mono text-base font-bold text-snow"
-                  >
-                    {pos.countBeat}
-                  </span>
-                )}
-              </p>
-              <div className="flex items-center gap-1 text-sm text-ink-muted">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-9"
-                  aria-label="Previous line"
-                  disabled={lineIndex <= 0}
-                  onClick={() => goLine(lineIndex - 1)}
+          {composeOpen && comparing === null && (
+            <aside
+              aria-label="Remix"
+              className={cn(
+                'no-print flex min-h-0 min-w-0 flex-col bg-oat p-3 sm:p-4',
+                wide ? 'w-[min(44%,30rem)] shrink-0 border-l border-line' : chatInPlace ? 'flex-1' : 'hidden'
+              )}
+            >
+              {remix}
+            </aside>
+          )}
+          {composeOpen && !wide && comparing === null && (
+            <div
+              role="group"
+              aria-label="Show"
+              className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 rounded-md border border-line bg-snow p-0.5 shadow-sm data-[chat=false]:top-auto data-[chat=false]:bottom-3"
+              data-chat={chatInPlace}
+            >
+              {CHAT_VIEWS.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={chatView === v}
+                  onClick={() => setChatView(v)}
+                  className="h-9 rounded px-3 text-sm font-semibold text-navy outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-navy aria-pressed:text-snow"
                 >
-                  <ChevronLeft className="size-5" />
-                </Button>
-                <span className="min-w-[6.5rem] text-center font-mono text-xs tabular-nums">
-                  Line {lineIndex + 1} of {Math.max(1, lineCount)}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-9"
-                  aria-label="Next line"
-                  disabled={lineIndex >= lineCount - 1}
-                  onClick={() => goLine(lineIndex + 1)}
-                >
-                  <ChevronRight className="size-5" />
-                </Button>
-              </div>
+                  {v === 'band' ? 'Band' : 'Chat'}
+                </button>
+              ))}
             </div>
-            <div className="min-h-[13rem]">
-              {tl ? (
+          )}
+        </section>
+
+        {/* Lower half: quiet paper with the pitch path, lyrics, timeline and transport. */}
+        <section
+          aria-label="Lyrics and playback"
+          className={cn(
+            'flex grow-[0.001] flex-col justify-center gap-4 border-t border-line px-4 py-5 sm:px-8',
+            presets !== null && 'hidden'
+          )}
+        >
+          {loadError && (
+            <Alert variant="destructive" className="mx-auto max-w-2xl bg-snow">
+              <AlertTitle>That song couldn’t be opened</AlertTitle>
+              <AlertDescription>{loadError}</AlertDescription>
+            </Alert>
+          )}
+          <p className="sr-only" aria-live="polite">
+            {countBeat ? `Count in ${countBeat}` : status || (ended ? 'That’s the song.' : '')}
+          </p>
+          <div className="mx-auto flex min-h-[9.5rem] w-full max-w-5xl flex-col justify-center">
+            {!tl ? (
+              <div className="flex flex-col items-center gap-3">
+                <Skeleton className="h-20 w-3/4" />
+                <Skeleton className="h-6 w-1/2" />
+              </div>
+            ) : ended && comparing === null ? (
+              <div className="flex flex-col items-center gap-4 text-center">
+                <p className="text-[clamp(1.5rem,3vw,2.25rem)] font-bold text-navy">That’s the song.</p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button
+                    className="h-11 gap-2 bg-cta px-5 text-snow hover:bg-cta-hover"
+                    onClick={() => {
+                      setSelected(0);
+                      setLoopOn(false);
+                      start('song', 0);
+                    }}
+                  >
+                    <RotateCcw className="size-4" aria-hidden /> Replay
+                  </Button>
+                  <Button asChild variant="outline" className="h-11 gap-2 px-5">
+                    <Link to="/">
+                      <BookOpen className="size-4" aria-hidden /> Pick the next song
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <p
+                  className={cn('mb-1 min-h-5 text-center text-sm font-medium text-evergreen', !status && 'invisible')}
+                  aria-hidden
+                >
+                  {status || '·'}
+                </p>
                 <LyricStage
                   tl={tl}
                   lineIndex={lineIndex}
                   songT={pos && (playing || paused) ? pos.songT : null}
+                  countBeat={countBeat}
                   reduced={reduced}
-                  onTapLyric={(id) => start('from', lineIndex, id)}
+                  onTapLyric={(id) => comparing === null && start('from', lineIndex, id)}
                   onTapLine={(i) => {
+                    if (comparing !== null) return;
                     setSelected(i);
                     if (playing || paused) start(loopOn ? 'loop' : 'song', i);
                   }}
                 />
-              ) : (
-                <div className="space-y-4">
-                  <Skeleton className="h-24 w-3/4" />
-                  <Skeleton className="h-7 w-1/2" />
-                </div>
-              )}
+              </>
+            )}
+          </div>
+
+          <div className={cn('no-print mx-auto flex w-full max-w-4xl flex-col gap-3', comparing !== null && 'hidden')}>
+            <div className="flex items-center gap-3 text-sm tabular-nums text-ink-muted">
+              <span className="w-10 text-right">{formatTime(scrub ?? now)}</span>
+              <Slider
+                min={0}
+                max={Math.max(1, duration)}
+                step={0.5}
+                value={[scrub ?? Math.min(now, duration)]}
+                disabled={!tl}
+                onValueChange={([v]) => setScrub(v ?? 0)}
+                onValueCommit={([v]) => {
+                  setScrub(null);
+                  seek(v ?? 0);
+                }}
+                aria-label="Song position, jumps to the start of a line"
+                className="flex-1"
+              />
+              <span className="w-10">{formatTime(duration)}</span>
+            </div>
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+              <div className="flex items-center gap-1.5">
+                <Toggle
+                  pressed={loopOn}
+                  onPressedChange={(on) => {
+                    setLoopOn(on);
+                    if (playing) start(on ? 'loop' : 'song');
+                  }}
+                  disabled={!tl}
+                  aria-label="Loop this line"
+                  className="h-11 gap-1.5 rounded-md px-3 data-[state=on]:bg-evergreen data-[state=on]:text-snow"
+                >
+                  <Repeat className="size-4" aria-hidden /> <span className="hidden md:inline">Loop</span>
+                </Toggle>
+                {guideMix && (
+                  <Toggle
+                    pressed={!guideMix.muted}
+                    onPressedChange={(on) => engine.setSeat('guide', { muted: !on })}
+                    aria-label="Guide melody"
+                    className="h-11 gap-1.5 rounded-md px-3 data-[state=on]:bg-evergreen data-[state=on]:text-snow"
+                  >
+                    <Volume2 className="size-4" aria-hidden /> <span className="hidden md:inline">Guide</span>
+                  </Toggle>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5 sm:gap-3">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-11"
+                  aria-label="Previous line"
+                  disabled={!tl || lineIndex <= 0}
+                  onClick={() => goLine(lineIndex - 1)}
+                >
+                  <SkipBack className="size-5" aria-hidden />
+                </Button>
+                <Button
+                  onClick={togglePlay}
+                  disabled={!tl}
+                  aria-label={playing ? 'Pause' : paused ? 'Resume' : 'Play'}
+                  className="size-16 rounded-full bg-cta p-0 text-snow shadow-md hover:bg-cta-hover"
+                >
+                  {playing ? (
+                    <Pause className="size-7 fill-current" aria-hidden />
+                  ) : (
+                    <Play className="ml-1 size-7 fill-current" aria-hidden />
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-11"
+                  aria-label="Next line"
+                  disabled={!tl || lineIndex >= lineCount - 1}
+                  onClick={() => goLine(lineIndex + 1)}
+                >
+                  <SkipForward className="size-5" aria-hidden />
+                </Button>
+              </div>
+              <div className="flex justify-end gap-2">
+                <DownloadMenu
+                  song={song}
+                  title={[song?.score.title ?? 'MerryMix song', takeIsRemix ? compose.active?.name : null].filter(Boolean).join(' - ')}
+                  disabled={busy}
+                />
+                <Practice
+                  song={song}
+                  phrase={phrase}
+                  teaching={mode === 'teach' && playing}
+                  onTeach={() => start('teach')}
+                  busy={busy}
+                  onOpenFile={() => fileRef.current?.click()}
+                  onPracticeEdition={() => void loadPracticeSong().then(adopt)}
+                />
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept=".musicxml,.xml,.mxl"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (f) void openFile(f);
+                  }}
+                />
+              </div>
             </div>
           </div>
-
-          <div className="no-print flex flex-wrap items-center gap-2 border-t border-line bg-snow/75 px-4 py-3 backdrop-blur sm:px-8">
-            <Button
-              size="lg"
-              onClick={togglePlay}
-              disabled={!tl}
-              className="h-12 min-w-36 rounded-full bg-cta px-6 text-base font-bold text-snow hover:bg-cta-hover"
-            >
-              {playing ? <Pause className="size-5" /> : <Play className="size-5 fill-current" />}
-              {playing ? 'Pause' : paused ? 'Resume' : 'Sing along'}
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-12 rounded-full"
-              disabled={!phrase}
-              onClick={() => phrase && engine.playNote(phrase.firstMidi, 1.4)}
-            >
-              <Music2 className="size-4" /> Hear my first note
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              className={cn(
-                'h-12 rounded-full',
-                mode === 'teach' && playing && 'border-evergreen bg-evergreen-soft text-evergreen-dark'
-              )}
-              disabled={!tl}
-              onClick={() => start('teach')}
-            >
-              <GraduationCap className="size-4" /> Teach me this line
-            </Button>
-            <Toggle
-              pressed={loopOn}
-              onPressedChange={(on) => {
-                setLoopOn(on);
-                if (playing) start(on ? 'loop' : 'song');
-              }}
-              variant="outline"
-              size="lg"
-              disabled={!tl}
-              aria-label="Loop this line"
-              className="h-12 rounded-full px-4 data-[state=on]:border-evergreen data-[state=on]:bg-evergreen-soft data-[state=on]:text-evergreen-dark"
-            >
-              <Repeat className="size-4" /> Loop this line
-            </Toggle>
-            <div className="flex-1" />
-            {(playing || paused || engine.state === 'ended') && (
-              <Button
-                variant="ghost"
-                size="lg"
-                className="h-12 rounded-full text-ink-muted"
-                onClick={() => {
-                  setSelected(0);
-                  setLoopOn(false);
-                  start('song', 0);
-                }}
-              >
-                <RotateCcw className="size-4" /> From the top
-              </Button>
-            )}
-            <Toggle
-              pressed={composeOpen}
-              onPressedChange={toggleCompose}
-              variant="outline"
-              size="lg"
-              disabled={!tl}
-              className="h-12 rounded-full px-4 data-[state=on]:border-navy data-[state=on]:bg-navy data-[state=on]:text-snow"
-            >
-              <SlidersHorizontal className="size-4" /> Compose
-            </Toggle>
-            <PracticeOptions song={song} />
-          </div>
         </section>
-        {composeOpen && (
-          <div className="lg:sticky lg:top-4">
-            <ComposePanel c={compose} onClose={toggleCompose} />
-          </div>
-        )}
-        </div>
-
-        <footer className="no-print pt-2 text-center text-xs text-ink-muted">
-          Advent of Genie Apps · Built with Databricks
-        </footer>
       </main>
     </div>
   );
 }
 
-function PracticeOptions({ song }: { song: LoadedSong | null }) {
+interface PracticeProps {
+  song: LoadedSong | null;
+  phrase: Phrase | undefined;
+  teaching: boolean;
+  onTeach: () => void;
+  busy: boolean;
+  onOpenFile: () => void;
+  onPracticeEdition: () => void;
+}
+
+/** Practice tools kept one tap away: first note, teach, key, speed, guide level and the song's source. */
+function Practice({ song, phrase, teaching, onTeach, busy, onOpenFile, onPracticeEdition }: PracticeProps) {
   const engine = useEngine();
   const { speed, transpose } = engine.controls;
   const [improveOpen, setImproveOpen] = useState(false);
+  const changed = speed !== 1 || transpose !== 0;
   return (
     <>
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="ghost" size="lg" className="h-12 rounded-full text-ink-muted hover:text-navy">
-          <Settings2 className="size-4" /> Practice options
-          {(speed !== 1 || transpose !== 0) && <span className="size-2 rounded-full bg-lava" aria-label="changed" />}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 space-y-5">
-        <div className="space-y-2">
-          <p className="text-sm font-semibold text-navy">Speed</p>
-          <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Speed">
-            {SPEEDS.map((s) => (
-              <Button
-                key={s}
-                size="sm"
-                variant={speed === s ? 'default' : 'outline'}
-                aria-pressed={speed === s}
-                onClick={() => engine.setControls({ speed: s })}
-              >
-                {Math.round(s * 100)}%
-              </Button>
-            ))}
-          </div>
-          <p className="text-xs text-ink-muted">Slower keeps the same notes.</p>
-        </div>
-        <div className="space-y-2">
-          <p className="text-sm font-semibold text-navy">Key</p>
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              aria-label="Lower"
-              disabled={transpose <= -6}
-              onClick={() => engine.setControls({ transpose: transpose - 1 })}
-            >
-              Lower
-            </Button>
-            <span className="flex-1 text-center font-mono text-sm tabular-nums" aria-live="polite">
-              {transpose === 0
-                ? 'Original'
-                : `${transpose > 0 ? '+' : '−'}${Math.abs(transpose)} step${Math.abs(transpose) === 1 ? '' : 's'}`}
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              aria-label="Higher"
-              disabled={transpose >= 6}
-              onClick={() => engine.setControls({ transpose: transpose + 1 })}
-            >
-              Higher
-            </Button>
-          </div>
-          <p className="text-xs text-ink-muted">Move the whole band to suit your voice.</p>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="guide-level" className="text-sm font-semibold text-navy">
-            Guide voice
-          </Label>
-          <Slider
-            id="guide-level"
-            min={0}
-            max={1}
-            step={0.05}
-            value={[engine.guideLevel]}
-            onValueChange={([v]) => engine.setGuideLevel(v ?? 0)}
-            aria-label="Guide voice level"
-          />
-          <div className="flex justify-between text-xs text-ink-muted">
-            <span>Off</span>
-            <span>Soft</span>
-            <span>Strong</span>
-          </div>
-        </div>
-        {(speed !== 1 || transpose !== 0) && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="w-full"
-            onClick={() => engine.setControls({ speed: 1, transpose: 0 })}
-          >
-            Reset speed and key
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="outline" className="h-11 gap-1.5 px-3">
+            <SlidersHorizontal className="size-4" aria-hidden /> <span className="hidden sm:inline">Practice</span>
+            <span className="sr-only sm:hidden">Practice</span>
+            {changed && <span className="size-2 rounded-full bg-cta" aria-label="Speed or key changed" />}
           </Button>
-        )}
-        {song?.isPractice && (
-          <div className="border-t border-line pt-3">
-            <Button variant="ghost" size="sm" className="w-full justify-start text-ink-muted hover:text-navy" onClick={() => setImproveOpen(true)}>
-              <Sparkles className="size-4" /> Improve playback
+        </PopoverTrigger>
+        <PopoverContent align="end" side="top" className="max-h-[70dvh] w-80 space-y-4 overflow-y-auto">
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="outline"
+              className="h-11 gap-1.5"
+              disabled={!phrase}
+              onClick={() => phrase && engine.playNote(phrase.firstMidi, 1.4)}
+            >
+              <Music2 className="size-4" aria-hidden /> First note
+            </Button>
+            <Button
+              variant="outline"
+              className={cn('h-11 gap-1.5', teaching && 'border-evergreen text-evergreen')}
+              disabled={!phrase}
+              onClick={onTeach}
+            >
+              <GraduationCap className="size-4" aria-hidden /> Teach me this line
             </Button>
           </div>
-        )}
-      </PopoverContent>
-    </Popover>
-    {song?.isPractice && <ImprovePlayback song={song} open={improveOpen} onOpenChange={setImproveOpen} />}
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-navy">Key</p>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-11"
+                disabled={transpose <= -6}
+                onClick={() => engine.setControls({ transpose: transpose - 1 })}
+              >
+                Lower
+              </Button>
+              <span className="flex-1 text-center text-sm tabular-nums" aria-live="polite">
+                {transpose === 0
+                  ? 'Original key'
+                  : `${transpose > 0 ? '+' : '−'}${Math.abs(transpose)} step${Math.abs(transpose) === 1 ? '' : 's'}`}
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-11"
+                disabled={transpose >= 6}
+                onClick={() => engine.setControls({ transpose: transpose + 1 })}
+              >
+                Higher
+              </Button>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-navy">Speed</p>
+            <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Speed">
+              {SPEEDS.map((s) => (
+                <Button
+                  key={s}
+                  size="sm"
+                  className="h-11 tabular-nums"
+                  variant={speed === s ? 'default' : 'outline'}
+                  aria-pressed={speed === s}
+                  onClick={() => engine.setControls({ speed: s })}
+                >
+                  {Math.round(s * 100)}%
+                </Button>
+              ))}
+            </div>
+            <p className="text-xs text-ink-muted">
+              Slower keeps the same notes. Every start counts you in with two clicks.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="guide-level" className="text-sm font-semibold text-navy">
+              Guide volume
+            </Label>
+            <Slider
+              id="guide-level"
+              min={0}
+              max={1}
+              step={0.05}
+              value={[engine.guideLevel]}
+              onValueChange={([v]) => engine.setGuideLevel(v ?? 0)}
+              aria-label="Guide volume"
+            />
+          </div>
+          {changed && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full"
+              onClick={() => engine.setControls({ speed: 1, transpose: 0 })}
+            >
+              Reset speed and key
+            </Button>
+          )}
+          <div className="space-y-1 border-t border-line pt-3">
+            <p className="text-sm font-semibold text-navy">Song source</p>
+            <Button variant="ghost" size="sm" asChild className="h-11 w-full justify-start gap-2">
+              <Link to="/sheet">
+                <Printer className="size-4" aria-hidden /> Printable sheet
+              </Link>
+            </Button>
+            <Button variant="ghost" size="sm" asChild className="h-11 w-full justify-start gap-2">
+              <Link to="/">
+                <Camera className="size-4" aria-hidden /> Read sheet music
+              </Link>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-11 w-full justify-start gap-2"
+              disabled={busy}
+              onClick={onOpenFile}
+            >
+              <FileMusic className="size-4" aria-hidden /> {busy ? 'Opening…' : 'Open a MusicXML file'}
+            </Button>
+            {song && !song.isPractice && (
+              <Button variant="ghost" size="sm" className="h-11 w-full justify-start gap-2" onClick={onPracticeEdition}>
+                <Music2 className="size-4" aria-hidden /> Play the practice edition
+              </Button>
+            )}
+            {song?.isPractice && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-11 w-full justify-start gap-2"
+                onClick={() => setImproveOpen(true)}
+              >
+                <Sparkles className="size-4" aria-hidden /> Improve playback
+              </Button>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
+      {song?.isPractice && <ImprovePlayback song={song} open={improveOpen} onOpenChange={setImproveOpen} />}
     </>
   );
+}
+
+function moodAt(
+  sections: { name: string; start: number; end: number }[],
+  t: number | null
+): 'verse' | 'lift' | 'chorus' {
+  if (t === null) return 'verse';
+  const sec = sections.find((s) => t >= s.start - 1e-6 && t < s.end) ?? sections[sections.length - 1];
+  const name = sec?.name.toLowerCase() ?? '';
+  if (name.includes('pre')) return 'lift';
+  return name.includes('chorus') ? 'chorus' : 'verse';
 }

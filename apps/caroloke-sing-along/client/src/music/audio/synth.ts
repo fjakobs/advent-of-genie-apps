@@ -3,7 +3,10 @@
  * attack, decay and release, velocity response and a final VCA so it can be released with a
  * tiny fade. Works on AudioContext and OfflineAudioContext.
  */
+import { BAND_KEYS, bandDrum, bandVoice } from './voices';
 import type { InstrumentKind } from '../arrangement/arrange';
+import { grandNote, grandReady } from './grand';
+import { orchestraVoice } from './orchestra';
 
 export type VoiceKind = InstrumentKind | 'click';
 
@@ -20,6 +23,10 @@ export interface VoiceShape {
   releaseTime?: number;
   /** Gap left before the written end so the next attack is re-articulated (guide), seconds. */
   breath?: number;
+  /** Playing technique from a style arrangement (up, mute, arco, pizz, roll, echo…). */
+  tech?: string;
+  /** Stable per-note seed for the note's small random variations. */
+  seed?: number;
 }
 
 export interface VoiceHandle {
@@ -33,6 +40,18 @@ export interface VoiceHandle {
 interface Bank {
   waves: Map<string, PeriodicWave>;
   noise: AudioBuffer;
+  buffers: Map<string, AudioBuffer>;
+}
+
+/** A computed sample buffer kept per context (string models are computed once per pitch). */
+export function cachedBuffer(ctx: BaseAudioContext, key: string, make: () => AudioBuffer): AudioBuffer {
+  const b = bank(ctx);
+  let buf = b.buffers.get(key);
+  if (!buf) {
+    buf = make();
+    b.buffers.set(key, buf);
+  }
+  return buf;
 }
 const banks = new WeakMap<BaseAudioContext, Bank>();
 
@@ -49,13 +68,13 @@ function bank(ctx: BaseAudioContext): Bank {
       seed ^= seed << 5;
       data[i] = ((seed >>> 0) / 0xffffffff) * 2 - 1;
     }
-    b = { waves: new Map(), noise };
+    b = { waves: new Map(), noise, buffers: new Map() };
     banks.set(ctx, b);
   }
   return b;
 }
 
-function wave(ctx: BaseAudioContext, name: string, harmonics: number[]): PeriodicWave {
+export function wave(ctx: BaseAudioContext, name: string, harmonics: number[]): PeriodicWave {
   const b = bank(ctx);
   let w = b.waves.get(name);
   if (!w) {
@@ -72,7 +91,7 @@ export const midiToHz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 const velGain = (v: number) => Math.pow(Math.max(1, Math.min(127, v)) / 127, 1.5);
 
 /** A finished voice: sources feed `vca`; `stop` fades the VCA and stops the sources. */
-function finish(
+export function finish(
   ctx: BaseAudioContext,
   vca: GainNode,
   sources: AudioScheduledSourceNode[],
@@ -131,7 +150,7 @@ export function seedVoices(ctx: BaseAudioContext, seed: number) {
   });
 }
 
-function noiseSource(ctx: BaseAudioContext, when: number): AudioBufferSourceNode {
+export function noiseSource(ctx: BaseAudioContext, when: number): AudioBufferSourceNode {
   const src = ctx.createBufferSource();
   src.buffer = bank(ctx).noise;
   src.loop = true;
@@ -149,6 +168,7 @@ export function playVoice(
   dur: number,
   shape?: VoiceShape
 ): VoiceHandle {
+  if (kind === 'grand' && grandReady(ctx)) return grandNote(ctx, dest, midi, velocity, when, dur, shape);
   const v = velGain(velocity);
   const f = midiToHz(midi);
   const vca = ctx.createGain();
@@ -157,12 +177,11 @@ export function playVoice(
   const g = vca.gain;
   switch (kind) {
     case 'piano':
-    case 'celesta': {
-      const isCel = kind === 'celesta';
-      const freq = isCel ? f * 2 : f;
+    case 'grand': {
+      const freq = f;
       const o1 = ctx.createOscillator();
       o1.setPeriodicWave(
-        isCel ? wave(ctx, 'cel', [1, 0.08, 0.25, 0.02]) : wave(ctx, 'pno', [1, 0.55, 0.3, 0.2, 0.11, 0.07, 0.04, 0.025])
+        wave(ctx, 'pno', [1, 0.55, 0.3, 0.2, 0.11, 0.07, 0.04, 0.025])
       );
       o1.frequency.value = freq;
       const o2 = ctx.createOscillator();
@@ -181,13 +200,13 @@ export function playVoice(
       lp.connect(vca);
       const peak = 0.32 * v * (midi > 72 ? 0.85 : 1);
       const hold = Math.max(0.05, dur);
-      const decayT = (isCel ? 0.35 : 0.55 + Math.max(0, 72 - midi) * 0.02) * (shape?.decayScale ?? 1);
+      const decayT = (0.55 + Math.max(0, 72 - midi) * 0.02) * (shape?.decayScale ?? 1);
       g.setValueAtTime(0, when);
       g.linearRampToValueAtTime(peak, when + 0.004);
       g.setTargetAtTime(peak * 0.35, when + 0.004, decayT * 0.4);
       g.setTargetAtTime(peak * 0.08, when + 0.25, decayT * 3);
       const rel = when + hold;
-      const relT = isCel ? 0.12 : (shape?.releaseTime ?? 0.07);
+      const relT = shape?.releaseTime ?? 0.07;
       g.setTargetAtTime(0, rel, relT);
       const end = rel + Math.max(0.5, relT * 6);
       o1.start(when);
@@ -232,6 +251,8 @@ export function playVoice(
       return finish(ctx, vca, [sub, o], when, rel + Math.max(0.3, relT * 6));
     }
     case 'cello': {
+      // Waltz bass: plucked on pizz; written cello notes (no technique) keep the bowed voice below.
+      if (shape?.tech === 'pizz') return bandVoice(ctx, vca, 'cello', midi, f, v, when, dur, shape);
       const o = ctx.createOscillator();
       o.type = 'sawtooth';
       o.frequency.value = f;
@@ -456,7 +477,19 @@ export function playVoice(
       return finish(ctx, vca, [lfo, o2, o1], when, rel + 0.7);
     }
     case 'kit':
-      return drumKit(ctx, vca, midi, v, when);
+      return BAND_KEYS.has(midi) ? bandDrum(ctx, vca, midi, v, when, dur, shape) : drumKit(ctx, vca, midi, v, when);
+    case 'handPerc':
+      return bandDrum(ctx, vca, midi, v, when, dur, shape);
+    case 'sawPad':
+    case 'danceBass':
+    case 'glassPluck':
+    case 'steelpan':
+    case 'violins':
+    case 'violas':
+    case 'mutedGuitar':
+    case 'cleanGuitar':
+    case 'cavaquinho':
+      return bandVoice(ctx, vca, kind, midi, f, v, when, dur, shape);
     case 'click': {
       const o = ctx.createOscillator();
       o.type = 'sine';
@@ -469,6 +502,9 @@ export function playVoice(
       o.start(when);
       return finish(ctx, vca, [o], when, when + 0.15);
     }
+    default:
+      vca.disconnect();
+      return orchestraVoice(ctx, dest, kind, midi, velocity, when, dur, shape);
   }
 }
 
@@ -524,38 +560,87 @@ function drumKit(ctx: BaseAudioContext, vca: GainNode, key: number, v: number, w
   }
 }
 
-/** Master chain: per-seat buses → dry + small room → gentle compressor → output. */
+/** Room character of the master chain: the band hall, or the small studio room of the piano. */
+export type Room = 'hall' | 'studio';
+
+/** Master chain: per-seat buses → dry + room → gentle compressor → output. */
 export interface MasterChain {
   input: GainNode;
   output: GainNode;
-  /** Room send level (absent without reverb). */
+  /** Hall send level (absent without reverb). */
   wet: GainNode | null;
+  /** Switches the room (and the compressor that suits it) with a short crossfade. */
+  setRoom(room: Room, wetLevel: number, at: number): void;
 }
 
-export function buildMaster(ctx: BaseAudioContext, reverb = true, wetLevel = 0.16): MasterChain {
+export function buildMaster(ctx: BaseAudioContext, reverb = true, wetLevel = 0.16, room: Room = 'hall'): MasterChain {
   const input = ctx.createGain();
   const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -10;
   comp.knee.value = 8;
-  comp.ratio.value = 3;
   comp.attack.value = 0.004;
   comp.release.value = 0.2;
   const output = ctx.createGain();
-  output.gain.value = 0.8;
   input.connect(comp);
-  let wetNode: GainNode | null = null;
+  let hallWet: GainNode | null = null;
+  let studioWet: GainNode | null = null;
   if (reverb) {
-    const conv = ctx.createConvolver();
-    conv.buffer = roomImpulse(ctx, 1.6);
-    const wet = ctx.createGain();
-    wet.gain.value = wetLevel;
-    input.connect(conv).connect(wet).connect(comp);
-    wetNode = wet;
+    const hall = ctx.createConvolver();
+    hall.buffer = roomImpulse(ctx, 1.6);
+    hallWet = ctx.createGain();
+    input.connect(hall).connect(hallWet).connect(comp);
+    const studio = ctx.createConvolver();
+    studio.buffer = studioImpulse(ctx);
+    studioWet = ctx.createGain();
+    input.connect(studio).connect(studioWet).connect(comp);
   }
+  const setRoom = (r: Room, wet: number, at: number) => {
+    // The piano room keeps the playing dynamics: the compressor only guards the peaks.
+    comp.threshold.setValueAtTime(r === 'studio' ? -4 : -10, at);
+    comp.ratio.setValueAtTime(r === 'studio' ? 1.6 : 3, at);
+    output.gain.setValueAtTime(r === 'studio' ? 0.9 : 0.8, at);
+    hallWet?.gain.setTargetAtTime(r === 'hall' ? wet : 0, at, 0.03);
+    studioWet?.gain.setTargetAtTime(r === 'studio' ? wet : 0, at, 0.03);
+  };
+  setRoom(room, wetLevel, 0);
+  if (hallWet) hallWet.gain.value = room === 'hall' ? wetLevel : 0;
+  if (studioWet) studioWet.gain.value = room === 'studio' ? wetLevel : 0;
   comp.connect(output).connect(ctx.destination);
-  return { input, output, wet: wetNode };
+  return { input, output, wet: hallWet, setRoom };
 }
 
+/**
+ * Small room for the piano: 22 ms initial delay, a few early reflections, then a diffuse tail
+ * that decays quickly (RT60 ≈ 0.9 s) and darkens as it fades. Stereo channels decorrelated.
+ */
+function studioImpulse(ctx: BaseAudioContext): AudioBuffer {
+  const sr = ctx.sampleRate;
+  const len = Math.floor(sr * 1.2);
+  const buf = ctx.createBuffer(2, len, sr);
+  const pre = Math.round(0.022 * sr);
+  const early = [0, 0.0071, 0.0113, 0.0167, 0.0239, 0.0311];
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    let seed = c === 0 ? 0x1234567 : 0x7654321;
+    let lp = 0;
+    for (let i = pre; i < len; i++) {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      const r = ((seed >>> 0) / 0xffffffff) * 2 - 1;
+      const t = (i - pre) / sr;
+      // Darkening tail: the one-pole coefficient falls as the tail decays.
+      const k = 0.55 - 0.4 * Math.min(1, t / 0.8);
+      lp += k * (r - lp);
+      const fadeIn = t < 0.004 ? t / 0.004 : 1;
+      d[i] = lp * Math.exp(-t * 7.6) * fadeIn * 0.55;
+    }
+    early.forEach((dt, k) => {
+      const at = pre + Math.round((dt + c * 0.0017 * (k % 2 ? 1 : -0.5)) * sr);
+      if (at > 0 && at < len) d[at] = (d[at] ?? 0) + (k === 0 ? 0.5 : 0.32 / (k + 0.5)) * (k % 2 === c ? 1 : -1);
+    });
+  }
+  return buf;
+}
 function roomImpulse(ctx: BaseAudioContext, seconds: number): AudioBuffer {
   const len = Math.floor(ctx.sampleRate * seconds);
   const buf = ctx.createBuffer(2, len, ctx.sampleRate);

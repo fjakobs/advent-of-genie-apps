@@ -5,7 +5,9 @@
  * re-runs the same code before anything is previewed.
  */
 import {
+  OPTIONAL_ROLES,
   PERC_KEY,
+  PERC_ROLES,
   PERC_TONES,
   PLAYABLE,
   ROLE_SEAT,
@@ -16,6 +18,7 @@ import {
   type MelodyPlacement,
   type Role,
   type ScoreDigest,
+  type Tech,
 } from './plan';
 
 export interface PlacedMelody extends DigestNote {
@@ -31,6 +34,8 @@ export interface BackingNote {
   dur: number;
   vel: number;
   perc: boolean;
+  /** Playing technique (null = normal stroke). */
+  tech: Tech | null;
 }
 
 export interface CompiledChord {
@@ -53,6 +58,8 @@ export interface CompiledPlan {
   melody: PlacedMelody[];
   backing: BackingNote[];
   chords: CompiledChord[];
+  /** Backing breaks in quarters (from the plan), after validation. */
+  breaks: { at: number; until: number; fadeQ: number }[];
 }
 
 export interface CompileOptions {
@@ -220,8 +227,9 @@ export function compilePlan(digest: ScoreDigest, plan: ArrangementPlan, opts: Co
         err(`pattern ${p.id} hit ${k} (at ${fmt(h.at)}, dur ${fmt(h.dur)}) does not fit a ${fmt(barQ)}-quarter bar.`);
       if (!onGrid(h.at) || !onGrid(h.dur)) err(`pattern ${p.id} hit ${k} is off the 16th/triplet grid.`);
       const isPerc = percSet.has(h.tone);
-      if (p.role === 'perc' && !isPerc) err(`pattern ${p.id} is percussion but hit ${k} uses pitched tone "${h.tone}".`);
-      if (p.role !== 'perc' && isPerc) err(`pattern ${p.id} (${p.role}) uses drum tone "${h.tone}".`);
+      const percRole = PERC_ROLES.includes(p.role);
+      if (percRole && !isPerc) err(`pattern ${p.id} is percussion but hit ${k} uses pitched tone "${h.tone}".`);
+      if (!percRole && isPerc) err(`pattern ${p.id} (${p.role}) uses drum tone "${h.tone}".`);
       if (h.tone === 'approach' && p.role !== 'bass') err(`pattern ${p.id}: "approach" is only for the bass.`);
     });
     const sorted = [...p.hits].sort((a, b) => a.at - b.at);
@@ -250,11 +258,26 @@ export function compilePlan(digest: ScoreDigest, plan: ArrangementPlan, opts: Co
     if (f.bar > plan.bars) err(`fill at bar ${f.bar} is after the last bar.`);
     if (!patterns.has(f.pattern)) err(`fill at bar ${f.bar} uses unknown pattern "${f.pattern}".`);
   }
+  const optional = new Set<string>(OPTIONAL_ROLES);
   for (const role of ROLES) {
     const kind = plan.instruments[role];
     const seat = ROLE_SEAT[role];
+    const used = sections.some((s) => s[role] !== null) || plan.fills.some((f) => patterns.get(f.pattern)?.role === role);
+    if (kind === null) {
+      if (used) err(`the ${role} part is used but has no instrument; choose one of ${PLAYABLE[seat].join(', ')}.`);
+      continue;
+    }
+    if (!used && optional.has(role)) continue;
     if (!PLAYABLE[seat].includes(kind)) err(`instrument "${kind}" can't play the ${role} part; choose one of ${PLAYABLE[seat].join(', ')}.`);
   }
+  const breaks = [...plan.breaks].sort((a, b) => a.at - b.at);
+  breaks.forEach((b, i) => {
+    if (b.until <= b.at + EPS) err(`break at q=${fmt(b.at)} must end after it starts.`);
+    if (b.until > totalQ + EPS) err(`break at q=${fmt(b.at)} runs past the end (${fmt(totalQ)}).`);
+    if (!onGrid(b.at) || !onGrid(b.until) || !onGrid(b.fadeQ)) err(`break at q=${fmt(b.at)} is off the grid.`);
+    const prev = breaks[i - 1];
+    if (prev && b.at < prev.until - EPS) err(`breaks at q=${fmt(prev.at)} and q=${fmt(b.at)} overlap.`);
+  });
   const lastMelody = melody[melody.length - 1];
   if (lastMelody && totalQ - (lastMelody.aq + lastMelody.adur) > barQ * 2 + EPS) err('the arrangement runs more than two bars past the last sung note.');
 
@@ -262,8 +285,11 @@ export function compilePlan(digest: ScoreDigest, plan: ArrangementPlan, opts: Co
   const backing: BackingNote[] = [];
   const compTop = Math.max(50, Math.min({ low: 57, mid: 62, high: 67 }[plan.voicing.register], digest.range.low - 1));
   const counterLo = plan.instruments.counter === 'strings' ? Math.max(digest.range.low, 62) : 79;
+  const rhythmWin = RHYTHM_RANGE[plan.instruments.rhythm ?? ''] ?? { lo: 64, hi: 76 };
+  const hookLo = HOOK_LO[plan.instruments.hook ?? ''] ?? 72;
+  const state = { lastBass: 41, lastTop: Math.round((rhythmWin.lo + rhythmWin.hi) / 2) };
+  const feel = plan.feel;
   const sectionOf = (bar: number) => sections.find((s) => s.fromBar <= bar && bar <= s.toBar);
-  let lastBass = 41;
   if (errors.length === 0) {
     for (const bar of bars) {
       const sec = sectionOf(bar.index);
@@ -280,16 +306,18 @@ export function compilePlan(digest: ScoreDigest, plan: ArrangementPlan, opts: Co
           if (at < -EPS || at >= bar.len - EPS) continue;
           const q = bar.q + at;
           const dur = Math.min(h.dur, bar.len - at) * (h.art === 'short' ? 0.45 : h.art === 'long' ? 1 : 0.85);
-          const vel = Math.max(1, Math.min(127, Math.round(h.vel * (DYN[sec.dynamic] ?? 0.9))));
-          if (role === 'perc') {
-            backing.push({ role, midi: PERC_MAP.get(h.tone) ?? 38, q, dur, vel, perc: true });
+          let base = h.vel * (DYN[sec.dynamic] ?? 0.9) * shapeGain(sec, bar.index);
+          if (feel && feel.humanize > 0) base += (hash01(`${feel.seed}|${role}|${Math.round(q * GRID)}|${h.tone}`) - 0.5) * 2 * feel.humanize;
+          const vel = Math.max(1, Math.min(127, Math.round(base)));
+          const tech = h.tech ?? null;
+          if (PERC_ROLES.includes(role)) {
+            backing.push({ role, midi: PERC_MAP.get(h.tone) ?? 38, q, dur, vel, perc: true, tech });
             continue;
           }
           const c = chordAt(q);
           if (!c) continue;
-          for (const midi of pitchesFor(role, h, c, { compTop, counterLo, spread: plan.voicing.spread, lastBass, next: chordAt(q + h.dur + EPS) })) {
-            backing.push({ role, midi, q, dur, vel, perc: false });
-            if (role === 'bass') lastBass = midi;
+          for (const midi of pitchesFor(role, h, c, { compTop, counterLo, hookLo, rhythmWin, spread: plan.voicing.spread, state, next: chordAt(q + h.dur + EPS) })) {
+            backing.push({ role, midi, q, dur, vel, perc: false, tech });
           }
         }
       }
@@ -313,6 +341,48 @@ export function compilePlan(digest: ScoreDigest, plan: ArrangementPlan, opts: Co
       if (o && o.q + o.dur > e.q + EPS) o.dur = Math.max(0.05, e.q - o.q);
       open.set(k2, e);
     }
+    // The hook answers the voice: it only sounds under held notes and rests, and never doubles
+    // the sung pitch (it moves up an octave instead, or drops out).
+    for (let i = 0; i < backing.length; i++) {
+      const e = backing[i];
+      if (!e || e.role !== 'hook') continue;
+      const attack = melody.some((m) => m.aq > e.q - 0.125 - EPS && m.aq < e.q + Math.min(e.dur, 0.25) - EPS);
+      const sounding = (midi: number) => melody.some((m) => m.midi === midi && m.aq < e.q + e.dur - EPS && e.q < m.aq + m.adur - EPS);
+      if (attack) {
+        backing.splice(i--, 1);
+        continue;
+      }
+      if (sounding(e.midi)) {
+        if (e.midi + 12 <= 98 && !sounding(e.midi + 12)) e.midi += 12;
+        else backing.splice(i--, 1);
+      }
+    }
+    // Breaks: every backing part fades over fadeQ and is silent (tails included) from at to until.
+    const tailQ = (0.25 * qpm) / 60;
+    const percTailQ = (0.45 * qpm) / 60;
+    for (const b of breaks) {
+      for (let i = 0; i < backing.length; i++) {
+        const e = backing[i];
+        if (!e) continue;
+        if (e.q >= b.until - EPS || e.q + e.dur <= b.at - (e.perc ? percTailQ : tailQ) - EPS) {
+          if (e.q < b.at && e.q >= b.at - b.fadeQ - EPS && b.fadeQ > 0) e.vel = Math.max(1, Math.round(e.vel * (0.35 + (0.65 * (b.at - e.q)) / b.fadeQ)));
+          if (e.tech === 'echo' && e.q > b.at - 4 * beatQ && e.q < b.at) e.tech = null;
+          continue;
+        }
+        if (e.perc) {
+          if (e.q > b.at - percTailQ - EPS) backing.splice(i--, 1);
+          continue;
+        }
+        const end = b.at - tailQ - e.q;
+        if (end < 0.05) {
+          backing.splice(i--, 1);
+          continue;
+        }
+        e.dur = end;
+        if (b.fadeQ > 0 && e.q >= b.at - b.fadeQ - EPS) e.vel = Math.max(1, Math.round(e.vel * (0.35 + (0.65 * (b.at - e.q)) / b.fadeQ)));
+        if (e.tech === 'echo') e.tech = null;
+      }
+    }
     let unison = 0;
     for (const e of backing) {
       if (e.role !== 'counter') continue;
@@ -321,7 +391,42 @@ export function compilePlan(digest: ScoreDigest, plan: ArrangementPlan, opts: Co
     }
   }
 
-  return { ok: errors.length === 0, errors, barQ, beatQ, totalQ, bars, melody, backing, chords };
+  return { ok: errors.length === 0, errors, barQ, beatQ, totalQ, bars, melody, backing, chords, breaks };
+}
+
+/** Windows for the rhythm part's chord shapes (top note inside lo…hi), per instrument. */
+const RHYTHM_RANGE: Record<string, { lo: number; hi: number }> = {
+  mutedGuitar: { lo: 64, hi: 76 },
+  cleanGuitar: { lo: 65, hi: 79 },
+  cavaquinho: { lo: 71, hi: 83 },
+  violas: { lo: 62, hi: 74 },
+};
+/** Lowest note of the hook (lead) part, per instrument. */
+const HOOK_LO: Record<string, number> = { glassPluck: 72, steelpan: 67, violins: 67 };
+
+/** Deterministic 0…1 from a string (FNV-1a), for seeded per-occurrence variation. */
+export function hash01(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0) / 0x100000000;
+}
+
+function shapeGain(sec: { fromBar: number; toBar: number; shape: 'flat' | 'swell' | 'build' | 'fade' | null }, bar: number): number {
+  const span = Math.max(1, sec.toBar - sec.fromBar);
+  const p = Math.max(0, Math.min(1, (bar - sec.fromBar) / span));
+  switch (sec.shape) {
+    case 'swell':
+      return 0.78 + 0.32 * Math.sin(Math.PI * p);
+    case 'build':
+      return 0.78 + 0.27 * p;
+    case 'fade':
+      return 1.04 - 0.3 * p;
+    default:
+      return 1;
+  }
 }
 
 function onBeat(inBar: number, beatQ: number): boolean {
@@ -333,8 +438,17 @@ function pitchesFor(
   role: Role,
   h: Hit,
   c: CompiledChord,
-  ctx: { compTop: number; counterLo: number; spread: 'close' | 'open'; lastBass: number; next: CompiledChord | undefined }
+  ctx: {
+    compTop: number;
+    counterLo: number;
+    hookLo: number;
+    rhythmWin: { lo: number; hi: number };
+    spread: 'close' | 'open';
+    state: { lastBass: number; lastTop: number };
+    next: CompiledChord | undefined;
+  }
 ): number[] {
+  const oct = (h.oct ?? 0) * 12;
   const degree = (tone: string): number | null => {
     const iv = (n: number) => (c.intervals.includes(n) ? n : null);
     switch (tone) {
@@ -360,6 +474,7 @@ function pitchesFor(
       const target = ctx.next?.bassPc ?? c.bassPc;
       const t = atOrAbove(target, 36);
       const from = t - 1 >= 36 ? t - 1 : t + 1;
+      ctx.state.lastBass = from;
       return [from];
     }
     const d = degree(h.tone);
@@ -367,8 +482,10 @@ function pitchesFor(
     // Nearest to the previous bass note, inside 36–55 ("melodic bass" stays smooth).
     const lo = atOrAbove(base, 36);
     const cands = [lo, lo + 12].filter((m) => m <= 55);
-    let pick = cands.reduce((a, b) => (Math.abs(b - ctx.lastBass) < Math.abs(a - ctx.lastBass) ? b : a), lo);
+    let pick = cands.reduce((a, b) => (Math.abs(b - ctx.state.lastBass) < Math.abs(a - ctx.state.lastBass) ? b : a), lo);
     if (h.tone === 'octave' && pick + 12 <= 60) pick += 12;
+    ctx.state.lastBass = pick;
+    if (oct !== 0 && pick + oct >= 28 && pick + oct <= 62) pick += oct;
     return [pick];
   }
   if (role === 'comp') {
@@ -386,9 +503,34 @@ function pitchesFor(
     const d = degree(h.tone);
     return d === null ? [] : [atOrBelow(pcMod(c.rootPc + d), ctx.compTop)];
   }
-  // counter
+  if (role === 'rhythm') {
+    // Chord shapes on the upper strings that move by the smallest step (moving inversions).
+    const tones = c.intervals.filter((i) => i < 12).slice(0, h.tone === 'upper' ? 2 : 3).map((i) => pcMod(c.rootPc + i));
+    if (h.tone !== 'chord' && h.tone !== 'upper') {
+      const d = degree(h.tone);
+      return d === null ? [] : [atOrBelow(pcMod(c.rootPc + d), ctx.rhythmWin.hi)];
+    }
+    let best: number[] = [];
+    let bestCost = Infinity;
+    for (const topPc of tones) {
+      for (let top = atOrAbove(topPc, ctx.rhythmWin.lo); top <= ctx.rhythmWin.hi; top += 12) {
+        const voiced = [top, ...tones.filter((pc) => pc !== topPc).map((pc) => atOrBelow(pc, top - 1))].sort((a, b) => a - b);
+        const cost = Math.abs(top - ctx.state.lastTop);
+        if (cost < bestCost) {
+          bestCost = cost;
+          best = voiced;
+        }
+      }
+    }
+    const top = best[best.length - 1];
+    if (top !== undefined) ctx.state.lastTop = top;
+    return best;
+  }
+  // counter and hook
   const d = degree(h.tone === 'chord' || h.tone === 'upper' ? 'third' : h.tone);
-  return d === null ? [] : [atOrAbove(pcMod(c.rootPc + d), ctx.counterLo)];
+  if (d === null) return [];
+  const lo = role === 'hook' ? ctx.hookLo : ctx.counterLo;
+  return [atOrAbove(pcMod(c.rootPc + d), lo) + (h.tone === 'octave' ? 12 : 0) + oct];
 }
 
 /** One-line musical description of a plan (for the chat model's context and the UI). */

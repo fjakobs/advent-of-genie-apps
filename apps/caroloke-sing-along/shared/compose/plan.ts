@@ -15,29 +15,63 @@ export const DIGEST_SCHEMA = 'caroloke.digest/1';
 export const PLAN_SCHEMA = 'caroloke.arrangement/1';
 export const CONFIG_SCHEMA = 'caroloke.arrangement-config/1';
 /** Bumped when compile.ts would turn the same plan into different events. */
-export const ENGINE_VERSION = 'compose-engine/1';
+export const ENGINE_VERSION = 'compose-engine/2';
 /** Bumped when the arranger or conversation prompt text changes. */
 export const PROMPT_VERSIONS = { chatTurn: 'chat.turn/1', arrange: 'music.arrange/1', band: 'band.select/1' } as const;
 
-export const SEATS = ['guide', 'piano', 'bass', 'glock', 'drum'] as const;
+export const SEATS = ['guide', 'piano', 'bass', 'glock', 'drum', 'lead', 'rhythm', 'hand'] as const;
 export type SeatId = (typeof SEATS)[number];
 
 /** Arranger roles and the seat each one plays on. */
-export const ROLES = ['comp', 'bass', 'counter', 'perc'] as const;
+export const ROLES = ['comp', 'bass', 'counter', 'perc', 'hook', 'rhythm', 'hand'] as const;
 export type Role = (typeof ROLES)[number];
-export const ROLE_SEAT: Record<Role, SeatId> = { comp: 'piano', bass: 'bass', counter: 'glock', perc: 'drum' };
+/** Roles that play drum tones (keys of the synthesized kit) rather than pitches. */
+export const PERC_ROLES: readonly Role[] = ['perc', 'hand'];
+export const ROLE_SEAT: Record<Role, SeatId> = { comp: 'piano', bass: 'bass', counter: 'glock', perc: 'drum', hook: 'lead', rhythm: 'rhythm', hand: 'hand' };
+/** Roles added with the live-band styles: optional in a plan (null = the part is not used). */
+export const OPTIONAL_ROLES = ['hook', 'rhythm', 'hand'] as const;
 
 /** Playable instrument ids per seat — the only ids any model may choose. */
 export const PLAYABLE: Record<SeatId, readonly string[]> = {
-  guide: ['guideFlute', 'musicBox'],
-  piano: ['piano', 'celesta', 'organ', 'guitar'],
-  bass: ['bass', 'cello'],
-  glock: ['glockenspiel', 'tubularBells', 'strings'],
-  drum: ['frameDrum', 'sleighBells', 'kit'],
+  guide: ['guideFlute', 'musicBox', 'celesta'],
+  piano: ['piano', 'celesta', 'organ', 'guitar', 'sawPad', 'rhodes', 'organChapel', 'organCathedral', 'organGrand', 'accordion', 'harp', 'nylonGuitar', 'choirChamber', 'choirChurch', 'choirGrand'],
+  bass: ['bass', 'cello', 'danceBass', 'pizzBass', 'pizzCello', 'accordionBass'],
+  glock: ['glockenspiel', 'tubularBells', 'strings', 'celesta', 'harp', 'frenchHorn', 'hornSection', 'choirChamber', 'choirChurch', 'choirGrand'],
+  drum: ['frameDrum', 'sleighBells', 'kit', 'brushKit'],
+  lead: ['glassPluck', 'steelpan', 'violins', 'frenchHorn', 'hornSection', 'accordion', 'celesta', 'rhodes'],
+  rhythm: ['mutedGuitar', 'cleanGuitar', 'cavaquinho', 'violas', 'nylonGuitar', 'harp', 'pizzSection', 'pizzViolin', 'pizzViola', 'accordion'],
+  hand: ['handPerc'],
 };
 
 export const PITCH_TONES = ['chord', 'upper', 'root', 'third', 'fifth', 'seventh', 'sixth', 'ninth', 'octave', 'approach'] as const;
-export const PERC_TONES = ['kick', 'rim', 'snare', 'hat', 'shaker', 'tamborim', 'surdoLow', 'surdoHigh', 'clap'] as const;
+export const PERC_TONES = [
+  'kick',
+  'rim',
+  'snare',
+  'hat',
+  'shaker',
+  'tamborim',
+  'surdoLow',
+  'surdoHigh',
+  'clap',
+  'openHat',
+  'snap',
+  'rise',
+  'pandeiroHeel',
+  'pandeiroSlap',
+  'pandeiroJingle',
+  'ganza',
+  'agogoHigh',
+  'agogoLow',
+  'congaHigh',
+  'congaLow',
+  'congaSlap',
+  'cowbell',
+  'brushSweep',
+  'brushAccent',
+  'ride',
+  'pedalHat',
+] as const;
 export const TONES = [...PITCH_TONES, ...PERC_TONES] as const;
 /** General-MIDI-style keys the 'kit' voice understands. */
 export const PERC_KEY: Record<(typeof PERC_TONES)[number], number> = {
@@ -50,7 +84,35 @@ export const PERC_KEY: Record<(typeof PERC_TONES)[number], number> = {
   surdoHigh: 45,
   shaker: 70,
   tamborim: 76,
+  openHat: 46,
+  snap: 32,
+  rise: 52,
+  pandeiroHeel: 58,
+  pandeiroSlap: 55,
+  pandeiroJingle: 54,
+  ganza: 82,
+  agogoHigh: 67,
+  agogoLow: 68,
+  congaHigh: 62,
+  congaLow: 64,
+  congaSlap: 63,
+  cowbell: 56,
+  brushSweep: 71,
+  brushAccent: 40,
+  ride: 51,
+  pedalHat: 44,
 };
+
+/**
+ * Playing technique of one hit (null = the instrument's normal stroke).
+ *  up/down  strum direction (guitar, cavaquinho)    mute     palm-muted / choked strings
+ *  arco     bowed, connected  slur  bowed, no new bow change  spicc  short detached bow
+ *  pizz     plucked strings    roll   steelpan / tremolo roll  damp  hand-damped drum (abafado)
+ *  ghost    very light stroke  echo   tempo-synced stereo echo on this note (lead only)
+ *  open     pad filter opens over the note (synth chords)
+ */
+export const TECHS = ['up', 'down', 'mute', 'arco', 'slur', 'spicc', 'pizz', 'roll', 'damp', 'ghost', 'echo', 'open'] as const;
+export type Tech = (typeof TECHS)[number];
 
 /* ───────────────────────── Digest ───────────────────────── */
 
@@ -96,6 +158,9 @@ export const Hit = z.strictObject({
   tone: z.enum(TONES),
   vel: z.number().int().min(1).max(127),
   art: z.enum(['short', 'normal', 'long']),
+  tech: z.enum(TECHS).nullable().default(null),
+  /** Octave shift for melodic roles (counter, hook), −2…2. */
+  oct: z.number().int().min(-2).max(2).nullable().default(null),
 });
 export type Hit = z.infer<typeof Hit>;
 
@@ -115,7 +180,12 @@ export const Section = z.strictObject({
   bass: z.string().max(32).nullable(),
   counter: z.string().max(32).nullable(),
   perc: z.string().max(32).nullable(),
+  hook: z.string().max(32).nullable().default(null),
+  rhythm: z.string().max(32).nullable().default(null),
+  hand: z.string().max(32).nullable().default(null),
   dynamic: z.enum(['pp', 'p', 'mp', 'mf', 'f']),
+  /** Dynamic shape across the section's bars: swell (up then down), build (rising), fade (falling). */
+  shape: z.enum(['flat', 'swell', 'build', 'fade']).nullable().default(null),
 });
 export type Section = z.infer<typeof Section>;
 
@@ -144,10 +214,26 @@ export const ArrangementPlan = z.strictObject({
   sections: z.array(Section).min(1).max(60),
   /** One-bar substitutions (fills, breaks) of a role's pattern. */
   fills: z.array(z.strictObject({ bar: z.number().int().min(0).max(800), pattern: z.string().max(32) })).max(80),
-  instruments: z.strictObject({ comp: z.string().max(24), bass: z.string().max(24), counter: z.string().max(24), perc: z.string().max(24) }),
+  instruments: z.strictObject({
+    comp: z.string().max(24),
+    bass: z.string().max(24),
+    counter: z.string().max(24),
+    perc: z.string().max(24),
+    hook: z.string().max(24).nullable().default(null),
+    rhythm: z.string().max(24).nullable().default(null),
+    hand: z.string().max(24).nullable().default(null),
+  }),
   voicing: z.strictObject({ register: z.enum(['low', 'mid', 'high']), spread: z.enum(['close', 'open']) }),
   /** Where each original sung note goes, by sound-occurrence id. Pitches never change here. */
   melody: z.array(MelodyPlacement).min(1).max(800),
+  /**
+   * Backing breaks (absolute quarters): every backing part is silent from `at` to `until` while
+   * the guide keeps singing; the parts fade over `fadeQ` quarters before `at` and end
+   * click-free by `at`.
+   */
+  breaks: z.array(z.strictObject({ at: z.number().min(0), until: z.number().min(0), fadeQ: z.number().min(0).max(8) })).max(16).default([]),
+  /** Live feel: seeded per-occurrence velocity variation (0 = none) and kick side-chain ducking. */
+  feel: z.strictObject({ seed: z.number().int().min(0).max(2147483647), humanize: z.number().min(0).max(12), duck: z.boolean() }).nullable().default(null),
 });
 export type ArrangementPlan = z.infer<typeof ArrangementPlan>;
 
@@ -168,7 +254,7 @@ export const SettingsPatch = z.strictObject({
   transposeTo: z.number().int().min(-12).max(12).nullable(),
   speed: z.number().min(0.5).max(1.25).nullable(),
   guideLevel: z.number().min(0).max(1).nullable(),
-  seats: z.array(SeatPatch).max(5),
+  seats: z.array(SeatPatch).max(8),
   keepSingingRhythm: z.boolean().nullable(),
   /** Switch to a version by name ("Original" or a saved/new version name). */
   version: z.string().max(60).nullable(),
@@ -184,7 +270,7 @@ export const SolAction = z.discriminatedUnion('type', [
     line: z.number().int().min(1).max(500).nullable(),
   }),
   z.strictObject({ type: z.literal('patchSettings'), patch: SettingsPatch }),
-  z.strictObject({ type: z.literal('chooseBand'), brief: z.string().max(200), keep: z.array(z.enum(SEATS)).max(5) }),
+  z.strictObject({ type: z.literal('chooseBand'), brief: z.string().max(200), keep: z.array(z.enum(SEATS)).max(8) }),
   z.strictObject({
     type: z.literal('arrange'),
     /** The complete musical request for the arranger, in English. */
@@ -241,6 +327,7 @@ function strictCompatible(v: unknown): unknown {
     if (k === 'oneOf') o.anyOf = strictCompatible(x);
     else if (k === 'exclusiveMinimum') o.minimum = x;
     else if (k === 'exclusiveMaximum') o.maximum = x;
+    else if (k === 'default') continue;
     else o[k] = strictCompatible(x);
   }
   return o;

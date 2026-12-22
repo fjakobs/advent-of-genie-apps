@@ -175,7 +175,7 @@ describe('the compiler rejects broken music with concrete errors', () => {
   it('an impossible bar (a hit past the bar line)', () => {
     const pat = reggae.patterns[0];
     if (!pat) throw new Error('fixture has patterns');
-    const broken = { ...reggae, patterns: [{ ...pat, hits: [...pat.hits, { at: 4.25, dur: 0.25, tone: 'chord' as const, vel: 60, art: 'short' as const }] }, ...reggae.patterns.slice(1)] };
+    const broken = { ...reggae, patterns: [{ ...pat, hits: [...pat.hits, { at: 4.25, dur: 0.25, tone: 'chord' as const, vel: 60, art: 'short' as const, tech: null, oct: null }] }, ...reggae.patterns.slice(1)] };
     const c = compilePlan(digest, broken);
     expect(c.ok).toBe(false);
     expect(c.errors.length).toBeGreaterThan(0);

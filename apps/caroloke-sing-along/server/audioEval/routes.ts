@@ -25,7 +25,7 @@ import { canonical, diffPatch, PerformancePatch } from '../../shared/audio/perfo
 import { GatewayCallError, RestGateway, type GatewayClient } from './gateway';
 import { probeAll, PROBE_VERSION, type Capabilities } from './probe';
 import { ROUTE_INFO, type RouteId } from './listeners';
-import { critique, judge, propose, PROMPT_VERSION, type Critique, type Judgment, type Proposal } from './judge';
+import { audition, critique, judge, propose, PROMPT_VERSION, type Critique, type Judgment, type Proposal } from './judge';
 import { EvalStore } from './store';
 import { isRecord } from '../../shared/audio/json';
 
@@ -110,6 +110,12 @@ const UploadBody = z.strictObject({
 const ListenBody = z.strictObject({ renderId: RenderId, runId: RunId.optional() });
 const ProposeBody = z.strictObject({ baseId: RenderId, reviewId: ReviewId, attempt: z.number().int().min(1).max(4).default(1), avoid: z.array(PatchId).max(4).default([]) });
 const CompareBody = z.strictObject({ a: RenderId, b: RenderId, blind: z.literal(true).default(true), swapOrder: z.literal(true).default(true), runId: RunId.optional(), label: z.string().max(60).optional() });
+const AuditionBody = z.strictObject({
+  clips: z
+    .array(z.strictObject({ label: z.string().min(1).max(40), wav: z.string().min(8).max(4 * 1024 * 1024).regex(/^[A-Za-z0-9+/]+=*$/) }))
+    .min(1)
+    .max(6),
+});
 const ProbeBody = z.strictObject({ force: z.boolean().default(false) });
 
 interface RenderRec {
@@ -228,7 +234,7 @@ function saveCaps(caps: Capabilities) {
 
 function verifyCritique(c: Critique, r: RenderRec): ReviewRec['verification'] {
   const present = new Set(r.meta.instruments.map((i) => i.split(':')[0]));
-  const seatOf: Record<string, string> = { 'guide melody': 'guide', piano: 'piano', bass: 'bass', glockenspiel: 'glock', drum: 'drum', 'whole mix': '*' };
+  const seatOf: Record<string, string> = { 'guide melody': 'guide', piano: 'piano', bass: 'bass', glockenspiel: 'glock', drum: 'drum', lead: 'lead', rhythm: 'rhythm', 'hand drums': 'hand', 'whole mix': '*' };
   return c.findings.map((f, index) => {
     const notes: string[] = [];
     let ok = true;
@@ -387,6 +393,30 @@ export function registerAudioEvalRoutes(app: Application, deps: AudioEvalDeps = 
       const review: ReviewRec = { renderId: rec.id, route, model: ROUTE_INFO[route].model, promptVersion: PROMPT_VERSION.critique, critique: c, verification: verifyCritique(c, rec.data) };
       const saved = store.reviews.put(o, review);
       return { id: saved.id, ...review, listener: ROUTE_INFO[route] };
+    });
+    res.status(202).json({ jobId: job.id });
+  });
+
+  app.post(`${base}/audition`, (req, res) => {
+    const o = owner(req, res);
+    if (!o) return;
+    const body = AuditionBody.safeParse(req.body);
+    if (!body.success) return void bad(res);
+    const clips: { label: string; wav: Uint8Array }[] = [];
+    for (const c of body.data.clips) {
+      const wav = new Uint8Array(Buffer.from(c.wav, 'base64'));
+      try {
+        if (durationOf(decodeWav(wav)) > 30) return void bad(res, 'Clip is too long');
+      } catch {
+        return void bad(res, 'Unreadable WAV');
+      }
+      clips.push({ label: c.label, wav });
+    }
+    const client = gw(req, res);
+    if (!client) return;
+    const job = startJob(o, 'Listening to instruments', async () => {
+      const route = listenerRoute();
+      return { route, model: ROUTE_INFO[route].model, audition: await audition(client, route, clips) };
     });
     res.status(202).json({ jobId: job.id });
   });

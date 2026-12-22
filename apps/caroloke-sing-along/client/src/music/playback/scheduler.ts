@@ -49,6 +49,10 @@ export interface ScheduledNote {
   /** Song seconds this note represents (negative inside a count-in, relative to the segment). */
   songT: number;
   downbeat?: boolean;
+  /** Playing technique (style arrangements). */
+  tech?: string;
+  /** Echo delay in audio seconds (speed applied). */
+  echo?: number;
 }
 
 export interface Position {
@@ -256,6 +260,8 @@ export class Scheduler {
           dur: Math.max(0.02, (songEnd - e.t) / this.controls.speed),
           pass: this.pass,
           songT: e.t,
+          ...(e.tech ? { tech: e.tech } : {}),
+          ...(e.echo ? { echo: e.echo / this.controls.speed } : {}),
         });
       }
       // Pass finished: move to the next one (its start comes from the formula, not from timing).

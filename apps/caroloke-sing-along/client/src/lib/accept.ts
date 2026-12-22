@@ -47,9 +47,15 @@ export interface AcceptInput {
   tempoSuggested: boolean;
 }
 
+/** The song's name (typed, read from the sheet, or renamed) wins over the title inside the file. */
+function named(song: LoadedSong, title: string | null | undefined): LoadedSong {
+  const t = title?.trim();
+  return t && t !== song.score.title ? { ...song, score: { ...song.score, title: t } } : song;
+}
+
 /** Compiles first (a broken score never reaches the stage), then saves; saving is best-effort. */
 export async function acceptScore(input: AcceptInput): Promise<{ song: LoadedSong; meta: StageMeta; saveError: string | null }> {
-  const song = await loadSong(enc.encode(input.musicxml), `${input.title || 'song'}.musicxml`, input.corrections);
+  const song = named(await loadSong(enc.encode(input.musicxml), `${input.title || 'song'}.musicxml`, input.corrections), input.title);
   let savedId: string | null = null;
   let saveError: string | null = null;
   try {
@@ -78,7 +84,7 @@ export async function acceptScore(input: AcceptInput): Promise<{ song: LoadedSon
 export async function openSaved(id: string): Promise<LoadedSong> {
   const r = await api.song(id);
   const corrections = Array.isArray(r.corrections) ? r.corrections : [];
-  const song = await loadSong(enc.encode(r.musicxml), `${r.title}.musicxml`, corrections);
+  const song = named(await loadSong(enc.encode(r.musicxml), `${r.title}.musicxml`, corrections), r.title);
   const band = Array.isArray(r.band) ? r.band : null;
   const pending = Array.isArray(r.passages) ? r.passages.filter((p) => p.status === 'unresolved').length : 0;
   setCurrentSong(song, { source: 'saved', savedId: id, band, needsReview: pending, tempoSuggested: r.tempo?.kind === 'suggested' });

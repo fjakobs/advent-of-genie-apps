@@ -98,9 +98,19 @@ export function buildMusicXml(title: string, systems: PlacedSystem[], tempo: Tem
       if (m.aTempo) out.push(`<direction placement="above"><direction-type><words>a tempo</words></direction-type><sound tempo="${tempo.qpm}"/></direction>`);
 
       const voices = [...m.voices].sort((a, b) => a.staff - b.staff || a.voice - b.voice);
+      const barTicks = time ? Math.round((TPQ * time.beats * 4) / time.beatType) : 0;
       voices.forEach((v, vi) => {
         let total = 0;
         const voiceId = String((v.staff - 1) * 4 + v.voice);
+        // An empty staff is one full-bar rest, whatever rest symbol was read (a whole rest in 2/4
+        // would otherwise make the bar twice as long and stop the music).
+        const restsOnly = v.events.length > 0 && v.events.every((e) => e.rest || e.pitches.length === 0);
+        const readTicks = v.events.reduce((t, e) => t + eventTicks(e), 0);
+        if (restsOnly && !isPickup && barTicks > 0 && readTicks > barTicks) {
+          out.push(`<note><rest measure="yes"/><duration>${barTicks}</duration><voice>${voiceId}</voice><staff>${v.staff}</staff></note>`);
+          if (vi < voices.length - 1) out.push(`<backup><duration>${barTicks}</duration></backup>`);
+          return;
+        }
         for (const e of v.events) {
           if (e.dynamic) out.push(`<direction placement="below"><direction-type><dynamics><${dyn(e.dynamic)}/></dynamics></direction-type><staff>${v.staff}</staff></direction>`);
           out.push(...eventXml(e, voiceId, v.staff));
@@ -124,7 +134,7 @@ export function buildMusicXml(title: string, systems: PlacedSystem[], tempo: Tem
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n' +
     `<score-partwise version="4.0"><work><work-title>${esc(title)}</work-title></work>` +
-    '<identification><encoding><software>Caroloke Read music</software></encoding></identification>' +
+    '<identification><encoding><software>MerryMix Read music</software></encoding></identification>' +
     `<part-list><score-part id="P1"><part-name>Music</part-name></score-part></part-list>` +
     `<part id="P1">${out.join('')}</part></score-partwise>`;
   return { xml, measures: locs };

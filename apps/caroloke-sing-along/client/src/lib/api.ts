@@ -27,6 +27,8 @@ export interface ScanResultView {
   tempo: { kind: 'printed' | 'suggested'; qpm: number; text: string | null; beatUnit: string | null };
   notation: { page: number; systemIndex: number; notation: string }[];
   lyricsPresent: boolean;
+  /** The song's title as written on the sheet; null when none was legible. */
+  title?: string | null;
   fullyVerified: boolean;
   notes: string[];
 }
@@ -36,6 +38,11 @@ export interface JobView {
   status: 'running' | 'done' | 'failed' | 'cancelled';
   message: string;
   fraction: number;
+  /** Current reading step (absent on older servers). */
+  step?: { stage: 'find' | 'read' | 'check' | 'build'; done: number; total: number } | null;
+  /** Seconds since the reading started, and since the current step started. */
+  elapsedSec?: number;
+  stepSec?: number;
   error: { code: string; message: string; recapture?: { page: number; code: string; message: string }[] } | null;
   result: ScanResultView | null;
 }
@@ -130,6 +137,7 @@ export const api = {
   cancel: (id: string) => call<{ ok: boolean }>(`/scans/${id}`, { method: 'DELETE' }),
   choose: (id: string, passage: string, option: number) => call<JobView>(`/scans/${id}/passages/${encodeURIComponent(passage)}/choose`, json('POST', { option })),
   retry: (id: string, passage: string, uploadId: string | null) => call<JobView>(`/scans/${id}/passages/${encodeURIComponent(passage)}/retry`, json('POST', { uploadId })),
+  performPlan: (body: unknown) => call<{ plan: unknown; source: 'ai' | 'cache' | 'local' }>('/perform/plan', json('POST', body)),
   band: (features: unknown) => call<{ choice: { seat: string; instrument: string }[] | null; source: 'ai' | 'local' }>('/band', json('POST', features)),
   songs: () => call<{ songs: SongSummary[] }>('/songs'),
   song: (id: string) => call<SavedRevision>(`/songs/${id}`),
@@ -157,6 +165,9 @@ export const api = {
   renameArrangement: (id: string, name: string) => call<{ ok: boolean }>(`/arrangements/${id}`, json('PATCH', { name })),
   duplicateArrangement: (id: string, name: string) => call<{ arrangement: ArrangementRowView }>(`/arrangements/${id}/duplicate`, json('POST', { name })),
   deleteArrangement: (id: string) => call<{ ok: boolean }>(`/arrangements/${id}`, { method: 'DELETE' }),
+  chat: (songId: string) => call<{ messages: SavedChatMessage[] }>(`/songs/${songId}/chat`),
+  addChat: (songId: string, m: { role: 'user' | 'assistant'; text: string; options: string[] | null }) => call<{ id: string }>(`/songs/${songId}/chat`, json('POST', m)),
+  clearChat: (songId: string) => call<{ ok: boolean }>(`/songs/${songId}/chat`, { method: 'DELETE' }),
   revision: (songId: string, rev: number) => call<{ musicxml: string; revision: number }>(`/songs/${songId}/revisions/${rev}`),
 };
 
@@ -192,4 +203,12 @@ export interface ArrangementRowView {
   events: unknown;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SavedChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  options: string[] | null;
+  createdAt: string;
 }

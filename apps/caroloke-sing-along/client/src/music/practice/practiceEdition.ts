@@ -187,7 +187,7 @@ export function buildPracticeMusicXml(): string {
       el('creator', { type: 'composer' }, ['Traditional melody']),
       el('creator', { type: 'lyricist' }, ['Practice lyrics (deliberately altered)']),
       el('encoding', {}, [
-        el('software', {}, ['Caroloke practice edition generator']),
+        el('software', {}, ['MerryMix practice edition generator']),
         el('encoding-date', {}, ['2025-12-01']),
       ]),
       el('miscellaneous', {}, [el('miscellaneous-field', { name: 'edition' }, ['Practice edition'])]),

@@ -235,7 +235,7 @@ export function Review({ job, pages, onJob, onAccept, accepting }: Props) {
         </Alert>
       )}
 
-      <section className="flex flex-wrap items-end gap-4 rounded-2xl border border-line bg-snow p-4">
+      <section className="flex flex-wrap items-end gap-4 rounded-lg border border-line bg-snow p-4">
         <div className="flex flex-col gap-1">
           <Label htmlFor="tempo">
             Speed{' '}
@@ -248,7 +248,7 @@ export function Review({ job, pages, onJob, onAccept, accepting }: Props) {
             )}
           </Label>
           <div className="flex items-center gap-2">
-            <Input id="tempo" type="number" min={30} max={240} value={qpm} onChange={(e) => setQpm(Math.min(240, Math.max(30, Number(e.target.value) || 30)))} className="w-24 tabular-nums" />
+            <Input id="tempo" type="number" inputMode="numeric" min={30} max={240} value={qpm} onChange={(e) => setQpm(Math.min(240, Math.max(30, Number(e.target.value) || 30)))} className="h-11 w-24 tabular-nums" />
             <span className="text-sm text-ink-muted">beats per minute</span>
           </div>
         </div>
@@ -256,7 +256,7 @@ export function Review({ job, pages, onJob, onAccept, accepting }: Props) {
       </section>
 
       {!r.lyricsPresent && (
-        <section className="flex flex-col gap-2 rounded-2xl border border-line bg-snow p-4">
+        <section className="flex flex-col gap-2 rounded-lg border border-line bg-snow p-4">
           <h3 className="font-bold text-navy">No words were found</h3>
           <p className="text-sm text-ink-muted">You can play it as an instrumental, or type the words here (use hyphens between syllables, like “Si-lent night”). They’ll be placed on the melody notes in order — check them on the stage.</p>
           <Textarea aria-label="Words for the melody" value={words} onChange={(e) => setWords(e.target.value)} rows={3} maxLength={4000} placeholder="Leave empty for an instrumental" />
@@ -270,7 +270,7 @@ export function Review({ job, pages, onJob, onAccept, accepting }: Props) {
 
       {r.passages.length > 0 && (
         <section aria-labelledby="passages" className="flex flex-col gap-4">
-          <h3 id="passages" className="text-lg font-bold text-navy">
+          <h3 id="passages" className="text-xl font-bold text-navy">
             Passages we looked at twice
           </h3>
           {r.passages.map((p) => {
@@ -279,7 +279,7 @@ export function Review({ job, pages, onJob, onAccept, accepting }: Props) {
             const where = m1 === m2 ? `Measure ${m1}` : `Measures ${m1}–${m2}`;
             const rows = lyricRows(p);
             return (
-              <article key={p.id} className="grid gap-4 rounded-2xl border border-line bg-snow p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <article key={p.id} className="grid gap-4 rounded-lg border border-line bg-snow p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <div className="flex flex-col gap-2">
                   <SourceCrop page={pages[p.page]} box={p.box} label={`${where} on the page`} />
                   <p className="text-xs text-ink-muted">
@@ -303,28 +303,28 @@ export function Review({ job, pages, onJob, onAccept, accepting }: Props) {
                   <div className="flex flex-wrap gap-2">
                     {p.status === 'unresolved' && p.alternatives.length > 0 ? (
                       p.alternatives.map((a, i) => (
-                        <div key={a.label} className="flex items-center gap-1 rounded-full border border-line p-1 pr-2">
-                          <Button size="sm" variant="ghost" className="rounded-full" disabled={!base} onClick={() => void listen(`${p.id}:${i}`, a.musicxml, p.measures)}>
+                        <div key={a.label} className="flex items-center gap-1 rounded-md border border-line bg-ivory p-1">
+                          <Button variant="ghost" className="h-10" disabled={!base} onClick={() => void listen(`${p.id}:${i}`, a.musicxml, p.measures)}>
                             {playing === `${p.id}:${i}` ? <Square className="size-4" /> : <Play className="size-4" />} {a.label}
                           </Button>
-                          <Button size="sm" className="rounded-full bg-evergreen text-snow hover:bg-evergreen-dark" disabled={busy === p.id} onClick={() => void choose(p, i)}>
+                          <Button className="h-10 bg-evergreen text-snow hover:bg-evergreen-dark" disabled={busy === p.id} onClick={() => void choose(p, i)}>
                             Use this
                           </Button>
                         </div>
                       ))
                     ) : (
-                      <Button size="sm" variant="outline" disabled={!base} onClick={() => void listen(`${p.id}:base`, r.musicxml, p.measures)}>
+                      <Button variant="outline" className="h-11" disabled={!base} onClick={() => void listen(`${p.id}:base`, r.musicxml, p.measures)}>
                         {playing === `${p.id}:base` ? <Square className="size-4" /> : <Play className="size-4" />} Listen in context
                       </Button>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button size="sm" variant="ghost" disabled={busy === p.id} onClick={() => void retry(p, null)}>
+                    <Button variant="ghost" className="h-11" disabled={busy === p.id} onClick={() => void retry(p, null)}>
                       <RotateCcw className="size-4" /> {busy === p.id ? 'Reading again…' : 'Read it again'}
                     </Button>
                     <Button
-                      size="sm"
                       variant="ghost"
+                      className="h-11"
                       disabled={busy === p.id}
                       onClick={() => {
                         retakeFor.current = p.id;
@@ -336,13 +336,13 @@ export function Review({ job, pages, onJob, onAccept, accepting }: Props) {
                   </div>
                   {rows.length > 0 && (
                     <details className="text-sm">
-                      <summary className="cursor-pointer font-semibold text-navy">Fix a word</summary>
+                      <summary className="flex min-h-11 cursor-pointer items-center font-bold text-navy">Fix a word</summary>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {rows.map((w) => (
                           <Input
                             key={w.key}
                             aria-label={`Syllable “${w.text}”, verse ${w.verse}`}
-                            className="h-8 w-24"
+                            className="h-10 w-24"
                             value={edits[w.key] ?? w.text}
                             maxLength={40}
                             onChange={(e) => setEdits((x) => ({ ...x, [w.key]: e.target.value === w.text ? '' : e.target.value }))}
@@ -360,10 +360,10 @@ export function Review({ job, pages, onJob, onAccept, accepting }: Props) {
 
       {!base && !baseError && <Skeleton className="h-12 w-full" />}
 
-      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-snow/95 p-3 shadow-lg backdrop-blur">
+      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-snow/95 p-3 shadow-lg backdrop-blur">
         <p className="text-sm text-ink-muted">{unresolved.length > 0 ? 'You can sing now and come back to the highlighted passages later.' : 'Your song is ready for the stage.'}</p>
         <Button
-          className="h-11 rounded-full bg-cta px-6 text-snow hover:bg-cta-hover"
+          className="h-12 bg-cta px-6 text-base text-snow hover:bg-cta-hover"
           disabled={!base || accepting}
           onClick={() => onAccept({ musicxml: withTempo(r.musicxml, qpm), corrections: corrections(), tempo: { ...r.tempo, qpm }, needsReview: unresolved.length, tempoSuggested: r.tempo.kind === 'suggested' })}
         >

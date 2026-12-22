@@ -260,14 +260,35 @@ function joinSyllables(items: { text: string; syllabic: Syllabic }[]): string {
   return out.trim();
 }
 
+/** Highest verse number sung on the melody line (1 when there are no lyrics). */
+export function verseCount(score: Score): number {
+  const melody = chooseMelody(score);
+  let most = 1;
+  for (const p of score.parts) {
+    if (p.id !== melody.partId) continue;
+    for (const n of p.notes) if (n.voice === melody.voice) for (const l of n.lyrics) most = Math.max(most, l.verse);
+  }
+  return Math.min(12, most);
+}
+
 export function compileTimeline(score: Score): PerformanceTimeline {
   const warnings: string[] = [];
-  const order = expandMeasureOrder(score.measures);
+  const asWritten = expandMeasureOrder(score.measures);
   const first = score.measures[0];
   const beatsPerBar = first ? first.time.beats : 4;
   const compound = !!first && first.time.beatType === 8 && first.time.beats % 3 === 0 && first.time.beats > 3;
   const beatQ = first ? (compound ? rat(12, first.time.beatType) : rat(4, first.time.beatType)) : rat(1);
   const barBeats = compound ? beatsPerBar / 3 : beatsPerBar;
+
+  // Verses without repeat signs (verse 2, 3… under the same notes): sing the whole song once per
+  // verse, with a bar's breath between verses. Songs whose repeats already carry the verses play as written.
+  const verses = verseCount(score);
+  const usesRepeats = asWritten.some((o) => o.pass > 1);
+  const order =
+    verses > 1 && !usesRepeats
+      ? Array.from({ length: verses }, (_, v) => asWritten.map((o) => ({ index: o.index, pass: v + 1 }))).flat()
+      : asWritten;
+  const verseGap = mul(beatQ, rat(barBeats));
 
   // 1. Measure occurrences and tempo segments.
   const measures: MeasureOccurrence[] = [];
@@ -276,6 +297,7 @@ export function compileTimeline(score: Score): PerformanceTimeline {
   for (const [occ, o] of order.entries()) {
     const m = score.measures[o.index];
     if (!m) continue;
+    if (occ > 0 && o.pass !== order[occ - 1]?.pass && !usesRepeats) pos = add(pos, verseGap);
     for (const t of m.tempos) {
       const at = add(pos, t.offset);
       const last = tempo[tempo.length - 1];

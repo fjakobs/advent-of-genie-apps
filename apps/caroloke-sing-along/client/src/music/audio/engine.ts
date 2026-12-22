@@ -14,7 +14,8 @@ import {
   type ScheduledNote,
 } from '../playback/scheduler';
 import { buildMaster, playVoice, type MasterChain, type VoiceHandle } from './synth';
-import { seatGain, voiceNote, type MixSnapshot, type Performer } from './render';
+import { ensureGrand } from './grand';
+import { buildBuses, resetDucks, seatGain, voiceNote, type BandBuses, type MixSnapshot, type Performer } from './render';
 
 export interface SeatMix {
   level: number;
@@ -41,6 +42,7 @@ export class CarolokeEngine {
   private ctx: AudioContext | null = null;
   private master: MasterChain | null = null;
   private buses = new Map<Seat | 'click', GainNode>();
+  private band: BandBuses | null = null;
   private scheduler: Scheduler | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private live: Live[] = [];
@@ -57,6 +59,10 @@ export class CarolokeEngine {
   latency = 0;
   /** Performance layer applied to every note (null shaper = exactly as written). */
   performer: Performer = { shaper: null };
+  /** The additive piano processor finished loading (or failed and falls back). */
+  private grandChecked = false;
+  /** Bumped by every play/stop so a deferred start never fires after the singer moved on. */
+  private playToken = 0;
 
   subscribe(fn: Listener): () => void {
     this.listeners.add(fn);
@@ -73,11 +79,11 @@ export class CarolokeEngine {
       if (!Ctor) throw new Error('This browser has no Web Audio support.');
       this.ctx = new Ctor({ latencyHint: 'interactive' });
       this.master = buildMaster(this.ctx);
-      for (const seat of ['guide', 'piano', 'bass', 'glock', 'drum', 'click'] as const) {
-        const g = this.ctx.createGain();
-        g.connect(this.master.input);
-        this.buses.set(seat, g);
-      }
+      const ctx = this.ctx;
+      void ensureGrand(ctx).then(() => (this.grandChecked = true));
+      this.band = buildBuses(this.ctx, this.master.input);
+      this.band.duckOn = this.arrangement?.duck ?? false;
+      this.buses = this.band.buses;
       this.applyMix();
       const silent = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
       const src = this.ctx.createBufferSource();
@@ -93,6 +99,7 @@ export class CarolokeEngine {
   load(arrangement: Arrangement) {
     this.stop();
     this.arrangement = arrangement;
+    if (this.band) this.band.duckOn = arrangement.duck ?? false;
     const prev = this.mix;
     this.mix = new Map();
     for (const t of arrangement.tracks) {
@@ -153,6 +160,15 @@ export class CarolokeEngine {
 
   play(program: Program, opts?: { offsetSong?: number }) {
     const ctx = this.unlock();
+    const token = ++this.playToken;
+    if (!this.grandChecked && [...this.mix.values()].some((m) => m.kind === 'grand')) {
+      // The piano processor loads once per context (a few ms): start as soon as it is in.
+      void ensureGrand(ctx).then(() => {
+        this.grandChecked = true;
+        if (token === this.playToken) this.play(program, opts);
+      });
+      return;
+    }
     this.cancel(ctx.currentTime, true);
     this.program = program;
     this.scheduler = new Scheduler(this.arrangement?.tracks.flatMap((t) => t.events) ?? [], program, this.controls);
@@ -176,7 +192,7 @@ export class CarolokeEngine {
       const bus = this.buses.get(note.seat);
       if (!bus) continue;
       const kind = note.seat === 'click' ? 'click' : (this.mix.get(note.seat)?.kind ?? 'piano');
-      const voice = voiceNote(ctx, bus, kind, note, this.performer.shaper, ctx.currentTime);
+      const voice = voiceNote(ctx, bus, kind, note, this.performer.shaper, ctx.currentTime, this.band ?? undefined);
       this.live.push({ note, voice });
     }
     const now = ctx.currentTime;
@@ -197,9 +213,11 @@ export class CarolokeEngine {
       else keep.push(l);
     }
     this.live = keep;
+    if (all && this.band) resetDucks(this.band, now);
   }
 
   pause() {
+    this.playToken++;
     const ctx = this.ctx;
     if (!ctx || !this.scheduler || this.state !== 'playing') return;
     const pos = this.scheduler.positionAt(this.audibleTime());
@@ -228,6 +246,7 @@ export class CarolokeEngine {
   }
 
   stop() {
+    this.playToken++;
     if (this.ctx) this.cancel(this.ctx.currentTime, true);
     this.stopTimer();
     this.scheduler = null;
@@ -284,7 +303,8 @@ export class CarolokeEngine {
     const now = ctx.currentTime;
     const snap = this.mixSnapshot();
     for (const [seat, bus] of this.buses) bus.gain.setTargetAtTime(seatGain(seat, snap, this.performer.balance), now, 0.012);
-    if (this.master?.wet) this.master.wet.gain.setTargetAtTime(this.performer.wet ?? 0.16, now, 0.05);
+    const room = this.performer.room ?? 'hall';
+    this.master?.setRoom(room, this.performer.wet ?? (room === 'studio' ? 0.18 : 0.16), now);
   }
 
   /** Current mixer state, as the offline renderer needs it. */

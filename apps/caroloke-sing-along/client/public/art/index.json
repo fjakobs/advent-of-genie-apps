@@ -1,0 +1,147 @@
+[
+  {
+    "path": "art/band/bass.webp",
+    "width": 227,
+    "height": 483
+  },
+  {
+    "path": "art/band/cavaquinho.webp",
+    "width": 250,
+    "height": 477
+  },
+  {
+    "path": "art/band/drums.webp",
+    "width": 463,
+    "height": 389
+  },
+  {
+    "path": "art/band/electric-guitar.webp",
+    "width": 349,
+    "height": 464
+  },
+  {
+    "path": "art/band/flute.webp",
+    "width": 307,
+    "height": 433
+  },
+  {
+    "path": "art/band/piano.webp",
+    "width": 443,
+    "height": 450
+  },
+  {
+    "path": "art/band/saxophone.webp",
+    "width": 267,
+    "height": 469
+  },
+  {
+    "path": "art/band/steelpan.webp",
+    "width": 421,
+    "height": 414
+  },
+  {
+    "path": "art/band/surdo.webp",
+    "width": 338,
+    "height": 422
+  },
+  {
+    "path": "art/band/synth.webp",
+    "width": 451,
+    "height": 246
+  },
+  {
+    "path": "art/band/vibraphone.webp",
+    "width": 421,
+    "height": 330
+  },
+  {
+    "path": "art/band/violin.webp",
+    "width": 327,
+    "height": 461
+  },
+  {
+    "path": "art/covers/bells.webp",
+    "width": 266,
+    "height": 266
+  },
+  {
+    "path": "art/covers/chapel.webp",
+    "width": 266,
+    "height": 266
+  },
+  {
+    "path": "art/covers/first-snow.webp",
+    "width": 161,
+    "height": 161
+  },
+  {
+    "path": "art/covers/island-christmas.webp",
+    "width": 215,
+    "height": 215
+  },
+  {
+    "path": "art/covers/midnight-jazz.webp",
+    "width": 215,
+    "height": 215
+  },
+  {
+    "path": "art/covers/rio-bells.webp",
+    "width": 215,
+    "height": 215
+  },
+  {
+    "path": "art/covers/ships.webp",
+    "width": 266,
+    "height": 266
+  },
+  {
+    "path": "art/covers/star.webp",
+    "width": 266,
+    "height": 266
+  },
+  {
+    "path": "art/covers/steel-and-snow.webp",
+    "width": 215,
+    "height": 215
+  },
+  {
+    "path": "art/covers/tree.webp",
+    "width": 266,
+    "height": 266
+  },
+  {
+    "path": "art/covers/vienna-lights.webp",
+    "width": 215,
+    "height": 215
+  },
+  {
+    "path": "art/songbook.webp",
+    "width": 2172,
+    "height": 724
+  },
+  {
+    "path": "art/stage.webp",
+    "width": 2172,
+    "height": 724
+  },
+  {
+    "path": "art/styles/k-pop.webp",
+    "width": 141,
+    "height": 105
+  },
+  {
+    "path": "art/styles/reggae.webp",
+    "width": 141,
+    "height": 105
+  },
+  {
+    "path": "art/styles/samba.webp",
+    "width": 141,
+    "height": 105
+  },
+  {
+    "path": "art/styles/waltz.webp",
+    "width": 141,
+    "height": 105
+  }
+]

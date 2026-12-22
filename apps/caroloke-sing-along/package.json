@@ -34,6 +34,7 @@
   "license": "Unlicensed",
   "description": "A Databricks App powered by AppKit",
   "dependencies": {
+    "@breezystack/lamejs": "1.2.7",
     "@databricks/appkit": "0.115.2",
     "@databricks/appkit-ui": "0.115.2",
     "clsx": "2.1.1",

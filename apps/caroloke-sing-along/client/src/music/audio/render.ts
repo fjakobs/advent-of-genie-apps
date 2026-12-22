@@ -6,7 +6,8 @@
 import type { Arrangement, Seat } from '../arrangement/arrange';
 import type { PerformanceTimeline } from '../performance/timeline';
 import { Scheduler, type Program, type ScheduledNote } from '../playback/scheduler';
-import { buildMaster, playVoice, seedVoices, type VoiceKind, type VoiceShape } from './synth';
+import { buildMaster, playVoice, seedVoices, type Room, type VoiceKind, type VoiceShape } from './synth';
+import { ensureGrand, flushGrand } from './grand';
 import type { Pcm } from '../../../../shared/audio/wav';
 
 export interface SeatState {
@@ -23,7 +24,62 @@ export interface MixSnapshot {
 }
 
 export type BusSeat = Seat | 'click';
-export const BUS_SEATS: BusSeat[] = ['guide', 'piano', 'bass', 'glock', 'drum', 'click'];
+export const BUS_SEATS: BusSeat[] = ['guide', 'piano', 'bass', 'glock', 'drum', 'lead', 'rhythm', 'hand', 'click'];
+
+/**
+ * Per-seat buses with the band effects the live player and the offline renderer share:
+ * a duck stage after each seat bus (bass and chords dip under the kick when the style asks)
+ * and one stereo ping-pong echo that lead notes marked 'echo' send into.
+ */
+export interface BandBuses {
+  buses: Map<BusSeat, GainNode>;
+  duck: Map<BusSeat, GainNode>;
+  echoIn: GainNode;
+  echoL: DelayNode;
+  echoR: DelayNode;
+  duckOn: boolean;
+}
+
+export function buildBuses(ctx: BaseAudioContext, input: AudioNode): BandBuses {
+  const buses = new Map<BusSeat, GainNode>();
+  const duck = new Map<BusSeat, GainNode>();
+  for (const seat of BUS_SEATS) {
+    const g = ctx.createGain();
+    const d = ctx.createGain();
+    g.connect(d).connect(input);
+    buses.set(seat, g);
+    duck.set(seat, d);
+  }
+  // Ping-pong: left tap feeds the right, the right feeds back into the left (two repeats audible).
+  const echoIn = ctx.createGain();
+  const echoL = ctx.createDelay(2);
+  const echoR = ctx.createDelay(2);
+  echoL.delayTime.value = 0.375;
+  echoR.delayTime.value = 0.375;
+  const fb = ctx.createGain();
+  fb.gain.value = 0.38;
+  const tone = ctx.createBiquadFilter();
+  tone.type = 'lowpass';
+  tone.frequency.value = 3800;
+  const merge = ctx.createChannelMerger(2);
+  echoIn.connect(tone).connect(echoL);
+  echoL.connect(echoR);
+  echoR.connect(fb).connect(echoL);
+  echoL.connect(merge, 0, 0);
+  echoR.connect(merge, 0, 1);
+  merge.connect(input);
+  return { buses, duck, echoIn, echoL, echoR, duckOn: false };
+}
+
+/** Releases every duck immediately (seek, stop). */
+export function resetDucks(band: BandBuses, at: number) {
+  for (const d of band.duck.values()) {
+    d.gain.cancelScheduledValues(at);
+    d.gain.setValueAtTime(1, at);
+  }
+}
+
+const DUCKED: BusSeat[] = ['bass', 'piano', 'rhythm'];
 
 export function seatAudible(seat: BusSeat, mix: MixSnapshot): boolean {
   if (seat === 'click') return true;
@@ -64,13 +120,55 @@ export interface Performer {
   balance?: Partial<Record<Seat, number>>;
   /** Room send (null = the master chain's default). */
   wet?: number | null;
+  /** Room character (default: the band hall). */
+  room?: Room;
 }
 
 /** Plays one scheduled note: shared by live playback and offline renders. */
-export function voiceNote(ctx: BaseAudioContext, bus: AudioNode, kind: VoiceKind, note: ScheduledNote, shaper: Shaper | null, now: number) {
-  if (!shaper) return playVoice(ctx, bus, kind, note.midi, note.velocity, Math.max(note.when, now), note.dur);
-  const v = shaper(note);
-  return playVoice(ctx, bus, kind, note.midi, v.velocity, Math.max(v.when, now), v.dur, v.shape);
+export function voiceNote(
+  ctx: BaseAudioContext,
+  bus: AudioNode,
+  kind: VoiceKind,
+  note: ScheduledNote,
+  shaper: Shaper | null,
+  now: number,
+  band?: BandBuses
+) {
+  const v = shaper ? shaper(note) : null;
+  const when = Math.max(v?.when ?? note.when, now);
+  const shape: VoiceShape | undefined =
+    note.tech || v?.shape ? { ...v?.shape, ...(note.tech ? { tech: note.tech } : {}), seed: hashKey(note.eventId) } : undefined;
+  let dest: AudioNode = bus;
+  if (band && note.echo && note.echo > 0.05) {
+    // Per-note send into the shared echo; the delay follows the song tempo (and speed).
+    const split = ctx.createGain();
+    split.connect(bus);
+    const send = ctx.createGain();
+    send.gain.value = 0.34;
+    split.connect(send).connect(band.echoIn);
+    band.echoL.delayTime.setValueAtTime(Math.min(1.9, note.echo), when);
+    band.echoR.delayTime.setValueAtTime(Math.min(1.9, note.echo), when);
+    dest = split;
+  }
+  if (band?.duckOn && note.percussion && note.seat === 'drum' && note.midi === 36) {
+    for (const s of DUCKED) {
+      const d = band.duck.get(s);
+      if (!d) continue;
+      d.gain.setTargetAtTime(0.6, when, 0.004);
+      d.gain.setTargetAtTime(1, when + 0.045, 0.06);
+    }
+  }
+  return playVoice(ctx, dest, kind, note.midi, v?.velocity ?? note.velocity, when, v?.dur ?? note.dur, shape);
+}
+
+/** Stable per-note seed: the same event always gets the same variation. */
+function hashKey(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
 }
 
 export type MixMode = 'full' | 'guide' | 'accompaniment';
@@ -121,15 +219,18 @@ export async function renderOffline(input: RenderInput): Promise<RenderOutput> {
   const length = Math.ceil((musicEnd + input.tailSec) * input.sampleRate);
   const ctx = new OfflineAudioContext({ numberOfChannels: 2, length, sampleRate: input.sampleRate });
   seedVoices(ctx, input.seed);
-  const master = buildMaster(ctx, true, input.performer.wet ?? undefined);
-  const buses = new Map<BusSeat, GainNode>();
+  const room = input.performer.room ?? 'hall';
+  const master = buildMaster(ctx, true, input.performer.wet ?? (room === 'studio' ? 0.18 : 0.16), room);
+  if (arrangement.tracks.some((t) => (mix.seats[t.seat]?.kind ?? t.kind) === 'grand')) await ensureGrand(ctx);
+  const band = buildBuses(ctx, master.input);
+  band.duckOn = arrangement.duck ?? false;
+  const buses = band.buses;
   for (const seat of BUS_SEATS) {
-    const g = ctx.createGain();
+    const g = buses.get(seat);
+    if (!g) continue;
     const live = seatGain(seat, mix, input.performer.balance);
     const keep = seat === 'click' ? false : mode === 'full' ? true : mode === 'guide' ? seat === 'guide' : seat !== 'guide';
     g.gain.value = keep ? live : 0;
-    g.connect(master.input);
-    buses.set(seat, g);
   }
   const program: Program = { segments: [{ start: from, end: to, countInBeats: 0, beatSec: beatSec(timeline), guide: true }], repeat: 1 };
   const scheduler = new Scheduler(
@@ -144,10 +245,11 @@ export async function renderOffline(input: RenderInput): Promise<RenderOutput> {
     const bus = buses.get(note.seat);
     if (!bus) continue;
     const kind: VoiceKind = note.seat === 'click' ? 'click' : (mix.seats[note.seat]?.kind ?? 'piano');
-    voiceNote(ctx, bus, kind, note, input.performer.shaper, 0);
+    voiceNote(ctx, bus, kind, note, input.performer.shaper, 0, band);
     const v = input.performer.shaper ? input.performer.shaper(note) : null;
     notes.push({ eventId: note.eventId, seat: note.seat, kind, midi: note.midi, velocity: v?.velocity ?? note.velocity, when: v?.when ?? note.when, dur: v?.dur ?? note.dur });
   }
+  flushGrand(ctx);
   const buf = await ctx.startRendering();
   return { pcm: { sampleRate: buf.sampleRate, channels: [buf.getChannelData(0), buf.getChannelData(1)] }, notes, musicEnd };
 }

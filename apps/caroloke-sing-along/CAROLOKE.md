@@ -114,3 +114,13 @@ Next session: allow larger, still bounded, shaping (the proposer chose very smal
 
 - Choir scores: the guide voice is chosen automatically; picking a different guide part by ear isn't built yet.
 - Raw image request bodies stall in the preview proxy chain (cause not diagnosed), so photos upload as base64 JSON (≤ 8 MB per page).
+
+## Style arranger and live bands (checkpoint G)
+
+- **Style buttons no longer call a model.** `POST /compose/arrange` runs `arrangeStyle()` (`shared/compose/arranger.ts`, `style-arranger/1`): the style's patterns, voicings and fills applied to this song's melody, phrases and chords, then checked by `compilePlan`. The same song and style always give the same plan. Chat requests still go through `music.arrange`.
+- **Styles:** K-Pop · First Snow (4/4, 120, break before the chorus, side-chain duck), Reggae One-Drop (82), Calypso (106, steelpan, congas, cowbell), Samba (2/4, 104, surdos, pandeiro, ganzá, agogô, cavaquinho), Waltz (3/4, 144, pizzicato cello, spiccato violas, arco violins).
+- **New seats:** Lead (glass pluck, steelpan, violins), Rhythm (muted/clean guitar, cavaquinho, violas), Hand drums. Plans may leave them empty.
+- **Plan schema additions** (`compose-engine/2`): per-hit `tech` (up, down, mute, arco, spicc, pizz, roll, damp, ghost, echo, open…) and `oct`; section `hook/rhythm/hand` and `shape`; `breaks` (backing silence windows); `feel` (seed, humanize, duck).
+- **Sound** (`caroloke-synth/2`, `client/src/music/audio/voices.ts`): Karplus-Strong plucks, FM glass, detuned saw pad, resonant dance bass, modal steelpan, 3-player string sections, band percussion; ping-pong echo bus and kick ducking of bass, pad and guitar. Older plans render as before.
+- **Stage:** K-Pop lights the stage icy blue in verses and pink-gold in the chorus.
+- Tests: `client/src/music/__tests__/checkpointG.kpop.test.ts` (timings, break, four-on-the-floor, one-drop, surdo, waltz articulations, keep-rhythm, determinism).

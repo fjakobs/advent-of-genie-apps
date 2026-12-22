@@ -1,17 +1,65 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeftRight, Check, Copy, Loader2, Pencil, RotateCcw, Send, Trash2, Undo2, X } from 'lucide-react';
-import { Alert, AlertDescription, Button, Input, Toggle } from '@databricks/appkit-ui/react';
+import {
+  ArrowLeftRight,
+  Check,
+  Copy,
+  Loader2,
+  MoreHorizontal,
+  Pencil,
+  Play,
+  RotateCcw,
+  Save,
+  Send,
+  Sparkles,
+  Library,
+  Trash2,
+  Undo2,
+  X,
+} from 'lucide-react';
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Input,
+} from '@databricks/appkit-ui/react';
 import { cn } from '@/lib/utils';
-import { STYLE_IDS, STYLES } from '../../../../shared/compose/styles';
-import type { ComposeApi, ComposeVersion } from './useCompose';
+import { STYLES, type StyleId } from '../../../../shared/compose/styles';
+import type { ComposeApi } from './useCompose';
+import { styleOfTake } from './presets';
 
-const STYLE_META: Record<(typeof STYLE_IDS)[number], string> = {
-  reggae: '4/4 · 82 bpm · one-drop',
-  samba: '2/4 · 104 bpm · surdo & shaker',
-  waltz: '3/4 · 144 bpm · strings answer',
+/** Illustrated shortcuts; the brief's four first, calypso scrolls in after them. */
+const TILES: Record<StyleId, { label: string; art: string }> = {
+  kpop: { label: 'K-Pop', art: '/art/styles/k-pop.webp' },
+  reggae: { label: 'Reggae', art: '/art/styles/reggae.webp' },
+  samba: { label: 'Samba', art: '/art/styles/samba.webp' },
+  waltz: { label: 'Waltz', art: '/art/styles/waltz.webp' },
+  calypso: { label: 'Calypso', art: '/art/covers/steel-and-snow.webp' },
+  jazz: { label: 'Jazz', art: '/art/covers/midnight-jazz.webp' },
 };
+const TILE_ORDER: StyleId[] = ['kpop', 'reggae', 'samba', 'waltz', 'calypso', 'jazz'];
 
-export function ComposePanel({ c, onClose }: { c: ComposeApi; onClose: () => void }) {
+interface Props {
+  c: ComposeApi;
+  onClose: () => void;
+  /** Play the current line in the take on the stage. */
+  onHear?: () => void;
+  /** e.g. "Hear line 3". */
+  hearLabel?: string;
+  /** Open Compare takes. */
+  onCompare?: () => void;
+  /** Open My presets. */
+  onPresets?: () => void;
+  /** Open My presets straight into saving this take as a preset. */
+  onSavePreset?: () => void;
+}
+
+export function ComposePanel({ c, onClose, onHear, hearLabel = 'Hear it', onCompare, onPresets, onSavePreset }: Props) {
   const [text, setText] = useState('');
   const [naming, setNaming] = useState<null | 'save' | 'rename'>(null);
   const [name, setName] = useState('');
@@ -20,8 +68,9 @@ export function ComposePanel({ c, onClose }: { c: ComposeApi; onClose: () => voi
   const busy = !!c.pending;
 
   useEffect(() => {
-    listRef.current?.lastElementChild?.scrollIntoView({ block: 'nearest' });
-  }, [c.messages.length]);
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [c.messages.length, c.pending, c.failure, active?.key, active?.plan?.summary, c.canUndo]);
 
   const submit = () => {
     if (!text.trim() || busy) return;
@@ -37,51 +86,155 @@ export function ComposePanel({ c, onClose }: { c: ComposeApi; onClose: () => voi
     setNaming(null);
   };
 
+  const startSave = () => {
+    if (!active) return;
+    setName(active.key === 'original' ? 'My mix' : active.name);
+    setNaming('save');
+  };
+
   return (
-    <section aria-label="Compose" className="no-print flex flex-col gap-4 rounded-[24px] border border-line bg-snow p-4 sm:p-5">
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-lg font-extrabold leading-tight text-navy">Compose</h2>
-          <p className="mt-0.5 text-sm text-ink-muted">Restyle the band. Your melody and words stay.</p>
+    <section aria-label="Remix" className="no-print flex h-full min-h-0 flex-col gap-3">
+      <header className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-lg font-bold text-navy">
+          <Sparkles className="size-5 text-cta" aria-hidden /> Remix
+        </h2>
+        <div className="flex items-center gap-1">
+          {onPresets && (
+            <Button variant="outline" className="h-11 gap-1.5 bg-snow px-3" onClick={onPresets}>
+              <Library className="size-4" aria-hidden /> Presets
+            </Button>
+          )}
+          <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label="Close Remix" onClick={onClose}>
+            <X className="size-5" aria-hidden />
+          </Button>
         </div>
-        <Button variant="ghost" size="icon" className="size-9 shrink-0" aria-label="Close Compose" onClick={onClose}>
-          <X className="size-4" />
-        </Button>
       </header>
 
-      {/* Versions */}
-      <div>
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h3 className="text-xs font-bold uppercase tracking-wide text-ink-muted">Versions</h3>
-          {c.loadingSaved && <span className="text-xs text-ink-muted">Opening saved versions…</span>}
-        </div>
-        <div role="radiogroup" aria-label="Version on the stage" className="flex flex-wrap gap-1.5">
-          {c.versions.map((v) => (
-            <VersionChip key={v.key} v={v} active={v.key === c.activeKey} onPick={() => c.ctl.switchTo(v, { keepSettings: true })} />
-          ))}
-        </div>
+      {/* Style shortcuts */}
+      <div role="group" aria-label="Try a style" className="-mx-1 flex shrink-0 snap-x gap-2 overflow-x-auto px-1 pb-1">
+        {TILE_ORDER.map((id) => {
+          const on = active?.name === STYLES[id].label;
+          return (
+            <button
+              key={id}
+              type="button"
+              disabled={busy}
+              aria-pressed={on}
+              onClick={() => c.ctl.style(id)}
+              title={STYLES[id].label}
+              className={cn(
+                'flex w-[5.5rem] shrink-0 snap-start flex-col overflow-hidden rounded-lg border-2 bg-snow text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
+                on ? 'border-cta' : 'border-line hover:border-navy'
+              )}
+            >
+              <img src={TILES[id].art} alt="" className="aspect-[2/1] w-full object-cover" draggable={false} />
+              <span className="px-2 py-1 text-center text-sm font-semibold text-navy">{TILES[id].label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {active && (
-        <div className="flex flex-col gap-3 rounded-2xl bg-oat/60 p-3">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            <span className="font-bold text-navy">{active.name}</span>
-            <span className="font-mono text-xs tabular-nums text-ink-muted">
-              {active.plan
-                ? `${active.plan.meter.beats}/${active.plan.meter.beatType} · ${Math.round(active.plan.qpm)} bpm`
-                : `${active.song.timeline.beatsPerBar} beats · ${Math.round(active.song.timeline.tempo[0]?.qpm ?? 0)} bpm`}
+      {/* Conversation: older ideas scroll, the latest stays in view. */}
+      <ol
+        ref={listRef}
+        aria-label="Conversation"
+        aria-live="polite"
+        className="flex min-h-[7.5rem] flex-1 flex-col gap-2.5 overflow-y-auto pr-1"
+      >
+        {c.messages.length === 0 && !busy && !active?.plan && (
+          <li className="my-auto text-center text-sm text-ink-muted">
+            Pick a style or ask for a change. Your melody and words stay the same.
+          </li>
+        )}
+        {c.messages.map((m) => (
+          <li key={m.id} className={cn('flex flex-col gap-1.5', m.role === 'user' ? 'items-end' : 'items-start')}>
+            <p
+              className={cn(
+                'max-w-[88%] rounded-lg px-3 py-2 text-sm',
+                m.role === 'user' ? 'bg-cta text-snow' : 'border border-line bg-snow text-ink'
+              )}
+            >
+              {m.text}
+            </p>
+            {m.options && (
+              <span className="flex flex-wrap gap-1.5">
+                {m.options.map((o) => (
+                  <Button key={o} size="sm" variant="outline" className="h-9 rounded-full text-xs" disabled={busy} onClick={() => c.ctl.send(o)}>
+                    {o}
+                  </Button>
+                ))}
+              </span>
+            )}
+          </li>
+        ))}
+        {active?.plan && (
+          <li className="flex flex-col items-start gap-1.5">
+            <p className="max-w-[88%] rounded-lg border border-line bg-snow px-3 py-2 text-sm text-ink">
+              <span className="font-semibold text-navy">{active.name}: </span>
+              {active.plan.summary}
+            </p>
+            <span className="flex flex-wrap gap-1.5">
+              {onHear && (
+                <Button size="sm" variant="outline" className="h-9 gap-1.5" onClick={onHear}>
+                  <Play className="size-3.5 fill-cta text-cta" aria-hidden /> {hearLabel}
+                </Button>
+              )}
+              <Button size="sm" variant="outline" className="h-9 gap-1.5" onClick={onCompare ?? (c.compare ? c.ctl.stopCompare : c.ctl.startCompare)}>
+                <ArrowLeftRight className="size-3.5" aria-hidden /> {c.compare ? 'Stop comparing' : 'Compare'}
+              </Button>
+              {c.canUndo && (
+                <Button size="sm" variant="ghost" className="h-9 gap-1.5" onClick={c.ctl.undo}>
+                  <Undo2 className="size-3.5" aria-hidden /> Undo
+                </Button>
+              )}
             </span>
-            <span className={cn('text-xs', active.savedId ? 'text-evergreen-dark' : 'text-ink-muted')}>
-              {active.key === 'original' ? 'as written' : active.savedId ? 'Saved' : 'Not saved yet'}
+          </li>
+        )}
+        {c.pending && (
+          <li className="flex items-center gap-2 self-start rounded-lg bg-evergreen-soft px-3 py-2 text-sm text-evergreen-dark" role="status">
+            <Loader2 className="size-4 shrink-0 motion-safe:animate-spin" aria-hidden />
+            <span>
+              <span className="font-semibold">{c.pending.progress}</span>
+              <span className="block text-xs">The band keeps playing the current take meanwhile.</span>
             </span>
-          </div>
-          {active.plan && <p className="line-clamp-3 text-sm text-ink">{active.plan.summary}</p>}
-          {active.olderScore && <p className="text-xs text-ink-muted">Made for an earlier version of this score; it plays that version.</p>}
-          {active.drift && <p className="text-xs text-ink-muted">Replayed with small timing differences from when it was saved.</p>}
+          </li>
+        )}
+        {c.failure && (
+          <li>
+            <Alert className="border-line bg-gold-soft">
+              <AlertDescription className="flex flex-col gap-2 text-ink">
+                <span>{c.failure.message}</span>
+                {c.failure.details.length > 0 && (
+                  <details className="text-xs text-ink-muted">
+                    <summary className="cursor-pointer">What didn’t fit</summary>
+                    <ul className="mt-1 list-disc pl-4">
+                      {c.failure.details.slice(0, 6).map((d) => (
+                        <li key={d}>{d}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+                <span className="flex gap-2">
+                  <Button size="sm" variant="outline" className="h-9 gap-1.5 bg-snow" onClick={c.failure.retry}>
+                    <RotateCcw className="size-4" aria-hidden /> Retry
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-9" onClick={c.ctl.dismissFailure}>
+                    Dismiss
+                  </Button>
+                </span>
+              </AlertDescription>
+            </Alert>
+          </li>
+        )}
+        {c.notice && <li className="text-sm text-ink-muted">{c.notice}</li>}
+      </ol>
 
+      {/* Current take */}
+      {active && (
+        <div className="flex shrink-0 items-center gap-2 border-t border-line pt-2.5">
           {naming ? (
             <form
-              className="flex gap-2"
+              className="flex flex-1 gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 confirmName();
@@ -94,178 +247,105 @@ export function ComposePanel({ c, onClose }: { c: ComposeApi; onClose: () => voi
                 onChange={(e) => setName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Escape' && setNaming(null)}
                 aria-label={naming === 'save' ? 'Name for this version' : 'New name'}
-                className="h-9 bg-snow"
+                className="h-11 bg-snow"
               />
-              <Button type="submit" size="sm" className="h-9 bg-cta text-snow hover:bg-cta-hover">
-                <Check className="size-4" /> {naming === 'save' ? 'Save' : 'Rename'}
+              <Button type="submit" className="h-11 gap-1.5 bg-cta text-snow hover:bg-cta-hover">
+                <Check className="size-4" aria-hidden /> {naming === 'save' ? 'Save' : 'Rename'}
               </Button>
             </form>
           ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {!active.savedId && (
-                <Button
-                  size="sm"
-                  className="h-9 bg-cta text-snow hover:bg-cta-hover"
-                  disabled={c.saving}
-                  onClick={() => {
-                    setName(active.key === 'original' ? 'My mix' : active.name);
-                    setNaming('save');
-                  }}
-                >
-                  {c.saving ? 'Saving…' : 'Save version'}
+            <>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-navy">
+                  <span className="sr-only">Current take: </span>
+                  {active.name}
+                </p>
+                <p className="truncate text-xs tabular-nums text-ink-muted">
+                  {active.plan
+                    ? `${active.plan.meter.beats}/${active.plan.meter.beatType} · ${Math.round(active.plan.qpm)} bpm`
+                    : `${active.song.timeline.beatsPerBar} beats · ${Math.round(active.song.timeline.tempo[0]?.qpm ?? 0)} bpm`}
+                  {' · '}
+                  {active.key === 'original' ? 'as written' : active.savedId ? 'saved' : 'not saved yet'}
+                  {c.compare && ` · now playing ${c.compare.showing}`}
+                </p>
+              </div>
+              {!active.savedId && active.key !== 'original' && (
+                <Button variant="outline" className="h-11 gap-1.5" disabled={c.saving} onClick={startSave}>
+                  <Save className="size-4" aria-hidden /> {c.saving ? 'Saving…' : 'Save'}
                 </Button>
               )}
-              {active.key !== 'original' && (
-                <Button variant="outline" size="sm" className="h-9" onClick={c.compare ? c.ctl.stopCompare : c.ctl.startCompare}>
-                  <ArrowLeftRight className="size-4" /> {c.compare ? 'Stop comparing' : 'Compare with original'}
-                </Button>
-              )}
-              {active.key !== 'original' && (
-                <>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-9"
-                    onClick={() => {
-                      setName(active.name);
-                      setNaming('rename');
-                    }}
-                  >
-                    <Pencil className="size-4" /> Rename
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="size-11" aria-label="Take options">
+                    <MoreHorizontal className="size-5" aria-hidden />
                   </Button>
-                  <Button variant="ghost" size="sm" className="h-9" onClick={() => void c.ctl.duplicate(active)}>
-                    <Copy className="size-4" /> Duplicate
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-9 text-ink-muted hover:text-lava"
-                    onClick={() => {
-                      if (window.confirm(`Delete “${active.name}”? This can’t be undone.`)) void c.ctl.remove(active);
-                    }}
-                  >
-                    <Trash2 className="size-4" /> Delete
-                  </Button>
-                </>
-              )}
-            </div>
-          )}
-
-          {c.compare && (
-            <p className="text-sm font-semibold text-evergreen-dark" aria-live="polite">
-              Now playing: {c.compare.showing}
-            </p>
-          )}
-
-          {active.plan && (
-            <Toggle
-              pressed={active.settings.keepSingingRhythm}
-              onPressedChange={c.ctl.setKeepRhythm}
-              variant="outline"
-              size="sm"
-              className="h-9 self-start rounded-full px-3 data-[state=on]:border-evergreen data-[state=on]:bg-evergreen-soft data-[state=on]:text-evergreen-dark"
-            >
-              Keep my singing rhythm
-            </Toggle>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  {!active.savedId && (
+                    <DropdownMenuItem onSelect={startSave} disabled={c.saving}>
+                      <Save className="size-4" aria-hidden /> Save version
+                    </DropdownMenuItem>
+                  )}
+                  {active.key !== 'original' && (
+                    <>
+                      <DropdownMenuItem onSelect={onCompare ?? (c.compare ? c.ctl.stopCompare : c.ctl.startCompare)}>
+                        <ArrowLeftRight className="size-4" aria-hidden /> Compare takes
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          setName(active.name);
+                          setNaming('rename');
+                        }}
+                      >
+                        <Pencil className="size-4" aria-hidden /> Rename
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => void c.ctl.duplicate(active)}>
+                        <Copy className="size-4" aria-hidden /> Duplicate
+                      </DropdownMenuItem>
+                      {onSavePreset && styleOfTake(active) && (
+                        <DropdownMenuItem onSelect={onSavePreset}>
+                          <Library className="size-4" aria-hidden /> Save as preset
+                        </DropdownMenuItem>
+                      )}
+                    </>
+                  )}
+                  {active.plan && (
+                    <DropdownMenuCheckboxItem
+                      checked={active.settings.keepSingingRhythm}
+                      onCheckedChange={(v) => c.ctl.setKeepRhythm(v === true)}
+                    >
+                      Keep my singing rhythm
+                    </DropdownMenuCheckboxItem>
+                  )}
+                  {active.key !== 'original' && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        className="text-destructive"
+                        onSelect={() => {
+                          if (window.confirm(`Delete “${active.name}”? This can’t be undone.`)) void c.ctl.remove(active);
+                        }}
+                      >
+                        <Trash2 className="size-4" aria-hidden /> Delete
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
           )}
         </div>
       )}
-
-      {/* Suggestions */}
-      <div>
-        <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">Try a style</h3>
-        <div className="grid gap-1.5">
-          {STYLE_IDS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              disabled={busy}
-              onClick={() => c.ctl.style(id)}
-              className="flex items-baseline justify-between gap-3 rounded-xl border border-line bg-snow px-3 py-2.5 text-left transition-colors hover:border-evergreen hover:bg-evergreen-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-evergreen disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <span className="font-bold text-navy">{STYLES[id].label}</span>
-              <span className="font-mono text-xs text-ink-muted">{STYLE_META[id]}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {c.pending && (
-        <div className="flex items-center gap-2 rounded-xl bg-evergreen-soft px-3 py-2.5 text-sm text-evergreen-dark" role="status">
-          <Loader2 className="size-4 shrink-0 motion-safe:animate-spin" aria-hidden />
-          <span>
-            <span className="font-semibold">{c.pending.progress}</span>
-            {c.pending.kind === 'style' && <span className="block text-xs">The band keeps playing your current version meanwhile.</span>}
-          </span>
-        </div>
-      )}
-
-      {c.failure && (
-        <Alert className="border-line bg-gold-soft">
-          <AlertDescription className="flex flex-col gap-2 text-ink">
-            <span>{c.failure.message}</span>
-            {c.failure.details.length > 0 && (
-              <details className="text-xs text-ink-muted">
-                <summary className="cursor-pointer">What didn’t fit</summary>
-                <ul className="mt-1 list-disc pl-4">
-                  {c.failure.details.slice(0, 6).map((d) => (
-                    <li key={d}>{d}</li>
-                  ))}
-                </ul>
-              </details>
-            )}
-            <span className="flex gap-2">
-              <Button size="sm" variant="outline" className="h-8 bg-snow" onClick={c.failure.retry}>
-                <RotateCcw className="size-4" /> Retry
-              </Button>
-              <Button size="sm" variant="ghost" className="h-8" onClick={c.ctl.dismissFailure}>
-                Dismiss
-              </Button>
-            </span>
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {c.notice && (
-        <p className="text-sm text-ink-muted" aria-live="polite">
-          {c.notice}
+      {(active?.olderScore || active?.drift) && (
+        <p className="shrink-0 text-xs text-ink-muted">
+          {active.olderScore
+            ? 'Made for an earlier version of this score; it plays that version.'
+            : 'Replayed with small timing differences from when it was saved.'}
         </p>
       )}
 
-      {/* Conversation */}
-      {c.messages.length > 0 && (
-        <ol ref={listRef} className="flex max-h-56 flex-col gap-2 overflow-y-auto pr-1" aria-label="Conversation" aria-live="polite">
-          {c.messages.map((m) => (
-            <li key={m.id} className={cn('flex flex-col gap-1', m.role === 'user' ? 'items-end' : 'items-start')}>
-              <p
-                className={cn(
-                  'max-w-[90%] rounded-2xl px-3 py-2 text-sm',
-                  m.role === 'user' ? 'bg-navy text-snow' : 'bg-oat text-ink'
-                )}
-              >
-                {m.text}
-              </p>
-              {m.options && (
-                <span className="flex flex-wrap gap-1">
-                  {m.options.map((o) => (
-                    <Button key={o} size="sm" variant="outline" className="h-7 rounded-full text-xs" disabled={busy} onClick={() => c.ctl.send(o)}>
-                      {o}
-                    </Button>
-                  ))}
-                </span>
-              )}
-              {m.undo && c.canUndo && (
-                <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={c.ctl.undo}>
-                  <Undo2 className="size-3.5" /> Undo
-                </Button>
-              )}
-            </li>
-          ))}
-        </ol>
-      )}
-
       <form
-        className="flex gap-2"
+        className="flex shrink-0 gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -275,32 +355,14 @@ export function ComposePanel({ c, onClose }: { c: ComposeApi; onClose: () => voi
           value={text}
           maxLength={500}
           onChange={(e) => setText(e.target.value)}
-          placeholder="“Make it calmer”, “drop the drums”…"
+          placeholder="Try another idea…"
           aria-label="Ask for a change"
-          className="h-10 bg-snow"
+          className="h-11 bg-snow"
         />
-        <Button type="submit" size="icon" className="size-10 shrink-0 bg-cta text-snow hover:bg-cta-hover" disabled={busy || !text.trim()} aria-label="Send">
-          <Send className="size-4" />
+        <Button type="submit" size="icon" className="size-11 shrink-0 bg-cta text-snow hover:bg-cta-hover" disabled={busy || !text.trim()} aria-label="Send">
+          <Send className="size-4" aria-hidden />
         </Button>
       </form>
     </section>
-  );
-}
-
-function VersionChip({ v, active, onPick }: { v: ComposeVersion; active: boolean; onPick: () => void }) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={active}
-      onClick={onPick}
-      className={cn(
-        'max-w-full truncate rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-evergreen',
-        active ? 'border-navy bg-navy text-snow' : 'border-line bg-snow text-navy hover:border-navy'
-      )}
-    >
-      {v.name}
-      {!v.savedId && v.key !== 'original' && <span className={cn('ml-1 font-normal', active ? 'text-snow' : 'text-ink-muted')}>· new</span>}
-    </button>
   );
 }

@@ -1,7 +1,7 @@
 /**
  * Compose HTTP routes.
  *  POST /compose/turn       one chat turn (chat.turn; then music.arrange or band.select if asked)
- *  POST /compose/arrange    a style button: straight to music.arrange, no chat.turn
+ *  POST /compose/arrange    a style button: the built-in style arranger (no model call, same song → same plan)
  *  GET  /compose/jobs/:id   progress / result of either (owner-scoped)
  *  GET|POST /songs/:id/arrangements, PATCH|DELETE /arrangements/:id, POST /arrangements/:id/duplicate
  *  GET  /songs/:id/revisions/:rev   an older score revision, to replay an arrangement saved on it
@@ -12,8 +12,19 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { RouteError, Router, type ModelAdapter } from '../routing/router';
 import { bindingFor } from '../routing/config';
-import { ArrangementPlan, ENGINE_VERSION, PROMPT_VERSIONS, ScoreDigest, SEATS, SettingsPatch, VersionSettings, type SolTurn } from '../../shared/compose/plan';
+import {
+  ArrangementPlan,
+  ENGINE_VERSION,
+  PROMPT_VERSIONS,
+  ScoreDigest,
+  SEATS,
+  SettingsPatch,
+  VersionSettings,
+  type SolTurn,
+} from '../../shared/compose/plan';
 import { STYLES, STYLE_IDS } from '../../shared/compose/styles';
+import { compilePlan } from '../../shared/compose/compile';
+import { arrangeStyle } from '../../shared/compose/arranger';
 import { ArrangeInvalid, arrangeMusic, chatTurn, chooseBand, Lock, TurnState, type CallInfo } from './assistant';
 import type { ArrangementStore } from '../storage/arrangements';
 
@@ -77,7 +88,16 @@ const SaveBody = z.strictObject({
     lock: z.boolean(),
     settings: VersionSettings,
     seed: z.number().int(),
-    models: z.array(z.strictObject({ task: z.string().max(40), model: z.string().max(120), effort: z.string().max(20), prompt: z.string().max(40) })).max(6),
+    models: z
+      .array(
+        z.strictObject({
+          task: z.string().max(40),
+          model: z.string().max(120),
+          effort: z.string().max(20),
+          prompt: z.string().max(40),
+        })
+      )
+      .max(6),
     tempoMap: z.array(z.strictObject({ q: z.number(), qpm: z.number() })).max(200),
     meter: z.strictObject({ beats: z.number().int(), beatType: z.number().int() }),
   }),
@@ -98,9 +118,15 @@ export interface ComposeDeps {
 }
 
 const failure = (e: unknown): NonNullable<ComposeJob['error']> => {
-  if (e instanceof ArrangeInvalid) return { kind: 'invalid', message: 'The new arrangement didn’t pass the musical checks.', details: e.errors.slice(0, 8) };
+  if (e instanceof ArrangeInvalid)
+    return {
+      kind: 'invalid',
+      message: 'The new arrangement didn’t pass the musical checks.',
+      details: e.errors.slice(0, 8),
+    };
   if (e instanceof RouteError) {
-    if (e.kind === 'denied') return { kind: 'denied', message: 'You don’t have access to the composing model.', details: [] };
+    if (e.kind === 'denied')
+      return { kind: 'denied', message: 'You don’t have access to the composing model.', details: [] };
     if (e.transient) return { kind: 'unavailable', message: 'The composer is busy or offline right now.', details: [] };
   }
   return { kind: 'failed', message: 'The composer couldn’t finish this request.', details: [] };
@@ -109,7 +135,14 @@ const failure = (e: unknown): NonNullable<ComposeJob['error']> => {
 export function registerComposeRoutes(app: Application, deps: ComposeDeps) {
   const { base, requireOwner } = deps;
 
-  const start = (owner: string, requestId: string, baseRevision: number, progress: string, work: (j: ComposeJob) => Promise<void>, res: Response) => {
+  const start = (
+    owner: string,
+    requestId: string,
+    baseRevision: number,
+    progress: string,
+    work: (j: ComposeJob) => Promise<void>,
+    res: Response
+  ) => {
     sweep();
     const key = `${owner}|${requestId}`;
     const existing = byRequest.get(key);
@@ -174,19 +207,33 @@ export function registerComposeRoutes(app: Application, deps: ComposeDeps) {
       d.baseRevision,
       'Listening',
       async (j) => {
-        const turn = await chatTurn(router, { message: d.message, history: d.history, state: d.state, title: d.title }, j.calls);
+        const turn = await chatTurn(
+          router,
+          { message: d.message, history: d.history, state: d.state, title: d.title },
+          j.calls
+        );
         j.reply = turn.reply;
         j.action = turn.action;
         if (turn.action.type === 'arrange') {
           j.progress = turn.action.progress || 'Writing the new arrangement';
-          const r = await arrangeMusic(router, { request: turn.action.request, digest: d.digest, previous: d.state.activePlan, lock: d.lock }, j.calls, (m) => (j.progress = m));
+          const r = await arrangeMusic(
+            router,
+            { request: turn.action.request, digest: d.digest, previous: d.state.activePlan, lock: d.lock },
+            j.calls,
+            (m) => (j.progress = m)
+          );
           j.plan = r.plan;
           j.repaired = r.repaired;
         } else if (turn.action.type === 'chooseBand') {
           j.progress = 'Choosing the band';
           j.band = await chooseBand(
             router,
-            { brief: turn.action.brief, seats: d.state.settings.seats.map((s) => ({ seat: s.seat, kind: s.kind })), keep: turn.action.keep, context: `${d.title}; ${d.state.activeVersion}` },
+            {
+              brief: turn.action.brief,
+              seats: d.state.settings.seats.map((s) => ({ seat: s.seat, kind: s.kind })),
+              keep: turn.action.keep,
+              context: `${d.title}; ${d.state.activeVersion}`,
+            },
             j.calls
           );
         }
@@ -203,8 +250,6 @@ export function registerComposeRoutes(app: Application, deps: ComposeDeps) {
       res.status(400).json({ error: 'Invalid arrange request' });
       return;
     }
-    const router = routerFor(req, res);
-    if (!router) return;
     const d = b.data;
     const style = STYLES[d.style];
     start(
@@ -212,12 +257,17 @@ export function registerComposeRoutes(app: Application, deps: ComposeDeps) {
       d.requestId,
       d.baseRevision,
       style.progress,
-      async (j) => {
-        const r = await arrangeMusic(router, { request: style.brief, digest: d.digest, previous: d.previous, lock: d.lock }, j.calls, (m) => (j.progress = m));
-        j.plan = r.plan;
-        j.repaired = r.repaired;
-        j.action = { type: 'arrange', request: style.brief, progress: style.progress, patch: null };
-      },
+      (j) =>
+        new Promise<void>((resolve) => {
+          // Deterministic (a throw here rejects the job, it never escapes the request): the style's rules applied to this song's melody, phrases and chords.
+          const plan = ArrangementPlan.parse(arrangeStyle(d.style, d.digest, d.lock));
+          const checked = compilePlan(d.digest, plan, { lock: d.lock });
+          if (!checked.ok) throw new ArrangeInvalid(checked.errors);
+          j.plan = plan;
+          j.repaired = false;
+          j.action = { type: 'arrange', request: style.brief, progress: style.progress, patch: null };
+          resolve();
+        }),
       res
     );
   });
@@ -247,14 +297,23 @@ export function registerComposeRoutes(app: Application, deps: ComposeDeps) {
         model: c.model,
         effort: c.effort,
         fallback: c.fallback,
-        prompt: c.task === 'music.arrange' ? PROMPT_VERSIONS.arrange : c.task === 'band.select' ? PROMPT_VERSIONS.band : PROMPT_VERSIONS.chatTurn,
+        prompt:
+          c.task === 'music.arrange'
+            ? PROMPT_VERSIONS.arrange
+            : c.task === 'band.select'
+              ? PROMPT_VERSIONS.band
+              : PROMPT_VERSIONS.chatTurn,
       })),
     });
   });
 
   app.get(`${base}/compose/routes`, (req, res) => {
     if (!requireOwner(req, res)) return;
-    res.json({ engine: ENGINE_VERSION, prompts: PROMPT_VERSIONS, tasks: (['chat.turn', 'band.select', 'music.arrange'] as const).map((t) => bindingFor(t)) });
+    res.json({
+      engine: ENGINE_VERSION,
+      prompts: PROMPT_VERSIONS,
+      tasks: (['chat.turn', 'band.select', 'music.arrange'] as const).map((t) => bindingFor(t)),
+    });
   });
 
   // ── Saved arrangements ──
@@ -283,8 +342,10 @@ export function registerComposeRoutes(app: Application, deps: ComposeDeps) {
     const s = owner && store(res);
     if (!owner || !s) return;
     const b = SaveBody.safeParse(req.body);
-    if (!Id.safeParse(req.params.id).success || !b.success) return void res.status(400).json({ error: 'Invalid arrangement' });
-    if (Buffer.byteLength(JSON.stringify(b.data)) > 4_000_000) return void res.status(413).json({ error: 'This arrangement is too large to save.' });
+    if (!Id.safeParse(req.params.id).success || !b.success)
+      return void res.status(400).json({ error: 'Invalid arrangement' });
+    if (Buffer.byteLength(JSON.stringify(b.data)) > 4_000_000)
+      return void res.status(413).json({ error: 'This arrangement is too large to save.' });
     try {
       const row = await s.create(owner, req.params.id, b.data);
       if (!row) return void res.status(404).json({ error: 'Not found' });
@@ -329,7 +390,8 @@ export function registerComposeRoutes(app: Application, deps: ComposeDeps) {
     const s = owner && store(res);
     if (!owner || !s) return;
     const rev = Number(req.params.rev);
-    if (!Id.safeParse(req.params.id).success || !Number.isInteger(rev) || rev < 1) return void res.status(404).json({ error: 'Not found' });
+    if (!Id.safeParse(req.params.id).success || !Number.isInteger(rev) || rev < 1)
+      return void res.status(404).json({ error: 'Not found' });
     const r = await s.revision(owner, req.params.id, rev).catch(() => null);
     if (!r) return void res.status(404).json({ error: 'Not found' });
     res.json(r);

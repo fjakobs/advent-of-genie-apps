@@ -243,19 +243,38 @@ export function realisePlan(
     level: origGuide?.level ?? 0.8,
     events: events.map((e) => ({ id: `a:${e.id}`, seat: 'guide', midi: e.midi, percussion: false, t: e.startSec, dur: Math.max(0.02, e.endSec - e.startSec), velocity: e.velocity, sourceEventId: e.id, generated: false })),
   };
-  const LEVEL: Record<Seat, number> = { guide: 0.8, piano: 0.55, bass: 0.62, glock: 0.42, drum: 0.5 };
+  const LEVEL: Record<Seat, number> = { guide: 0.8, piano: 0.55, bass: 0.62, glock: 0.42, drum: 0.5, lead: 0.46, rhythm: 0.4, hand: 0.42 };
+  // Strums: notes of one chord attack low→high on a downstroke and high→low on an upstroke, 7 ms apart.
+  const strum = new Map<string, number[]>();
+  for (const n of compiled.backing) {
+    if (n.role !== 'rhythm' || n.perc) continue;
+    const k = `${n.q}`;
+    const list = strum.get(k) ?? [];
+    list.push(n.midi);
+    strum.set(k, list);
+  }
+  const strumOffset = (q: number, midi: number, tech: string | null): number => {
+    const list = [...(strum.get(`${q}`) ?? [])].sort((a, b) => a - b);
+    if (list.length < 2) return 0;
+    const i = tech === 'up' ? list.length - 1 - list.indexOf(midi) : list.indexOf(midi);
+    return Math.max(0, i) * 0.007;
+  };
+  const echoSec = sec(0.75);
   const tracks = new Map<Seat, Track>();
   compiled.backing.forEach((n, i) => {
     const seat: Seat = ROLE_SEAT[n.role];
     let t = tracks.get(seat);
     if (!t) {
-      t = { seat, name: SEAT_NAMES[seat], kind: toKind(plan.instruments[n.role], seat), generated: true, level: LEVEL[seat], events: [] };
+      t = { seat, name: SEAT_NAMES[seat], kind: toKind(plan.instruments[n.role] ?? '', seat), generated: true, level: LEVEL[seat], events: [] };
       tracks.set(seat, t);
     }
-    const ev: ArrangedEvent = { id: `c:${n.role}:${i}`, seat, midi: n.midi, percussion: n.perc, t: sec(n.q), dur: Math.max(0.02, sec(n.dur)), velocity: n.vel, generated: true };
+    const off = n.role === 'rhythm' && !n.perc ? strumOffset(n.q, n.midi, n.tech) : 0;
+    const ev: ArrangedEvent = { id: `c:${n.role}:${i}`, seat, midi: n.midi, percussion: n.perc, t: sec(n.q) + off, dur: Math.max(0.02, sec(n.dur) - off), velocity: n.vel, generated: true };
+    if (n.tech) ev.tech = n.tech;
+    if (n.tech === 'echo') ev.echo = echoSec;
     t.events.push(ev);
   });
-  const order: Seat[] = ['piano', 'bass', 'glock', 'drum'];
+  const order: Seat[] = ['piano', 'rhythm', 'bass', 'lead', 'glock', 'drum', 'hand'];
   const list = [...order.map((s) => tracks.get(s)).filter((t): t is Track => !!t), guide];
   for (const t of list) t.events.sort((a, b) => a.t - b.t || a.midi - b.midi);
   const arrangement: Arrangement = {
@@ -265,6 +284,13 @@ export function realisePlan(
     chordsDerived: false,
     tracks: list,
     chordTrack: chords.map((c) => ({ t: c.startSec, end: c.endSec, rootPc: c.rootPc, text: c.text })),
+    sections: plan.sections.map((s) => ({
+      name: s.name,
+      start: sec(compiled.bars[s.fromBar]?.q ?? 0),
+      end: sec((compiled.bars[s.toBar]?.q ?? compiled.totalQ) + (compiled.bars[s.toBar]?.len ?? 0)),
+    })),
+    duck: plan.feel?.duck ?? false,
+    style: plan.name,
   };
   return { ok: true, value: { compiled, song: { ...original, timeline, arrangement } } };
 }

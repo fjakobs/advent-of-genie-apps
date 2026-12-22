@@ -11,7 +11,7 @@ import { field, isRecord } from '../../shared/audio/json';
 
 export const PROMPT_VERSION = { critique: 'critique/1', propose: 'propose/1', judge: 'judge/1' } as const;
 
-const INSTRUMENTS = ['guide melody', 'piano', 'bass', 'glockenspiel', 'drum', 'whole mix'] as const;
+const INSTRUMENTS = ['guide melody', 'piano', 'bass', 'glockenspiel', 'drum', 'lead', 'rhythm', 'hand drums', 'whole mix'] as const;
 
 export const Critique = z.strictObject({
   overall: z.strictObject({
@@ -184,5 +184,54 @@ export async function judge(gw: GatewayClient, route: RouteId, clip1: Uint8Array
   });
   const parsed = Judgment.safeParse(r.json);
   if (!parsed.success) throw new GatewayCallError('error', 'The judge returned an invalid answer', 200);
+  return parsed.data;
+}
+
+/* ───────────────────────── Instrument audition (blind identification + quality) ───────────────────────── */
+
+export const AUDITION_CHOICES = [
+  'celesta', 'glockenspiel', 'music box', 'acoustic piano', 'electric piano (Rhodes)', 'pipe organ', 'electronic organ',
+  'accordion', 'harmonica', 'harp', 'nylon-string classical guitar', 'steel-string guitar', 'banjo', 'brushed jazz drums',
+  'stick drum kit', 'shaker', 'French horn', 'trumpet', 'trombone', 'saxophone', 'pizzicato strings', 'bowed strings',
+  'marimba', 'choir (human voices)', 'synth pad', 'synth lead', 'chiptune / 8-bit', 'other',
+] as const;
+
+export const Audition = z.strictObject({
+  clips: z
+    .array(
+      z.strictObject({
+        label: z.string().max(40),
+        heardAs: z.enum(AUDITION_CHOICES).describe('The real instrument this most sounds like.'),
+        confidence: z.number().min(0).max(1),
+        realism: z.number().int().min(1).max(10).describe('How convincing as that real instrument, 10 = indistinguishable from a good recording.'),
+        musicality: z.number().int().min(1).max(10).describe('Expressiveness and phrasing as heard.'),
+        character: z.string().max(240).describe('What it sounds like, concretely.'),
+        problems: z
+          .array(z.strictObject({ at: z.number().min(0), symptom: z.string().max(200), severity: z.enum(['minor', 'moderate', 'major']) }))
+          .max(4),
+        fix: z.string().max(240).describe('The single most useful change to the synthesis.'),
+      })
+    )
+    .max(6),
+});
+export type Audition = z.infer<typeof Audition>;
+
+export async function audition(gw: GatewayClient, route: RouteId, clips: { label: string; wav: Uint8Array }[]): Promise<Audition> {
+  const r = await listenVia(gw, route, clips, {
+    system:
+      'You are a session producer and orchestrator with excellent ears. You judge only what you hear, honestly. Synthesized instruments must earn their name; do not be polite.',
+    prompt: [
+      'Each clip is one solo instrument playing a short musical phrase in a small room. You are not told what it is meant to be.',
+      `For each clip, in order, say which real instrument it most sounds like (choose from: ${AUDITION_CHOICES.join(', ')}), how confident you are, how realistic it is as that instrument, how musical/expressive it sounds, its character, at most four concrete problems with times in seconds, and the single most useful fix.`,
+      'Listen for: attack and release, how the tone develops over a note, velocity response, tuning, noise, clicks, aliasing, harshness, mud, and anything that gives away a cheap synthesizer.',
+    ].join('\n'),
+    schemaName: 'instrument_audition',
+    schema: jsonSchemaOf('instrument_audition', Audition).schema,
+    effort: 'medium',
+    maxOutputTokens: 6000,
+    timeoutMs: 240_000,
+  });
+  const parsed = Audition.safeParse(r.json);
+  if (!parsed.success) throw new GatewayCallError('error', 'The listener returned an invalid audition', 200);
   return parsed.data;
 }

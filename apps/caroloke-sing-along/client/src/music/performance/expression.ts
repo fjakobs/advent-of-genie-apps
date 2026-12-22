@@ -130,7 +130,8 @@ function weight(p: PerformancePatch, x: EventInfo, seat: Seat): number {
 }
 
 export function buildPerformer(arrangement: Arrangement, tl: PerformanceTimeline, patch: PerformancePatch): Performer {
-  if (isExact(patch)) return { shaper: null };
+  const room = arrangement.room;
+  if (isExact(patch)) return { shaper: null, ...(room ? { room } : {}) };
   const info = analyse(arrangement, tl, patch.seed);
   const shaper: Shaper = (note: ScheduledNote) => {
     const x = note.seat === 'click' ? undefined : info.get(note.eventId);
@@ -158,5 +159,5 @@ export function buildPerformer(arrangement: Arrangement, tl: PerformanceTimeline
     return { velocity, when: note.when, dur: note.dur };
   };
   const balance: Partial<Record<Seat, number>> = { ...patch.balance };
-  return { shaper, balance, wet: patch.room.wet };
+  return { shaper, balance, wet: patch.room.wet, ...(room ? { room } : {}) };
 }

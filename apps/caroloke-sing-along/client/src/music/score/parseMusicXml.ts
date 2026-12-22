@@ -3,7 +3,7 @@
  * chord, part transposition, ties, slurs, lyrics by verse, repeats/endings, tempo and harmony.
  * Every import (the practice edition included) goes through importScoreFile().
  */
-import { add, max, rat, ZERO, type Rat } from '../core/rational';
+import { add, gt, le, max, rat, ZERO, type Rat } from '../core/rational';
 import { extractMxl, isZip, SCORE_LIMITS, ScoreFileError } from '../core/mxl';
 import { child, childrenNamed, numOf, parseXml, textOf, XmlError, type XmlElement } from '../core/xml';
 import type {
@@ -147,6 +147,9 @@ export function parseMusicXml(xml: string, source: ScoreSource, corrections: rea
       let cursor = 0; // divisions
       let maxCursor = 0;
       let lastOnset = 0;
+      /** Where the last sounding note ends, and whether a rest runs past it (divisions). */
+      let noteEnd = 0;
+      let restEnd = 0;
       let noteCounter = 0;
       let lastChordId = '';
       const tempos: TempoMark[] = [];
@@ -306,6 +309,8 @@ export function parseMusicXml(xml: string, source: ScoreSource, corrections: rea
               cursor += durDiv;
               maxCursor = Math.max(maxCursor, cursor);
             }
+            if (isRest) restEnd = Math.max(restEnd, onsetDiv + durDiv);
+            else if (!grace) noteEnd = Math.max(noteEnd, onsetDiv + durDiv);
             const voice = textOf(node, 'voice') || '1';
             const staff = numOf(node, 'staff') ?? 1;
             const id = `${partId}-m${mIndex}-n${noteCounter++}`;
@@ -397,8 +402,11 @@ export function parseMusicXml(xml: string, source: ScoreSource, corrections: rea
         }
       }
 
-      const contentDur = toQ(maxCursor);
       const nominal = rat(st.time.beats * 4, st.time.beatType);
+      // A rest longer than the bar (a whole rest in 2/4, a common misreading of an empty staff)
+      // must not stretch the bar: when no note goes past the bar line, the bar keeps its length.
+      const restOnlyOverflow = gt(toQ(restEnd), nominal) && le(toQ(noteEnd), nominal);
+      const contentDur = restOnlyOverflow ? max(toQ(noteEnd), nominal) : toQ(maxCursor);
       const implicit = xm.attrs.implicit === 'yes';
       const existing = measureInfos[mIndex];
       if (!existing) {

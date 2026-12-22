@@ -168,6 +168,11 @@ export class ComposeController {
   private scoreRev = 1;
   private cmp: { a: ComposeVersion; b: ComposeVersion; next: 'a' | 'b'; left: number } | null = null;
   private cmpPhrase: string | null = null;
+  /** One library save in flight per song, so parallel saves never create two copies. */
+  private ensuring: Promise<string> | null = null;
+  /** Chat messages are written in order. */
+  private chatQueue: Promise<void> = Promise.resolve();
+  private chatWarned = false;
   private engine: CarolokeEngine;
 
   constructor(engine: CarolokeEngine) {
@@ -216,6 +221,8 @@ export class ComposeController {
     this.undoStack = [];
     this.rev = 0;
     this.cmp = null;
+    this.ensuring = null;
+    this.chatWarned = false;
     const original = this.b.original;
     this.set({ messages: [], pending: null, failure: null, notice: null, compare: null, canUndo: false, activeKey: ORIGINAL, versions: [] });
     if (!original) return;
@@ -254,6 +261,7 @@ export class ComposeController {
     }
     if (gen !== this.gen) return;
     this.songId = id;
+    void this.loadChat(id, gen);
     const older = new Map<number, LoadedSong>();
     const out: ComposeVersion[] = [];
     for (const row of rows) {
@@ -413,6 +421,32 @@ export class ComposeController {
 
   private say(m: Omit<ChatMessage, 'id'>) {
     this.set({ messages: [...this.state.messages.slice(-30), { ...m, id: uid() }] });
+    this.persistChat(m);
+  }
+
+  /** Earlier conversation about this song, from the library. */
+  private async loadChat(songId: string, gen: number) {
+    const r = await api.chat(songId).catch(() => null);
+    if (!r || gen !== this.gen || !r.messages.length) return;
+    const earlier: ChatMessage[] = r.messages.map((m) => ({ id: m.id, role: m.role, text: m.text, ...(m.options?.length ? { options: m.options } : {}) }));
+    const seen = new Set(earlier.map((m) => m.id));
+    this.set({ messages: [...earlier, ...this.state.messages.filter((m) => !seen.has(m.id))].slice(-31) });
+  }
+
+  /** Every message goes to the library with the song (the song is saved first if needed). */
+  private persistChat(m: Omit<ChatMessage, 'id'>) {
+    const gen = this.gen;
+    this.chatQueue = this.chatQueue
+      .then(async () => {
+        if (gen !== this.gen) return;
+        const id = await this.ensureSongId();
+        await api.addChat(id, { role: m.role, text: m.text.slice(0, 4000), options: m.options?.slice(0, 8).map((o) => o.slice(0, 200)) ?? null });
+      })
+      .catch(() => {
+        if (gen !== this.gen || this.chatWarned) return;
+        this.chatWarned = true;
+        this.set({ notice: 'This conversation isn’t being saved right now.' });
+      });
   }
 
   /** Poll a job until it settles; null if the song changed meanwhile. */
@@ -455,6 +489,7 @@ export class ComposeController {
     };
     this.set({ versions: [...this.state.versions, v] });
     this.switchTo(v, { keepSettings: true });
+    void this.autoSave(v);
     return true;
   }
 
@@ -582,10 +617,23 @@ export class ComposeController {
   }
 
   // ── Save / rename / duplicate / delete ──
-  private async ensureSongId(): Promise<string> {
-    if (this.songId) return this.songId;
+  private ensureSongId(): Promise<string> {
+    if (this.songId) return Promise.resolve(this.songId);
     const meta = getStageMeta();
-    if (meta?.savedId) return meta.savedId;
+    if (meta?.savedId) {
+      this.songId = meta.savedId;
+      return Promise.resolve(meta.savedId);
+    }
+    const gen = this.gen;
+    this.ensuring ??= this.createSongId(gen).catch((e: unknown) => {
+      if (gen === this.gen) this.ensuring = null;
+      throw e;
+    });
+    return this.ensuring;
+  }
+
+  private async createSongId(gen: number): Promise<string> {
+    const meta = getStageMeta();
     const original = this.b.original;
     if (!original) throw new ApiError('Nothing to save.', 400);
     const xml = original.isPractice ? new TextDecoder().decode(practiceBytes()) : (meta?.sourceXml ?? null);
@@ -604,10 +652,20 @@ export class ComposeController {
     });
     if (original.isPractice) localStorage.setItem(PRACTICE_KEY, r.id);
     if (meta) meta.savedId = r.id;
-    this.songId = r.id;
+    if (gen === this.gen) this.songId = r.id;
     const list = await api.arrangements(r.id).catch(() => null);
-    this.scoreRev = list?.songRevision ?? 1;
+    if (gen === this.gen) this.scoreRev = list?.songRevision ?? 1;
     return r.id;
+  }
+
+  /** A new take is kept in the library as soon as it plays. */
+  private async autoSave(v: ComposeVersion) {
+    const gen = this.gen;
+    try {
+      await this.storeVersion(v, v.name, v.settings, gen);
+    } catch {
+      if (gen === this.gen) this.set({ notice: `“${v.name}” isn’t saved yet. Tap Save to try again.` });
+    }
   }
 
   save = async (name: string) => {
@@ -615,8 +673,17 @@ export class ComposeController {
     if (!cur || this.state.saving) return;
     this.set({ saving: true, notice: null });
     try {
+      const saved = await this.storeVersion(cur, name, captureSettings(this.engine, cur.settings.keepSingingRhythm), this.gen);
+      this.set({ saving: false, notice: `Saved “${saved.name}”.` });
+    } catch (e) {
+      this.set({ saving: false, notice: e instanceof ApiError ? e.message : 'Couldn’t save right now.' });
+    }
+  };
+
+  /** Writes a version to the library. A saved version is replaced, so it never lingers twice. */
+  private async storeVersion(cur: ComposeVersion, name: string, settings: VersionSettings, gen: number): Promise<ComposeVersion> {
+    {
       const id = await this.ensureSongId();
-      const settings = captureSettings(this.engine, cur.settings.keepSingingRhythm);
       const tl = cur.song.timeline;
       const clean = uniqueName(name, this.state.versions.filter((v) => v.key !== cur.key).map((v) => v.name));
       const { arrangement } = await api.saveArrangement(id, {
@@ -637,14 +704,16 @@ export class ComposeController {
         events: resolveEvents(cur.song),
       });
       const saved: ComposeVersion = { ...cur, key: arrangement.id, savedId: arrangement.id, name: arrangement.name, settings };
+      if (gen !== this.gen) return saved;
+      if (cur.savedId && cur.key !== ORIGINAL) void api.deleteArrangement(cur.savedId).catch(() => undefined);
       // Saving "Original" keeps Original and adds a named copy with these settings.
+      const wasActive = this.state.activeKey === cur.key;
       const versions = cur.key === ORIGINAL ? [...this.state.versions, saved] : this.state.versions.map((v) => (v.key === cur.key ? saved : v));
-      this.set({ versions, activeKey: saved.key, saving: false, notice: `Saved “${saved.name}”.` });
-      localStorage.setItem(ACTIVE_KEY(id), saved.key);
-    } catch (e) {
-      this.set({ saving: false, notice: e instanceof ApiError ? e.message : 'Couldn’t save right now.' });
+      this.set({ versions, activeKey: wasActive ? saved.key : this.state.activeKey });
+      if (wasActive) localStorage.setItem(ACTIVE_KEY(id), saved.key);
+      return saved;
     }
-  };
+  }
 
   rename = async (v: ComposeVersion, name: string) => {
     const clean = name.trim().slice(0, 60);

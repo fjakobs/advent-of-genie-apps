@@ -10,7 +10,7 @@ import { detectAttacks } from '../../../../shared/audio/measure';
 import { canonical, EXACT, type PerformancePatch } from '../../../../shared/audio/performance';
 import type { Pcm } from '../../../../shared/audio/wav';
 
-export const RENDER_ENGINE_VERSION = 'caroloke-synth/1';
+export const RENDER_ENGINE_VERSION = 'caroloke-synth/2';
 export const SAMPLE_RATE = 48_000;
 export const TAIL_SEC = 1.5;
 
@@ -176,7 +176,17 @@ export async function captureSong(opts: {
   let repeats = 0;
   for (let i = 1; i < guideNotes.length; i++) if (guideNotes[i]?.midi === guideNotes[i - 1]?.midi) repeats++;
   events.guideRepeatedNotes = repeats;
-  faults.push({ name: 'performance layer', found: opts.patch === EXACT || canonical(opts.patch) === canonical(EXACT), detail: canonical(opts.patch) === canonical(EXACT) ? 'notes are played exactly as written: no phrasing, accents or articulation' : 'expression applied' });
+  const exact = canonical(opts.patch) === canonical(EXACT);
+  const performed = song.arrangement.perform && song.arrangement.perform.style !== 'as-written';
+  faults.push({
+    name: 'performance layer',
+    found: exact && !performed,
+    detail: performed
+      ? `played from a ${song.arrangement.perform?.style} performance plan${exact ? '' : ' plus a tuning patch'}`
+      : exact
+        ? 'notes are played exactly as written: no phrasing, accents or articulation'
+        : 'expression applied',
+  });
 
   const instruments = song.arrangement.tracks.filter((t) => out.notes.some((n) => n.seat === t.seat)).map((t) => `${t.seat}:${mix.seats[t.seat]?.kind ?? t.kind}`);
   const revision = `${opts.songKey}@${scheduleHash}/${await patchHash(opts.patch)}`;

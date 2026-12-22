@@ -6,12 +6,15 @@
  */
 import { add, cmp, le, lt, mul, rat, sub, toNumber, type Rat } from '../core/rational';
 import type { Score } from '../score/types';
+import type { PerformancePlan, PerformStyle } from '../../../../shared/perform/plan';
 import type { PerformanceTimeline, TempoSegment } from '../performance/timeline';
 
 export type InstrumentKind =
   | 'guideFlute'
   | 'musicBox'
   | 'piano'
+  /** Additive concert piano (AudioWorklet, audio/grand.ts). */
+  | 'grand'
   | 'celesta'
   | 'bass'
   | 'cello'
@@ -23,9 +26,42 @@ export type InstrumentKind =
   | 'organ'
   | 'guitar'
   | 'strings'
-  | 'kit';
+  | 'kit'
+  // Live-band voices (K-pop, reggae, calypso, samba, waltz), all synthesized in audio/voices.ts.
+  | 'sawPad'
+  | 'danceBass'
+  | 'glassPluck'
+  | 'steelpan'
+  | 'violins'
+  | 'mutedGuitar'
+  | 'cleanGuitar'
+  | 'cavaquinho'
+  | 'violas'
+  | 'handPerc'
+  // Orchestra voices (audio/orchestra.ts).
+  | 'rhodes'
+  | 'organChapel'
+  | 'organCathedral'
+  | 'organGrand'
+  | 'accordion'
+  | 'accordionBass'
+  | 'harp'
+  | 'nylonGuitar'
+  | 'brushKit'
+  | 'frenchHorn'
+  | 'hornSection'
+  | 'pizzViolin'
+  | 'pizzViola'
+  | 'pizzCello'
+  | 'pizzBass'
+  | 'pizzSection'
+  | 'choirChamber'
+  | 'choirChurch'
+  | 'choirGrand';
 
-export type Seat = 'guide' | 'piano' | 'bass' | 'glock' | 'drum';
+/** The five practice seats, plus three band seats only style arrangements fill. */
+export type Seat = 'guide' | 'piano' | 'bass' | 'glock' | 'drum' | 'lead' | 'rhythm' | 'hand';
+export const ALL_SEATS: readonly Seat[] = ['guide', 'piano', 'bass', 'glock', 'drum', 'lead', 'rhythm', 'hand'];
 
 export const SEAT_NAMES: Record<Seat, string> = {
   guide: 'Guide',
@@ -33,33 +69,85 @@ export const SEAT_NAMES: Record<Seat, string> = {
   bass: 'Bass',
   glock: 'Bells',
   drum: 'Drum',
+  lead: 'Lead',
+  rhythm: 'Rhythm',
+  hand: 'Hand drums',
 };
 
 export const SEAT_SWAPS: Record<Seat, { kind: InstrumentKind; label: string }[]> = {
   guide: [
     { kind: 'guideFlute', label: 'Soft flute' },
+    { kind: 'grand', label: 'Piano' },
     { kind: 'musicBox', label: 'Music box' },
+    { kind: 'celesta', label: 'Celesta' },
   ],
   piano: [
     { kind: 'piano', label: 'Warm piano' },
+    { kind: 'grand', label: 'Concert piano' },
     { kind: 'celesta', label: 'Celesta' },
     { kind: 'organ', label: 'Organ' },
     { kind: 'guitar', label: 'Guitar' },
+    { kind: 'sawPad', label: 'Saw synth' },
+    { kind: 'rhodes', label: 'Electric piano' },
+    { kind: 'organChapel', label: 'Chapel organ' },
+    { kind: 'organCathedral', label: 'Cathedral organ' },
+    { kind: 'organGrand', label: 'Grand organ' },
+    { kind: 'accordion', label: 'Accordion' },
+    { kind: 'harp', label: 'Harp' },
+    { kind: 'nylonGuitar', label: 'Nylon guitar' },
+    { kind: 'choirChamber', label: 'Chamber choir' },
+    { kind: 'choirChurch', label: 'Church choir' },
+    { kind: 'choirGrand', label: 'Grand choir' },
   ],
   bass: [
     { kind: 'bass', label: 'Round bass' },
     { kind: 'cello', label: 'Cello' },
+    { kind: 'danceBass', label: 'Synth bass' },
+    { kind: 'pizzBass', label: 'Pizzicato bass' },
+    { kind: 'pizzCello', label: 'Pizzicato cello' },
+    { kind: 'accordionBass', label: 'Accordion bass' },
   ],
   glock: [
     { kind: 'glockenspiel', label: 'Glockenspiel' },
     { kind: 'tubularBells', label: 'Chimes' },
     { kind: 'strings', label: 'Strings' },
+    { kind: 'celesta', label: 'Celesta' },
+    { kind: 'harp', label: 'Harp' },
+    { kind: 'frenchHorn', label: 'French horn' },
+    { kind: 'hornSection', label: 'Horn section' },
+    { kind: 'choirChamber', label: 'Chamber choir' },
+    { kind: 'choirChurch', label: 'Church choir' },
+    { kind: 'choirGrand', label: 'Grand choir' },
   ],
   drum: [
     { kind: 'frameDrum', label: 'Frame drum' },
     { kind: 'sleighBells', label: 'Sleigh bells' },
     { kind: 'kit', label: 'Drum kit' },
+    { kind: 'brushKit', label: 'Brushed drums' },
   ],
+  lead: [
+    { kind: 'glassPluck', label: 'Glass pluck' },
+    { kind: 'steelpan', label: 'Steelpan' },
+    { kind: 'violins', label: 'Violins' },
+    { kind: 'frenchHorn', label: 'French horn' },
+    { kind: 'hornSection', label: 'Horn section' },
+    { kind: 'accordion', label: 'Accordion' },
+    { kind: 'celesta', label: 'Celesta' },
+    { kind: 'rhodes', label: 'Electric piano' },
+  ],
+  rhythm: [
+    { kind: 'mutedGuitar', label: 'Muted guitar' },
+    { kind: 'cleanGuitar', label: 'Clean guitar' },
+    { kind: 'cavaquinho', label: 'Cavaquinho' },
+    { kind: 'violas', label: 'Violas' },
+    { kind: 'nylonGuitar', label: 'Nylon guitar' },
+    { kind: 'harp', label: 'Harp' },
+    { kind: 'pizzSection', label: 'Pizzicato strings' },
+    { kind: 'pizzViolin', label: 'Pizzicato violin' },
+    { kind: 'pizzViola', label: 'Pizzicato viola' },
+    { kind: 'accordion', label: 'Accordion' },
+  ],
+  hand: [{ kind: 'handPerc', label: 'Hand percussion' }],
 };
 
 export interface ArrangedEvent {
@@ -77,6 +165,10 @@ export interface ArrangedEvent {
   generated: boolean;
   /** Written accompaniment note identical to a guide note; silent when the guide is off. */
   doublesGuide?: boolean;
+  /** Playing technique for the voice (strum direction, mute, bowing, roll, echo…). */
+  tech?: string;
+  /** Tempo-synced echo delay in score seconds (lead notes marked 'echo'). */
+  echo?: number;
 }
 
 export interface Track {
@@ -98,6 +190,16 @@ export interface Arrangement {
   tracks: Track[];
   /** Chord labels in performance order (written or derived). */
   chordTrack: { t: number; end: number; rootPc: number; text: string }[];
+  /** Form sections of a style arrangement (score seconds), for the stage and section jumps. */
+  sections?: { name: string; start: number; end: number }[];
+  /** Bass and chords duck briefly under each kick. */
+  duck?: boolean;
+  /** Style arrangement that made these tracks (drives the stage look). */
+  style?: string;
+  /** Room the performance is heard in (default: the band hall). */
+  room?: 'hall' | 'studio';
+  /** Melody-only songs: the performance style and plan these tracks were played from. */
+  perform?: { style: PerformStyle; plan: PerformancePlan };
 }
 
 export function qToSec(tempo: TempoSegment[], q: Rat): number {
@@ -137,7 +239,7 @@ const MAJOR_DEGREES: { offset: number; quality: 'maj' | 'min'; pref: number; nam
 const PC_NAMES_FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 /** Simple diatonic harmonizer, one chord per bar, used only when no chord symbols are written. */
-function deriveChords(score: Score, tl: PerformanceTimeline): PerformanceTimeline['chords'] {
+export function deriveChords(score: Score, tl: PerformanceTimeline): PerformanceTimeline['chords'] {
   const fifths = score.measures[0]?.keyFifths ?? 0;
   const tonic = (((fifths * 7) % 12) + 12) % 12;
   const melodyEvents = tl.events.filter((e) => e.partId === tl.melody.partId && e.voice === tl.melody.voice);

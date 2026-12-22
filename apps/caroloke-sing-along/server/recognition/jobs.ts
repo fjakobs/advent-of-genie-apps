@@ -3,7 +3,7 @@
  * stale job can never replace a newer scan. Results expire after 45 minutes.
  */
 import { randomUUID } from 'node:crypto';
-import type { ScanResult, ScanState } from './pipeline';
+import type { ScanResult, ScanState, ScanStep } from './pipeline';
 
 export type JobStatus = 'running' | 'done' | 'failed' | 'cancelled';
 
@@ -14,6 +14,9 @@ export interface Job {
   status: JobStatus;
   message: string;
   fraction: number;
+  /** Current reading step and when it started (ms), for the progress screen. */
+  step: ScanStep | null;
+  stepStartedAt: number;
   abort: AbortController;
   result: (ScanResult & { state: ScanState }) | null;
   error: { code: string; message: string; recapture?: { page: number; code: string; message: string }[] } | null;
@@ -40,7 +43,7 @@ export function createJob(owner: string, sources: Job['sources']): Job {
       j.message = 'Replaced by a newer scan';
     }
   }
-  const job: Job = { id: randomUUID(), owner, createdAt: Date.now(), status: 'running', message: 'Starting', fraction: 0, abort: new AbortController(), result: null, error: null, sources, busy: false };
+  const job: Job = { id: randomUUID(), owner, createdAt: Date.now(), status: 'running', message: 'Starting', fraction: 0, step: null, stepStartedAt: Date.now(), abort: new AbortController(), result: null, error: null, sources, busy: false };
   jobs.set(job.id, job);
   return job;
 }

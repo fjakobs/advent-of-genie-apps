@@ -1,0 +1,99 @@
+Caroloke • Winter listening room • Genie App Builder prompt
+
+Implement this update in the existing Caroloke project. Read CAROLOKE.md, inspect the current routes, data and tests and preserve work already implemented. This kit supersedes the earlier visual direction for all five screens. Keep the existing Advent header and configured day, authentication, user libraries, score revisions, automatic model routing, fully synthesized sound engine and audio evaluation. Work incrementally. Verify a playable Stage before changing the other views.
+
+Design direction
+
+Aim for the warmth of a winter record shop. Match the five PNGs in screens/ for layout and visual character. Use original screen-printed album designs, recognizable instruments, quiet winter light and crisp adult typography. Keep the fun in hearing a change immediately, tapping a part or flipping between takes. Retire animal characters, plush textures, novelty fonts, bouncing controls, points, badges and decorative holiday borders.
+
+Copy art/ into the app's local static assets preserving paths. Load the provided files directly. The screens/ files are references only. Build controls, text, timing, pitch markers and selection outlines as live components. Never ship a screenshot as an interface. Respect real song data and current app capabilities over illustrative labels, times, day numbers or instruments in these images.
+
+Use an ivory #FCF4E7 canvas, ink #082630, spruce #166551, vermilion #D4361D and a little gold #E7A835. Keep grain confined to illustrations. Use the existing modern sans with German glyph support, medium controls, bold headings, sentence case and tabular times. Use 1px rules, 8–12px corners, restrained shadows, 44px minimum tap targets, and a visible focus ring. Keep text contrast accessible. Use red for playback, the current syllable and primary actions. Keep layouts fluid with no tall empty panels.
+
+Assets and placement
+
+• art/songbook.webp is a text-free banner. Keep the skyline at right, layer live copy at left with a dark fade. On phones crop from the right and shorten the banner. Reuse an art detail sparingly in Presets.
+• art/stage.webp is an empty 3:1 room. Anchor the background at bottom center. Overlay transparent art/band/ instruments as separate interactive layers. Stand them on the red floor with their bases at about 90% of the scene height. At desktop width use approximate x centers 22%, 37%, 51%, 64%, 78% for flute, piano, bass, vibraphone and drums. Limit width per slot, preserve aspect ratios and add a subtle contact shadow. For a shallower viewport crop the top of the room and scale the instruments separately. On phones fit the current ensemble across the available width with an accessible Band sheet.
+• art/covers/ contains five song illustrations and six style sleeves. Assign tree, chapel, bells, ships and star to their matching songs. Keep a stable choice for other imports. art/styles/ contains four small chat shortcuts. Use covers at thumbnail sizes. For larger Remix and Compare panels combine the room with the featured synth, guitar, violin or percussion layer and a restrained color wash. Keep labels and A/B markers in HTML. Omit the decorative bar lettering in the chat mockup. Art files are independent of instrument availability. Only offer implemented voices.
+• art/index.json lists paths and native dimensions. All runtime images must load locally. No image generation or external calls during ordinary browsing. Avoid re-rendering the entire page on each note.
+
+1 • My Songbook at /
+
+Replace the large photo-upload landing panel. At desktop width show the compact header, title with Add songs, a wide shallow illustrated banner, search and filter controls, and five covers across. At 1366 × 768 keep the first row's titles in view. Use a compact banner on short screens. Show two covers across on a phone. Keep search visible. The small list toggle switches to a dense, sortable list for large collections.
+
+First visit offers Play O Tannenbaum from the built-in lesson. Returning users see Continue singing with the actual last song, version and line. Resume cues that phrase with the correct count-in. Once complete offer Play again. Only show real data. Demo scores that still require recognition must say so.
+
+Give each song a collectible cover with a distinct central object. Use local artwork selected deterministically, let users change it or choose their scan. Tap the cover to open the stage. Heart toggles favorite. The separate menu offers rename, change cover, versions, view source, print and remove with undo. Make each a separate accessible target. Keep the actual page scans and source credits in song details.
+
+One entry per imported score with Original and named arrangements nested inside. Distinguish same-title editions by source or edition subtitle. The practice edition and the 1901 scan must remain distinct. Show Original or an accurate version count. Preserve the last selected version, key, speed, guide, mix and phrase per song. Preserve filter and scroll on return. Search by song, edition and arrangement name, case and accent insensitive, including German transliterations. Offer All songs, Favorites and Imports, plus language and recent/title sort in list view. Add Select for batch favorite, collection assignment and removal with count, confirmation and undo. Respect signed-in ownership for every operation. Keep built-in originals recoverable.
+
+2 • Add songs
+
+Open one sheet for camera, photos, PDFs and MusicXML/MXL. Keep the existing crop, reorder, correction and review features. Support multi-select and desktop drop. For several files show a thumbnail tray with an explicit choice between separate songs and pages of one song. Allow regrouping before processing. Default a multi-page PDF to one score. Each independent MusicXML file is a song. Show the song count before starting recognition.
+
+Support the Caroloke-28-Christmas-Scans.zip format with manifest.json and nested Deutsch/English JPEG paths. Validate paths, types, declared checksums, expanded size and file count before use. Preserve titles, language and credits. Treat each manifest record as one candidate. Let me select a subset before any paid recognition. Never feed an answer key to the recognizer. Use a stable content fingerprint to flag repeat uploads, offer Open existing or Import separately, and never merge by title alone.
+
+Imports shows a small progress count and individual queued, reading, review, ready or failed states. Limit concurrent jobs, allow cancellation, retry only failed items, and restore status after refresh. A bad scan must not block other songs. Let me keep singing during an import. A completed job never steals focus or starts playback.
+
+3 • Sing Along at /sing
+
+Match 02-Stage.png. Fill the space below the header. Upper half is one winter concert scene with Songbook on the left, live song title and version selector centered, Remix on the right. Lower half is quiet ivory paper with the pitch path, current line, next line, timeline and transport. Remove the repeated page heading, Added badges, settings glyphs over every instrument, permanent instructions and footer from play. Keep essential controls visible without scrolling.
+
+Make the instruments themselves the mixer. Tap to mute or restore, reveal names and part controls on focus or hover and expose volume, solo and swap in Band. Show a mute symbol and reduced contrast when silent. Trigger tiny key glints, struck-bar highlights, a pluck on the strings or a cymbal accent from the actual scheduled events. Use lightweight vector overlays over the static art, with a quiet pulse for other voices. Do not bounce the whole scene. Indicate the count-in on the pitch rail. Let the final note settle before offering Replay or Next song. Preserve reduced motion and keyboard access.
+
+Use one large red Play/Pause, previous and next phrase, Loop, Guide and Practice. Practice contains first note, Teach me this line, key, speed, count-in and source access. Lyrics use normal spelling with continuous syllable highlighting inside words. Use the actual note positions and syllable durations to align the gold star, pitch bars and fill. Preserve ties, melismas, rests and repeated occurrences. Fit phrases at whole-word boundaries before playback. Never strand “baum” on its own row or shift the active text while singing. Preview the next line quietly. Derive time and progress from the score. The screenshot's numbers are illustrative.
+
+03 • Remix chat
+
+Open from the Stage without restarting playback. Split only the upper scenery between a live band and chat. Keep the full-width karaoke, pitch markers and transport anchored below. The artwork switches to the new palette and active instruments only once the take is ready. Allow all parts to remain accessible in the mixer. Keep the latest message and input visible, scroll older experiments inside the conversation. On mobile alternate compact band and chat above the transport. Keep the input above the virtual keyboard.
+
+Use four illustrated shortcuts, K-Pop, Reggae, Samba and Waltz. Allow scrolling to more and pinning personal favorites. One tap auditions the current phrase in that style using the existing style route. Reuse an identical resolved take immediately. Let users also type a free request without picking a tile. Show a small scope selector for Whole song, This line or a real section. Previewing a line does not implicitly limit a whole-song edit.
+
+Treat each successful musical change as a reversible take based on the selected take. Show one short description of the audible difference and a playable result in the chat. Label the button for the first affected passage, e.g. Hear chorus or Hear line 3. Include Compare, Undo and Save preset. Put Save version and Use as starting point in the take menu. Let users play an older result and branch from it without losing later ideas. Mark the current take clearly. Keep a draft per song and restore it when switching back.
+
+Show three short contextual follow-ups such as “More bounce”, “Drop the drums” and “Try it as samba”. Replace suggestions as the music evolves. Let users type @ to select a preset by name, or choose one through Presets. Resolve “like the last one, but quieter” against the selected branch. Ask briefly if the target is ambiguous. A chat question alone changes nothing.
+
+Example session to make work end to end
+- “Give it a big K-pop chorus.” Build a contrast between verse and chorus. On the practice edition use the final A for the lift.
+- “Keep that beat, soften the drums and lose the bells.” Preserve the groove and change only those parts. If bells were absent, say so.
+- “Now give me a reggae alternative with the same singing rhythm.” Preserve the vocal timeline and pin the previous take as A.
+- “Use the bass from B under A’s chorus.” Create a separate take adapting the bass style to A’s chords and meter. Leave both parents intact.
+- “Save that sound as Snow Club.” Save the selected style preset and offer Try on another song.
+
+Use the current router. Explicit new style buttons go to music.arrange directly. Free text starts with chat.turn, with typed local edits for small changes and delegation for structural work. Reuse band.select where appropriate. No new vision calls. Validate every plan against the score, lock state and instrument registry. Keep the previous take playable during generation. Show progress and Cancel. Ignore stale results after switching songs, edits or cancellation. Keep failures retryable without losing chat. No inference for local controls, saved take replay, comparison or preset management.
+
+04 • Compare takes
+
+Default A to the parent or Original, B to the new take. Tap either name to choose another take of this score. Show the pair as miniature stages. The audible choice has a warm outline and a pause icon. Use one audio transport. Switch at the next phrase boundary while looping, or tap the other play icon to hear that same line immediately from its beginning. Match by source phrase and occurrence ID across tempo and meter changes. Keep the guide setting consistent and avoid loudness jumps. Offer automatic alternation A then B. Support keyboard A/B outside text fields.
+
+Keep A or Keep B returns to chat with the chosen draft active. Preserve the other take. Swap exchanges the slots without changing the sounding take. Back restores the pre-comparison state. Offer Save version for an exact, named performance under this song. Never overwrite Original.
+
+05 • My presets
+
+Give Presets its own screen with return to chat, search, All, Favorites, Built-in and Mine filters, and recent/name sort. Use reusable illustrated sleeves. Start with First Snow, Island Christmas, Vienna Lights, Rio Bells and Steel & Snow where supported. Midnight Jazz is an illustrative suggestion. Only expose playable presets.
+
+Selecting a cover opens details with name, style, tempo policy, Keep my singing rhythm, and two or three meaningful live controls. Energy changes accent and density within validated limits. Drums and Strings control existing parts with smooth ramps. Adapt labels to the actual ensemble. Selecting a card never starts generation. Preview auditions the selected song and phrase. Use preset adopts that preview as a reversible draft without a second generation. Provide a song picker beside Try on for testing another imported song. Preserve the prior song's draft. Mobile uses a two-column grid and a details sheet.
+
+Save preset opens a lightweight naming sheet with a suggested name, cover, style and editable summary of what carries over. New preset starts from the active take or a built-in. Support favorite, pin to shortcuts, rename, duplicate, update, save as copy, delete and undo. Built-ins can be copied. Confirm replacement when names collide. Make pending edits visible. Keep private user data isolated.
+
+A preset is a reusable recipe. Persist a versioned ID, owner, name, artwork key, style, groove, instrumentation, mix, expressive settings, section roles, tempo policy and rhythm-lock preference. Exclude source lyrics, original photo, melody, chord sequence, absolute timestamps, chat and score-specific IDs. Preserve the target key and vocal range by default. An explicit target lock wins over a preset. Adapt missing sections to the destination and tell the singer what changed. A new song may require arrangement generation. Cache the result by score revision, preset revision, scope and effective locks.
+
+A saved version is a reproducible performance for one song. Store the resolved arrangement, score revision, vocal mapping, synthesis settings, mix and seed. Editing or deleting a preset cannot change prior versions. Reopening them must work with AI disabled.
+
+Acceptance checks • run and report expected, observed and pass/fail/untested
+1. Run the chat sequence. Verify branch ancestry, correct scope, supported patches, undo, song switching and stale response handling.
+2. Alternate a 3/4 original and a 4/4 take on the final repeated phrase for 20 switches. Verify no double playback, correct lyric occurrence, no accumulated drift and visible sync within 50 ms. With rhythm lock on verify all vocal onsets and durations match.
+3. Save Snow Club and apply it to a different carol. Verify the second song retains its own pitches and words. Confirm Preview then Use incurs at most one successful generation. Update and delete the preset, reload and verify the saved performance is unchanged.
+4. Test duplicate names, failed saves, built-in copies, ownership denial, an unavailable gateway and keyboard navigation. At 390 × 844 and 1440 × 900 verify chat, sliders and controls remain reachable and lyrics never break inside a word.
+5. Exercise the existing audio evaluation hooks on the practice song if sound or arrangement logic changes. Capture real screenshots of all three screens, compare to references and fix issues. Report what actually worked and update CAROLOKE.md.
+
+
+Acceptance • run and report observed results
+
+- Import the 28-song pack if available or use a labeled fixture. Verify 12 German and 16 English entries. Repeat import without duplicates. Import three pages as one score, fail one unrelated file, refresh, then retry it without reprocessing successes.
+- Find “Glöckchen” with “gloeckchen”. Favorite two songs, save two mixes under one, switch away, reload and resume the correct version and phrase. Removing a mix must preserve Original. Test isolation between users.
+- Open Remix mid-line. Measure identical lyric positions before and after on desktop. Test long German words, keyboard navigation, 44 px touch targets, visible focus, contrast and reduced motion. Check 390 × 844, 1366 × 768 and 1440 × 900. On compact displays shrink scenery before lyrics.
+- Recheck the practice score at 96 BPM, 46 attacks and 22.5 seconds excluding count-in and tail. Test guide mute, seek, 20 loops and repeated song switches. Check foreground lyric sync within 50 ms. No second transport, stuck voices or AI calls on playback.
+- Capture the real Songbook, Stage and Remix views on desktop and phone, compare visually with the references and fix discrepancies. Report pass, fail or untested with evidence and any remaining gaps. Update CAROLOKE.md.
+
+Check all five screens against the supplied references. Validate local image loading, no overlapping instrument targets and clean transport placement at short desktop heights. Report real test results separately from design previews.
