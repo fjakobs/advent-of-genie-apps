@@ -1,0 +1,14 @@
+packages:
+  - '.'
+
+overrides:
+  vite: 8.4.1
+
+allowBuilds:
+  '@ast-grep/napi': set this to true or false
+  '@databricks/appkit': set this to true or false
+  '@databricks/appkit-ui': set this to true or false
+  esbuild: true
+  gl: false
+  protobufjs: set this to true or false
+  sharp: false

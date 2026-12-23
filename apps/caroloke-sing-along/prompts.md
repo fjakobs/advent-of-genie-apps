@@ -1,4 +1,4 @@
-# Caroloke Sing-Along — Prompts
+# MerryMix — Prompts
 
 Everything typed into Genie app builder while building `app-di79`, in order. The full chat, including the builder's replies and tool calls, is in [`conversation.json`](conversation.json).
 
@@ -1129,3 +1129,15 @@ Move on to the 8-bit Christmas voices
 ### 2026-12-22 14:59 UTC
 
 i did like the bars that visualized the notes before. bring them back and combine it with the caraoke dots
+
+### 2026-12-22 15:10 UTC
+
+resume with the 8bit voices and preset
+
+### 2026-12-23 10:53 UTC
+
+Make the 8-bit flute sound more retro
+
+### 2026-12-23 11:00 UTC
+
+improve instrucments. yu might have to re-create some

@@ -24,7 +24,7 @@ resources:
   postgres_projects:
     db:
       project_id: ${var.lakebase_project_id}
-      display_name: Advent of Genie Apps · Caroloke Sing-Along
+      display_name: Advent of Genie Apps · MerryMix
       pg_version: 17
       # Scale to zero: suspend compute after 5 idle minutes; resumes on the next connection.
       default_endpoint_settings:
@@ -35,7 +35,7 @@ resources:
   apps:
     app:
       name: ${var.app_name}
-      description: Caroloke, a Christmas carol sing-along with AI-recognised sheet music and arrangements (Advent of Genie Apps)
+      description: MerryMix, a Christmas carol sing-along with AI-recognised sheet music and arrangements (Advent of Genie Apps)
       source_code_path: .
       # The AI Gateway calls (system.ai.* models) run as the signed-in user with
       # the forwarded user token.

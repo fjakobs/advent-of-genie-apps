@@ -1,0 +1,11 @@
+# Local credentials and project links must never be uploaded.
+.env*
+!.env.example
+.neon
+.vercel/
+node_modules/
+client/dist/
+dist/
+conversation.json
+prompts.md
+attachments/
