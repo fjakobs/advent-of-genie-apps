@@ -428,7 +428,8 @@ const RANKS: Record<string, Rank> = {
   trumpet8: { mult: 1, harm: [1, 0.9, 0.8, 0.72, 0.62, 0.55, 0.46, 0.4, 0.33, 0.28, 0.22, 0.18, 0.14, 0.1], speech: 0.02, chiff: 0.02, lp: 2800 },
 };
 const REGISTRATION: Record<'organChapel' | 'organCathedral' | 'organGrand', Record<string, number>> = {
-  organChapel: { flute8: 0.75, principal8: 0.3, octave4: 0.16 },
+  // A chapel organ's voice is its 8' Principal; the flute only rounds it (a flute-led mix reads as a Hammond).
+  organChapel: { principal8: 0.6, flute8: 0.42, octave4: 0.24 },
   organCathedral: { bourdon16: 0.32, principal8: 0.62, flute8: 0.38, octave4: 0.38, superOctave2: 0.16 },
   organGrand: {
     bourdon16: 0.36,
@@ -504,7 +505,7 @@ export function cathedral(ctx: BaseAudioContext, dest: AudioNode): GainNode {
   const pre = ctx.createDelay(0.2);
   pre.delayTime.value = ORCH_OPTIONS.cathedralPreDelay;
   // Keep low end out of the tail so bass pedals never muddy the mix.
-  const hp = biquad(ctx, 'highpass', 240, 0.6);
+  const hp = biquad(ctx, 'highpass', 170, 0.6);
   const conv = ctx.createConvolver();
   conv.normalize = false;
   conv.buffer = cathedralIr(ctx);
@@ -533,9 +534,13 @@ function organ(
   sum.connect(hp).connect(vca);
   // A post-fader send into the shared cathedral tail.
   const send = ctx.createGain();
-  send.gain.value = kind === 'organChapel' ? 0.6 : 1;
+  send.gain.value = kind === 'organChapel' ? 0.95 : 1;
   vca.connect(send).connect(cathedral(ctx, dest));
-  const rel = when + Math.max(0.06, dur);
+  // Tracker action and wind: each key of a chord speaks, and lets go, a few milliseconds apart.
+  const keyIn = hash01(midi * 3 + Math.round(when * 50), 5) * 0.018;
+  const keyOut = (hash01(midi * 5 + Math.round(when * 50), 9) - 0.3) * 0.04;
+  when += keyIn;
+  const rel = when + Math.max(0.06, dur + keyOut);
   for (const [name, level] of Object.entries(reg)) {
     const r = RANKS[name];
     if (!r) continue;
@@ -558,7 +563,8 @@ function organ(
     g.gain.linearRampToValueAtTime(lv * 0.6, when + speech * 0.4);
     g.gain.setTargetAtTime(lv, when + speech * 0.4, speech * 0.5);
     g.gain.setValueAtTime(lv, rel);
-    g.gain.setTargetAtTime(0, rel, 0.045 + speech * 0.4);
+    // Pallet closes, the pipe's air column dies away over tens of milliseconds (the room carries on).
+    g.gain.setTargetAtTime(0, rel, 0.06 + speech * 0.5);
     let node: AudioNode = o;
     if (r.lp) {
       const lp = biquad(ctx, 'lowpass', r.lp, 0.7);
@@ -574,8 +580,8 @@ function organ(
   const air = noiseSource(ctx, when);
   const ag = ctx.createGain();
   ag.gain.setValueAtTime(0, when);
-  ag.gain.linearRampToValueAtTime(0.004, when + 0.05);
-  ag.gain.setValueAtTime(0.004, rel);
+  ag.gain.linearRampToValueAtTime(0.006, when + 0.05);
+  ag.gain.setValueAtTime(0.006, rel);
   ag.gain.setTargetAtTime(0, rel, 0.05);
   air.connect(biquad(ctx, 'bandpass', clamp(hz(midi) * 6, 800, 6000), 1.5)).connect(ag).connect(sum);
   srcs.push(air);
@@ -678,35 +684,41 @@ function harp(ctx: BaseAudioContext, vca: GainNode, midi: number, vel: number, w
   const t60 = clamp(7 - (midi - 36) * 0.12, 1.2, 7);
   const model: Guide = {
     t60,
-    damp: clamp(0.06 + (84 - midi) * 0.002, 0.04, 0.16),
-    bright: 0.35 + layer * 0.2,
-    pick: 0.5 - layer * 0.06, // harpists pluck near the middle: round, few even harmonics
-    grit: 0.04,
+    damp: clamp(0.05 + (84 - midi) * 0.0008, 0.04, 0.09),
+    bright: 0.45 + layer * 0.17,
+    // Plucked with the finger pad a little off the middle: round, but never the hollow dead-centre tone.
+    pick: 0.41 - layer * 0.05 + (vary(shape, 4) - 0.5) * 0.04,
+    grit: 0.1,
     seconds: Math.min(6, t60 * 0.9),
   };
-  const buf = guideBuffer(ctx, `harp:${midi}:${layer}`, f, model, midi * 31 + layer);
-  const body = biquad(ctx, 'peaking', 190, 1.1, 4);
-  const body2 = biquad(ctx, 'peaking', 430, 1.4, 2.5);
-  const hp = biquad(ctx, 'highpass', 55, 0.7);
-  const air = biquad(ctx, 'lowpass', 4200 + 3000 * vn, 0.5);
+  const buf = guideBuffer(ctx, `harp2:${midi}:${layer}:${Math.round(model.pick * 100)}`, f, model, midi * 31 + layer);
+  // A harp's long soundboard is broad and light: no guitar air-boom, a gentle mid lift and a bright shimmer.
+  const body = biquad(ctx, 'peaking', 320, 0.7, 2.5);
+  const body2 = biquad(ctx, 'peaking', 1500, 0.9, 2.5);
+  const hp = biquad(ctx, 'highpass', 80, 0.7);
+  const air = biquad(ctx, 'lowpass', 5500 + 3500 * vn, 0.5);
   body.connect(body2).connect(hp).connect(air).connect(vca);
   const srcs: AudioScheduledSourceNode[] = [playBuffer(ctx, buf, body, when, (vary(shape, 1) - 0.5) * 2)];
   // Sympathetic: the octave string rings very quietly.
   if (midi + 12 <= 103) {
     const sb = guideBuffer(ctx, `harp:${midi + 12}:0`, hz(midi + 12), { ...model, t60: t60 * 0.8, bright: 0.3, pick: 0.5, seconds: Math.min(5, t60 * 0.7) }, midi * 31 + 7);
     const sg = ctx.createGain();
-    sg.gain.value = 0.05;
+    sg.gain.value = 0.08;
     const s = ctx.createBufferSource();
     s.buffer = sb;
     s.connect(sg).connect(body);
     s.start(when + 0.03);
     srcs.push(s);
   }
+
+  // The finger pad leaving the gut string: a soft, quick brush of contact noise.
+  srcs.push(burst(ctx, body, when, 'bandpass', Math.min(6000, f * 6), 0.9, 0.05 * vn, 0.005));
   const g = vca.gain;
   const peak = 0.22 * Math.pow(vn, 1.1);
   g.setValueAtTime(peak, when);
   // Strings ring past the written length; 'damp' stops them with the palm.
   const damp = shape?.tech === 'damp' || shape?.tech === 'mute';
+  // Harpists rarely damp: strings ring on through the next notes.
   const rel = when + Math.max(0.05, dur) + (damp ? 0 : 0.8);
   const relT = damp ? 0.05 : 0.5;
   g.setValueAtTime(peak, rel);
@@ -775,7 +787,8 @@ function brushKit(ctx: BaseAudioContext, vca: GainNode, key: number, vel: number
   const out = ctx.createGain();
   out.connect(vca);
   const metal = (base: number, hpf: number, level: number, decay: number) => {
-    const ratios = [2, 3, 4.16, 5.43, 6.79, 8.21];
+    // Dense, inharmonic partials (no two related) plus a noise wash: a cymbal shimmers, it never sings a pitch.
+    const ratios = [2, 2.37, 3, 3.61, 4.16, 4.89, 5.43, 6.11, 6.79, 7.53, 8.21, 9.07];
     const bp = biquad(ctx, 'highpass', hpf, 0.7);
     const eg = ctx.createGain();
     eg.gain.setValueAtTime(0, when);
@@ -787,12 +800,13 @@ function brushKit(ctx: BaseAudioContext, vca: GainNode, key: number, vel: number
       o.type = 'square';
       o.frequency.value = base * q * (1 + (r(q * 10) - 0.5) * 0.01);
       const og = ctx.createGain();
-      og.gain.value = 0.16;
+      og.gain.value = 0.09;
       o.connect(og).connect(bp);
       o.start(when);
       o.stop(when + decay * 8 + 0.05);
       srcs.push(o);
     }
+    srcs.push(burst(ctx, out, when, 'highpass', hpf * 1.2, 0.5, level * 0.9, decay * 0.8, 0.002));
   };
   let end = when + 0.5;
   switch (key) {
@@ -800,8 +814,8 @@ function brushKit(ctx: BaseAudioContext, vca: GainNode, key: number, vel: number
       // Sweep: the brush circles the head; band centre and pressure move with the circle.
       const len = Math.max(0.25, dur);
       const n = noiseSource(ctx, when);
-      const bp = biquad(ctx, 'bandpass', 2600 + r(1) * 600, 0.9);
-      const hp = biquad(ctx, 'highpass', 800, 0.6);
+      const bp = biquad(ctx, 'bandpass', 2300 + r(1) * 600, 0.7);
+      const hp = biquad(ctx, 'highpass', 700, 0.6);
       const pg = ctx.createGain();
       const lvl = 0.05 * (0.5 + 0.5 * vn) * (0.85 + r(2) * 0.3);
       pg.gain.setValueAtTime(0, when);
@@ -815,33 +829,72 @@ function brushKit(ctx: BaseAudioContext, vca: GainNode, key: number, vel: number
       const pres = ctx.createGain();
       pres.gain.value = lvl * 0.35;
       circle.connect(pres).connect(pg.gain);
+      // Friction: bristles catch and release on the coated head, so the hiss is grainy and uneven.
+      const grain = noiseSource(ctx, when);
+      const grf = biquad(ctx, 'lowpass', 28 + r(4) * 12, 0.7);
+      const grg = ctx.createGain();
+      grg.gain.value = lvl * 2.2;
+      grain.connect(grf).connect(grg).connect(pg.gain);
+      // ...and at the scale of single bristles: fast, fine flutter in the friction noise.
+      const fine = biquad(ctx, 'bandpass', 220 + r(5) * 120, 0.5);
+      const fg = ctx.createGain();
+      fg.gain.value = lvl * 1.6;
+      grain.connect(fine).connect(fg).connect(pg.gain);
+      // A brighter crackle of individual wires on top.
+      const crk = ctx.createGain();
+      crk.gain.value = 0.35;
+      n.connect(biquad(ctx, 'highpass', 6000, 0.7)).connect(crk).connect(pg);
+      // The snares underneath answer the pressure faintly.
+      const sz = ctx.createGain();
+      sz.gain.value = 0.3;
+      n.connect(biquad(ctx, 'bandpass', 4200, 1.2)).connect(sz).connect(pg);
       n.connect(hp).connect(bp).connect(pg).connect(out);
       n.stop(when + len + 0.05);
+      grain.stop(when + len + 0.05);
       circle.stop(when + len + 0.05);
-      srcs.push(circle, n);
+      srcs.push(circle, grain, n);
       end = when + len + 0.05;
       break;
     }
     case 38:
     case 40:
     case 37: {
-      // Tap / accent / rim click with the brush wires.
+      // Tap / accent / rim click. A brush is dozens of wires: they land as a spray of tiny impacts over a few
+      // milliseconds, the coated head rings briefly, and the snare wires underneath rattle.
       const accent = key === 40;
       const lv = (accent ? 0.34 : 0.2) * vn * (0.88 + r(1) * 0.24);
-      srcs.push(burst(ctx, out, when, 'bandpass', (key === 37 ? 4800 : 3400) * (0.85 + r(2) * 0.3), 0.8, lv, accent ? 0.05 : 0.028, 0.0015));
-      srcs.push(burst(ctx, out, when, 'highpass', 5000, 0.5, lv * 0.4, accent ? 0.09 : 0.04, 0.002));
+      const spread = (accent ? 0.009 : 0.006) * (0.7 + r(2) * 0.6);
+      for (let w = 0; w < 6; w++) {
+        const t = when + spread * Math.pow(r(10 + w), 1.5);
+        const f = (key === 37 ? 5200 : 3800) * (0.6 + r(20 + w) * 0.9);
+        srcs.push(burst(ctx, out, t, 'bandpass', f, 1.1, lv * (0.35 + r(30 + w) * 0.45), 0.004 + r(40 + w) * 0.006, 0.0005));
+      }
       if (key !== 37) {
-        const m = ctx.createOscillator();
-        m.type = 'triangle';
-        m.frequency.setValueAtTime(205 * (0.97 + r(3) * 0.06), when);
-        m.frequency.exponentialRampToValueAtTime(170, when + 0.08);
-        const mg = ctx.createGain();
-        mg.gain.setValueAtTime(lv * 0.5, when);
-        mg.gain.setTargetAtTime(0, when + 0.003, 0.035);
-        m.connect(mg).connect(out);
-        m.start(when);
-        m.stop(when + 0.35);
-        srcs.push(m);
+        // Head: a few inharmonic membrane modes, heavily damped by the brush resting on it.
+        const modes: [number, number][] = [[182, 1], [291, 0.55], [398, 0.35], [504, 0.2]];
+        const hg = ctx.createGain();
+        hg.gain.value = lv * 0.12; // felt more than heard: the wires and snares carry the stroke
+        hg.connect(out);
+        const tune = 0.96 + r(3) * 0.08;
+        for (const [mf, ma] of modes) {
+          const o = sine(ctx, mf * tune, when);
+          const og = ctx.createGain();
+          og.gain.setValueAtTime(ma, when);
+          og.gain.setTargetAtTime(0, when + 0.002, 0.03 * (accent ? 1.4 : 1) / Math.sqrt(ma + 0.5));
+          o.connect(og).connect(hg);
+          o.stop(when + 0.3);
+          srcs.push(o);
+        }
+        // Snare wires: a buzzy, slightly delayed rattle that outlasts the head.
+        const sn = noiseSource(ctx, when + 0.003);
+        const sg = ctx.createGain();
+        const slv = lv * (accent ? 0.7 : 0.5);
+        sg.gain.setValueAtTime(0, when + 0.003);
+        sg.gain.linearRampToValueAtTime(slv, when + 0.008);
+        sg.gain.setTargetAtTime(0, when + 0.008, accent ? 0.075 : 0.05);
+        sn.connect(biquad(ctx, 'bandpass', 3200 + r(4) * 900, 0.6)).connect(sg).connect(out);
+        sn.stop(when + 0.5);
+        srcs.push(sn);
       }
       end = when + 0.45;
       break;
@@ -959,7 +1012,9 @@ const PIZZ: Record<PizzInst, { t60: number; damp: number; body: [number, number,
   viola: { t60: 0.5, damp: 0.3, body: [[230, 2, 4], [420, 2, 2], [2000, 1.2, 2]], lp: 5200, level: 0.36 },
   cello: { t60: 0.9, damp: 0.33, body: [[110, 2, 4], [230, 2, 3], [600, 1.5, 2]], lp: 3800, level: 0.42 },
   // The bass reads as a string through its wiry mid (600–1200 Hz), not its boom.
-  bass: { t60: 1.5, damp: 0.2, body: [[70, 2, 2], [140, 2, 2], [450, 1.5, 3], [900, 1.4, 4]], lp: 3400, level: 0.5 },
+  // A double bass body barely radiates its fundamental: the note is heard through harmonics 2–4 and a
+  // woody 200–500 Hz bloom, with a short, thumpy tail — a boomy sub-bass is what makes it a synth.
+  bass: { t60: 0.85, damp: 0.14, body: [[45, 0.7, -9], [115, 1.4, 2], [240, 1.3, 4], [520, 1.5, 2.5], [1100, 1.3, 3]], lp: 3400, level: 0.6 },
 };
 const pizzFor = (midi: number): PizzInst => (midi < 43 ? 'bass' : midi < 55 ? 'cello' : midi < 67 ? 'viola' : 'violin');
 
@@ -981,26 +1036,41 @@ function pizzicato(ctx: BaseAudioContext, vca: GainNode, kind: InstrumentKind, m
   const srcs: AudioScheduledSourceNode[] = [];
   const players = kind === 'pizzSection' ? (qualityOf(ctx) === 'low' ? 2 : 3) : 1;
   const f = hz(midi);
+  // Where and how hard the finger takes the string changes a little every note (three cached takes).
+  const pv = Math.floor(vary(shape, 40) * 3);
   for (let p = 0; p < players; p++) {
     const model: Guide = {
       t60: spec.t60 * (1 - p * 0.08),
       damp: spec.damp,
-      bright: (inst === 'bass' ? 0.5 : 0.42) + layer * 0.2,
-      pick: 0.22 + p * 0.04, // plucked over the fingerboard, each player a little differently
-      grit: 0.05,
+      // The bass is plucked with the side of the finger: a fat, mid-heavy pluck, never a bright snap.
+      bright: (inst === 'bass' ? 0.34 + pv * 0.04 : 0.42) + layer * (inst === 'bass' ? 0.12 : 0.2),
+      pick: (inst === 'bass' ? 0.15 + pv * 0.03 : 0.22) + p * 0.04, // plucked over the fingerboard, each player a little differently
+      grit: inst === 'bass' ? 0.08 : 0.05,
       seconds: Math.min(3, spec.t60 + 0.3),
     };
-    const buf = guideBuffer(ctx, `pizz:${inst}:${midi}:${layer}:${p}`, f, model, midi * 13 + p * 101 + layer);
+    const buf = guideBuffer(ctx, `pizz:${inst}:${midi}:${layer}:${p}:${pv}`, f, model, midi * 13 + p * 101 + layer);
     const off = p === 0 ? 0 : vary(shape, 20 + p) * 0.024;
     const pn = panner(ctx, players > 1 ? (p - 1) * 0.35 : 0);
     pn.connect(chain);
-    srcs.push(playBuffer(ctx, buf, pn, when + off, players > 1 ? (vary(shape, 30 + p) - 0.5) * 12 : 0));
+    const cents = players > 1 ? (vary(shape, 30 + p) - 0.5) * 12 : 0;
+    const src = playBuffer(ctx, buf, pn, when + off, cents);
+    // Tension modulation: a hard pluck stretches the string, so it starts sharp and sags onto pitch.
+    const sag = (inst === 'bass' ? 22 : inst === 'cello' ? 12 : 6) * vn;
+    src.detune.setValueAtTime(cents + sag, when + off);
+    src.detune.setTargetAtTime(cents, when + off, inst === 'bass' ? 0.045 : 0.025);
+    srcs.push(src);
   }
+
   // Finger snap off the string.
-  srcs.push(burst(ctx, chain, when, 'bandpass', Math.min(5000, f * 4), 1.2, 0.04 * vn, 0.004));
+  // (On the bass it sits well above the note: a low snap would read as a kick drum.)
+  const snapF = inst === 'bass' ? 1400 + vary(shape, 41) * 600 : Math.min(5000, f * 4);
+  srcs.push(burst(ctx, chain, when, 'bandpass', snapF, 1.2, (inst === 'bass' ? 0.018 : 0.04) * vn, 0.004));
   const g = vca.gain;
   const peak = ((spec.level * 1.35) / Math.sqrt(players)) * Math.pow(vn, 1.1);
-  g.setValueAtTime(peak, when);
+  // Flesh, not a plectrum: the string leaves the finger over a few milliseconds.
+  const soft = inst === 'bass' ? 0.006 : inst === 'cello' ? 0.003 : 0.0015;
+  g.setValueAtTime(0, when);
+  g.linearRampToValueAtTime(peak, when + soft);
   const end = when + spec.t60 + 0.35;
   return finish(ctx, vca, srcs, when, end);
 }
@@ -1052,14 +1122,69 @@ export function vowelMix(section: Section, a: Vowel, b: Vowel, x: number): Forma
 }
 const sectionFor = (midi: number): Section => (midi >= 65 ? 'soprano' : midi >= 57 ? 'alto' : midi >= 48 ? 'tenor' : 'bass');
 const VOWEL_TECH: Partial<Record<string, Vowel>> = { open: 'ah', arco: 'oh', slur: 'ooh', mute: 'mm' };
-const CHOIR_SIZE = { choirChamber: 3, choirChurch: 5, choirGrand: 8 } as const;
+const CHOIR_SIZE = { choirChamber: 5, choirChurch: 6, choirGrand: 9 } as const;
 const CHOIR_VOWEL: Record<keyof typeof CHOIR_SIZE, Vowel> = { choirChamber: 'ooh', choirChurch: 'oh', choirGrand: 'ah' };
 /** Last vowel each section sang per context, so consecutive notes glide between shapes. */
 const lastVowel = new WeakMap<BaseAudioContext, Map<Section, { vowel: Vowel; end: number }>>();
 
-function glottal(ctx: BaseAudioContext, tilt: number): PeriodicWave {
-  const t = Math.round(tilt * 10) / 10;
-  return wave(ctx, `glot:${t}`, Array.from({ length: 40 }, (_, i) => Math.pow(i + 1, -t)));
+/**
+ * A recorded-like vocal-fold source at 220 Hz: Rosenberg glottal pulses (flow derivative, i.e. with lip
+ * radiation), cycle-to-cycle jitter and shimmer, and aspiration noise that only flows while the folds are
+ * open. Each singer loops their own take; the loop ends on a pulse boundary so it is seamless.
+ */
+const GLOTTAL_REF = 220;
+function glottalBuffer(ctx: BaseAudioContext, take: number, bright: boolean): AudioBuffer {
+  return cachedBuffer(ctx, `glotbuf:${take}:${bright ? 'b' : 's'}`, () => {
+    const sr = ctx.sampleRate;
+    const target = 1.3 + take * 0.23;
+    const max = Math.ceil(sr * (target + 0.05));
+    const tmp = new Float32Array(max);
+    let seed = (0x2f6b + take * 7919) >>> 0;
+    const rnd = () => {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      return ((seed >>> 0) / 0x100000000) * 2 - 1;
+    };
+    const oq = bright ? 0.52 : 0.66; // open quotient: louder singing closes the folds faster
+    const sq = bright ? 0.78 : 0.68; // share of the open phase spent opening
+    let n = 0;
+    let jit = 0;
+    let shim = 0;
+    let end = 0;
+    let prev = 0;
+    let lp = 0;
+    while (n < max) {
+      jit = 0.9 * jit + 0.1 * rnd() * 0.012; // ~0.6 % jitter, slowly wandering
+      shim = 0.85 * shim + 0.15 * rnd() * 0.08; // ~4 % shimmer
+      const T = Math.round(sr / (GLOTTAL_REF * (1 + jit)));
+      const To = T * oq;
+      const Tp = To * sq;
+      const amp = 1 + shim;
+      for (let i = 0; i < T && n < max; i++, n++) {
+        // Rosenberg flow: rise over Tp, fall to closure at To, closed afterwards.
+        const flow = i < Tp ? 0.5 * (1 - Math.cos((Math.PI * i) / Tp)) : i < To ? Math.cos((Math.PI * (i - Tp)) / (2 * (To - Tp))) : 0;
+        const d = (flow - prev) * amp;
+        prev = flow;
+        // Aspiration: turbulence through the open glottis, strongest as the folds open widest.
+        const noise = i < To ? rnd() * flow * (bright ? 0.05 : 0.08) : rnd() * 0.004;
+        lp += (noise - lp) * 0.6;
+        tmp[n] = d * 10 + lp;
+      }
+      if (n >= sr * target && end === 0) end = n;
+      if (end) break;
+    }
+    const len = end || max;
+    const buf = ctx.createBuffer(1, len, sr);
+    const out = buf.getChannelData(0);
+    let mean = 0;
+    for (let i = 0; i < len; i++) mean += tmp[i] ?? 0;
+    mean /= len;
+    let peak = 1e-6;
+    for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs((tmp[i] ?? 0) - mean));
+    for (let i = 0; i < len; i++) out[i] = ((tmp[i] ?? 0) - mean) / peak;
+    return buf;
+  });
 }
 
 function choir(ctx: BaseAudioContext, vca: GainNode, kind: keyof typeof CHOIR_SIZE, midi: number, vel: number, when: number, dur: number, shape?: VoiceShape): VoiceHandle {
@@ -1075,9 +1200,10 @@ function choir(ctx: BaseAudioContext, vca: GainNode, kind: keyof typeof CHOIR_SI
   const memo = lastVowel.get(ctx) ?? new Map<Section, { vowel: Vowel; end: number }>();
   lastVowel.set(ctx, memo);
   const prev = memo.get(section);
-  const from: Vowel = prev && when - prev.end < 0.35 ? prev.vowel : vowel === 'mm' ? 'mm' : 'ooh';
+  // A fresh entry opens from closed lips: a soft 'm' blooming into the vowel, as a choir really starts.
+  const from: Vowel = prev && when - prev.end < 0.35 ? prev.vowel : 'mm';
   memo.set(section, { vowel, end: rel });
-  const start = vowelMix(section, from, vowel, from === vowel ? 1 : 0.35);
+  const start = vowelMix(section, from, vowel, from === vowel ? 1 : prev ? 0.35 : 0);
   const target = formantsOf(section, vowel);
   // Two formant banks: half the singers each, slightly different vocal tracts.
   const out = ctx.createGain();
@@ -1085,7 +1211,8 @@ function choir(ctx: BaseAudioContext, vca: GainNode, kind: keyof typeof CHOIR_SI
   const presence = biquad(ctx, 'peaking', 3000, 0.8, -4);
   const top = biquad(ctx, 'lowpass', 6500, 0.5);
   out.connect(presence).connect(top).connect(vca);
-  const banks = [0.97, 1.035].map((scale) => {
+  // Three vocal-tract sizes: singers never share exactly the same mouth.
+  const banks = [0.955, 1, 1.045].map((scale) => {
     const input = ctx.createGain();
     for (let k = 0; k < 5; k++) {
       let fr = at(start[0], k) * scale;
@@ -1096,7 +1223,7 @@ function choir(ctx: BaseAudioContext, vca: GainNode, kind: keyof typeof CHOIR_SI
         tf = Math.max(tf, f0 * 1.08);
       }
       const bp = biquad(ctx, 'bandpass', fr, fr / at(start[2], k));
-      bp.frequency.setTargetAtTime(Math.min(tf, ctx.sampleRate * 0.45), when, 0.08);
+      bp.frequency.setTargetAtTime(Math.min(tf, ctx.sampleRate * 0.45), when + 0.03, 0.07);
       bp.Q.setTargetAtTime(tf / at(target[2], k), when, 0.08);
       const gg = ctx.createGain();
       const amp = Math.pow(10, at(start[1], k) / 20) * (k === 0 ? 1 : 1.8);
@@ -1111,8 +1238,9 @@ function choir(ctx: BaseAudioContext, vca: GainNode, kind: keyof typeof CHOIR_SI
   const bg = ctx.createGain();
   bg.gain.setValueAtTime(0, when);
   bg.gain.linearRampToValueAtTime(0.05 * (vowel === 'mm' ? 0.3 : 1), when + 0.08);
-  bg.gain.setTargetAtTime(0.012, when + 0.08, 0.2);
-  bg.gain.setValueAtTime(0.012, rel);
+  const air = vowel === 'ooh' || vowel === 'mm' ? 0.022 : 0.013; // rounded, closed vowels are breathier
+  bg.gain.setTargetAtTime(air, when + 0.08, 0.2);
+  bg.gain.setValueAtTime(air, rel);
   bg.gain.setTargetAtTime(0, rel, 0.1);
   br.connect(biquad(ctx, 'highpass', 900, 0.6)).connect(bg);
   for (const b of banks) bg.connect(b);
@@ -1120,10 +1248,13 @@ function choir(ctx: BaseAudioContext, vca: GainNode, kind: keyof typeof CHOIR_SI
   const louder = 1.45 - 0.35 * vn; // spectral tilt: louder singing has more upper harmonics
   for (let s = 0; s < size; s++) {
     const r = (k: number) => vary(shape, s * 17 + k);
-    const enter = when + r(1) * 0.11;
-    const o = ctx.createOscillator();
-    o.setPeriodicWave(glottal(ctx, louder + (r(2) - 0.5) * 0.2 + (vowel === 'mm' ? 0.3 : 0)));
-    o.frequency.value = f0;
+    const enter = when + r(1) * 0.16;
+    // Each singer loops their own take of the vocal-fold source, transposed to the sung pitch.
+    const o = ctx.createBufferSource();
+    const take = glottalBuffer(ctx, s % 5, louder < 1.2);
+    o.buffer = take;
+    o.loop = true;
+    o.playbackRate.value = f0 / GLOTTAL_REF;
     // Singers scoop a little into the pitch; an organ pipe never does.
     const cents = (r(3) - 0.5) * (size > 3 ? 12 : 7);
     o.detune.setValueAtTime(cents - 18 - r(10) * 14, enter);
@@ -1153,9 +1284,9 @@ function choir(ctx: BaseAudioContext, vca: GainNode, kind: keyof typeof CHOIR_SI
       sg.gain.setTargetAtTime(lv, at + 0.3, 0.1);
     }
     sg.gain.setTargetAtTime(0, rel + r(13) * 0.04, 0.09 + r(14) * 0.05);
-    const bank = banks[s % 2];
+    const bank = banks[s % 3];
     if (bank) o.connect(sg).connect(bank);
-    o.start(enter);
+    o.start(enter, r(15) * take.duration);
     srcs.push(vib, drift, o);
   }
   const g = vca.gain;

@@ -41,8 +41,17 @@ const TILES: Record<StyleId, { label: string; art: string }> = {
   waltz: { label: 'Waltz', art: '/art/styles/waltz.webp' },
   calypso: { label: 'Calypso', art: '/art/covers/steel-and-snow.webp' },
   jazz: { label: 'Jazz', art: '/art/covers/midnight-jazz.webp' },
+  chip: { label: '8-bit', art: '/art/covers/pixel-christmas.webp' },
+  cathedral: { label: 'Cathedral', art: '/art/covers/chapel.webp' },
+  brass: { label: 'Brass', art: '/art/covers/bells.webp' },
+  harp: { label: 'Harp', art: '/art/covers/star.webp' },
+  fireside: { label: 'Folk', art: '/art/covers/tree.webp' },
+  shanty: { label: 'Shanty', art: '/art/covers/ships.webp' },
+  pizzicato: { label: 'Pizzicato', art: '/art/covers/sugar-plum.webp' },
+  candlelight: { label: 'Choir', art: '/art/covers/candlelight.webp' },
+  lounge: { label: 'Bossa', art: '/art/covers/velvet-lounge.webp' },
 };
-const TILE_ORDER: StyleId[] = ['kpop', 'reggae', 'samba', 'waltz', 'calypso', 'jazz'];
+const TILE_ORDER: StyleId[] = ['kpop', 'reggae', 'samba', 'waltz', 'calypso', 'jazz', 'chip', 'cathedral', 'brass', 'harp', 'fireside', 'shanty', 'pizzicato', 'candlelight', 'lounge'];
 
 interface Props {
   c: ComposeApi;

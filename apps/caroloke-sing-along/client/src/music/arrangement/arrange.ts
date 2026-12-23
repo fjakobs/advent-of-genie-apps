@@ -57,7 +57,14 @@ export type InstrumentKind =
   | 'pizzSection'
   | 'choirChamber'
   | 'choirChurch'
-  | 'choirGrand';
+  | 'choirGrand'
+  | 'chipLead'
+  | 'chipSquare'
+  | 'chipArp'
+  | 'chipChime'
+  | 'chipBass'
+  | 'chipFlute'
+  | 'chipDrums';
 
 /** The five practice seats, plus three band seats only style arrangements fill. */
 export type Seat = 'guide' | 'piano' | 'bass' | 'glock' | 'drum' | 'lead' | 'rhythm' | 'hand';
@@ -80,6 +87,7 @@ export const SEAT_SWAPS: Record<Seat, { kind: InstrumentKind; label: string }[]>
     { kind: 'grand', label: 'Piano' },
     { kind: 'musicBox', label: 'Music box' },
     { kind: 'celesta', label: 'Celesta' },
+    { kind: 'chipFlute', label: '8-bit flute' },
   ],
   piano: [
     { kind: 'piano', label: 'Warm piano' },
@@ -98,6 +106,8 @@ export const SEAT_SWAPS: Record<Seat, { kind: InstrumentKind; label: string }[]>
     { kind: 'choirChamber', label: 'Chamber choir' },
     { kind: 'choirChurch', label: 'Church choir' },
     { kind: 'choirGrand', label: 'Grand choir' },
+    { kind: 'chipSquare', label: '8-bit square' },
+    { kind: 'chipArp', label: '8-bit arpeggio' },
   ],
   bass: [
     { kind: 'bass', label: 'Round bass' },
@@ -106,6 +116,7 @@ export const SEAT_SWAPS: Record<Seat, { kind: InstrumentKind; label: string }[]>
     { kind: 'pizzBass', label: 'Pizzicato bass' },
     { kind: 'pizzCello', label: 'Pizzicato cello' },
     { kind: 'accordionBass', label: 'Accordion bass' },
+    { kind: 'chipBass', label: '8-bit bass' },
   ],
   glock: [
     { kind: 'glockenspiel', label: 'Glockenspiel' },
@@ -118,12 +129,14 @@ export const SEAT_SWAPS: Record<Seat, { kind: InstrumentKind; label: string }[]>
     { kind: 'choirChamber', label: 'Chamber choir' },
     { kind: 'choirChurch', label: 'Church choir' },
     { kind: 'choirGrand', label: 'Grand choir' },
+    { kind: 'chipChime', label: '8-bit chime' },
   ],
   drum: [
     { kind: 'frameDrum', label: 'Frame drum' },
     { kind: 'sleighBells', label: 'Sleigh bells' },
     { kind: 'kit', label: 'Drum kit' },
     { kind: 'brushKit', label: 'Brushed drums' },
+    { kind: 'chipDrums', label: '8-bit drums' },
   ],
   lead: [
     { kind: 'glassPluck', label: 'Glass pluck' },
@@ -134,6 +147,8 @@ export const SEAT_SWAPS: Record<Seat, { kind: InstrumentKind; label: string }[]>
     { kind: 'accordion', label: 'Accordion' },
     { kind: 'celesta', label: 'Celesta' },
     { kind: 'rhodes', label: 'Electric piano' },
+    { kind: 'chipLead', label: '8-bit lead' },
+    { kind: 'chipChime', label: '8-bit chime' },
   ],
   rhythm: [
     { kind: 'mutedGuitar', label: 'Muted guitar' },
@@ -146,6 +161,8 @@ export const SEAT_SWAPS: Record<Seat, { kind: InstrumentKind; label: string }[]>
     { kind: 'pizzViolin', label: 'Pizzicato violin' },
     { kind: 'pizzViola', label: 'Pizzicato viola' },
     { kind: 'accordion', label: 'Accordion' },
+    { kind: 'chipSquare', label: '8-bit square' },
+    { kind: 'chipArp', label: '8-bit arpeggio' },
   ],
   hand: [{ kind: 'handPerc', label: 'Hand percussion' }],
 };

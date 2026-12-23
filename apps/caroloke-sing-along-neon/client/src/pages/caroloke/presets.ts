@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react';
 import { z } from 'zod';
 import type { CarolokeEngine } from '@/music/audio/engine';
 import type { Arrangement, Seat } from '@/music/arrangement/arrange';
-import { STYLES, type StyleId } from '../../../../shared/compose/styles';
+import { STYLES, STYLE_IDS, type StyleId } from '../../../../shared/compose/styles';
 import type { ComposeVersion } from './useCompose';
 
 export const SLEEVES = [
@@ -22,12 +22,16 @@ export const SLEEVES = [
   'star',
   'tree',
   'midnight-jazz',
+  'pixel-christmas',
+  'sugar-plum',
+  'candlelight',
+  'velvet-lounge',
 ] as const;
 export type Sleeve = (typeof SLEEVES)[number];
 export const sleeveSrc = (s: string) => `/art/covers/${s}.webp`;
 
 const SEAT = z.enum(['guide', 'piano', 'bass', 'glock', 'drum', 'lead', 'rhythm', 'hand']);
-const STYLE = z.enum(['kpop', 'reggae', 'calypso', 'samba', 'waltz', 'jazz']);
+const STYLE = z.enum(STYLE_IDS);
 
 const PresetSchema = z.object({
   id: z.string(),
@@ -55,6 +59,15 @@ export const BUILT_INS: Preset[] = [
   builtIn('rio-bells', 'Rio Bells', 'samba'),
   builtIn('steel-and-snow', 'Steel & Snow', 'calypso'),
   builtIn('midnight-jazz', 'Midnight Jazz', 'jazz'),
+  builtIn('pixel-christmas', '8-Bit Christmas', 'chip'),
+  builtIn('chapel', 'Cathedral Carols', 'cathedral'),
+  builtIn('bells', 'Brass & Bells', 'brass'),
+  builtIn('star', 'Silent Night Harp', 'harp'),
+  builtIn('tree', 'Fireside Folk', 'fireside'),
+  builtIn('ships', 'Three Ships Shanty', 'shanty'),
+  builtIn('sugar-plum', 'Sugar Plum Pizzicato', 'pizzicato'),
+  builtIn('candlelight', 'Candlelight Choir', 'candlelight'),
+  builtIn('velvet-lounge', 'Velvet Lounge', 'lounge'),
 ];
 
 const StoreSchema = z.object({ mine: z.array(PresetSchema), favorites: z.array(z.string()) });

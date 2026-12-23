@@ -1,13 +1,13 @@
 import { Star } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
-import { ballAt } from './karaokeBall';
+import { ballAt, HOP_SEC } from './karaokeBall';
 import type { LyricOccurrence, Phrase, PerformanceTimeline, SoundEvent } from '@/music/performance/timeline';
 
 const TRACK = 60; // px height of the pitch lane
 const HEAD = 20; // px above the highest dot, where the star lands
-const DOT = 10;
-const LIFT = 15; // the star sits this far above a dot's centre
+const BAR = 10; // px thickness of a note bar
+const LIFT = 15; // the star sits this far above a bar's centre line
 
 interface Props {
   tl: PerformanceTimeline;
@@ -64,20 +64,33 @@ export function LyricStage({ tl, lineIndex, songT, countBeat, reduced, onTapLyri
 
   const boxRef = useRef<HTMLDivElement>(null);
   const starRef = useRef<HTMLSpanElement>(null);
-  const dots = useRef(new Map<string, HTMLSpanElement>());
+  const bars = useRef(new Map<string, HTMLSpanElement>());
 
   // The star lives above the whole line, so it can hop between syllables and across wrapped rows.
+  // It rides along the bar of the note being held, then hops to land on the start of the next bar.
   useLayoutEffect(() => {
     const star = starRef.current;
     const box = boxRef.current;
     if (!star || !box) return;
     const origin = box.getBoundingClientRect();
-    const at = (id: string) => {
-      const r = dots.current.get(id)?.getBoundingClientRect();
-      return r ? { x: r.left - origin.left + r.width / 2, y: r.top - origin.top + r.height / 2 } : null;
+    const byId = new Map(lineNotes.map((n) => [n.id, n]));
+    const at = (id: string, frac: number) => {
+      const r = bars.current.get(id)?.getBoundingClientRect();
+      if (!r) return null;
+      const inset = Math.min(r.width / 2, BAR / 2);
+      return { x: r.left - origin.left + inset + (r.width - 2 * inset) * frac, y: r.top - origin.top + r.height / 2 };
     };
-    const a = ball ? at(ball.from) : null;
-    const b = ball ? at(ball.to) ?? a : null;
+    let held = 0;
+    const from = ball ? byId.get(ball.from) : undefined;
+    const to = ball ? byId.get(ball.to) : undefined;
+    if (ball && from && !reduced) {
+      // Stop gliding when the hop starts, so the jump leaves from where the star is.
+      const hopStart = to && to !== from ? to.startSec - Math.min(HOP_SEC, 0.6 * (to.startSec - from.startSec)) : Infinity;
+      const len = from.endSec - from.startSec;
+      held = Math.max(0, Math.min(1, (Math.min(t, hopStart) - from.startSec) / (len || 1)));
+    }
+    const a = ball ? at(ball.from, held) : null;
+    const b = ball ? at(ball.to, 0) ?? a : null;
     if (!ball || !a || !b) {
       star.style.opacity = '0';
       return;
@@ -93,7 +106,7 @@ export function LyricStage({ tl, lineIndex, songT, countBeat, reduced, onTapLyri
   if (!phrase) return null;
   const lo = Math.min(phrase.minMidi, phrase.maxMidi - 4);
   const hi = Math.max(phrase.maxMidi, lo + 4);
-  const y = (m: number) => HEAD + ((hi - m) / (hi - lo)) * (TRACK - HEAD - DOT);
+  const y = (m: number) => HEAD + ((hi - m) / (hi - lo)) * (TRACK - HEAD - BAR);
   const landedId = ball && ball.landed >= 0 ? lineNotes[ball.landed]?.id : undefined;
 
   return (
@@ -129,21 +142,32 @@ export function LyricStage({ tl, lineIndex, songT, countBeat, reduced, onTapLyri
                     )}
                     {c.notes.map((n) => {
                       const left = ((n.startSec - c.ly.startSec) / (span || 1)) * 100;
-                      const done = t >= n.startSec - 1e-6;
+                      const width = ((n.endSec - n.startSec) / (span || 1)) * 100;
+                      const len = n.endSec - n.startSec;
+                      const sung = t >= n.endSec - 1e-6;
+                      const sounding = !sung && t >= n.startSec - 1e-6;
+                      const fill = sounding ? Math.max(0, Math.min(1, (t - n.startSec) / (len || 1))) : 0;
                       const here = n.id === landedId;
                       return (
                         <span
                           key={n.id}
                           ref={(el) => {
-                            if (el) dots.current.set(n.id, el);
-                            else dots.current.delete(n.id);
+                            if (el) bars.current.set(n.id, el);
+                            else bars.current.delete(n.id);
                           }}
                           className={cn(
-                            'absolute rounded-full transition-[background-color,transform] duration-150',
-                            here ? 'scale-125 bg-cta' : done ? 'bg-gold' : 'bg-snow ring-2 ring-navy/35'
+                            'absolute overflow-hidden rounded-full transition-[background-color,box-shadow] duration-150',
+                            sung ? 'bg-gold' : sounding ? 'bg-gold/35 ring-2 ring-cta' : here ? 'bg-gold' : 'bg-snow ring-2 ring-navy/35'
                           )}
-                          style={{ left: `calc(${left}% + 4px)`, top: y(n.midi), width: DOT, height: DOT }}
-                        />
+                          style={{
+                            left: `calc(${left}% + 2px)`,
+                            width: `max(${BAR}px, calc(${width}% - 4px))`,
+                            top: y(n.midi),
+                            height: BAR,
+                          }}
+                        >
+                          {sounding && <span className="absolute inset-y-0 left-0 bg-cta" style={{ width: `${(reduced ? 1 : fill) * 100}%` }} />}
+                        </span>
                       );
                     })}
                   </span>

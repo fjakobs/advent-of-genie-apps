@@ -33,13 +33,13 @@ export const OPTIONAL_ROLES = ['hook', 'rhythm', 'hand'] as const;
 
 /** Playable instrument ids per seat — the only ids any model may choose. */
 export const PLAYABLE: Record<SeatId, readonly string[]> = {
-  guide: ['guideFlute', 'musicBox', 'celesta'],
-  piano: ['piano', 'celesta', 'organ', 'guitar', 'sawPad', 'rhodes', 'organChapel', 'organCathedral', 'organGrand', 'accordion', 'harp', 'nylonGuitar', 'choirChamber', 'choirChurch', 'choirGrand'],
-  bass: ['bass', 'cello', 'danceBass', 'pizzBass', 'pizzCello', 'accordionBass'],
-  glock: ['glockenspiel', 'tubularBells', 'strings', 'celesta', 'harp', 'frenchHorn', 'hornSection', 'choirChamber', 'choirChurch', 'choirGrand'],
-  drum: ['frameDrum', 'sleighBells', 'kit', 'brushKit'],
-  lead: ['glassPluck', 'steelpan', 'violins', 'frenchHorn', 'hornSection', 'accordion', 'celesta', 'rhodes'],
-  rhythm: ['mutedGuitar', 'cleanGuitar', 'cavaquinho', 'violas', 'nylonGuitar', 'harp', 'pizzSection', 'pizzViolin', 'pizzViola', 'accordion'],
+  guide: ['guideFlute', 'musicBox', 'celesta', 'chipFlute'],
+  piano: ['piano', 'celesta', 'organ', 'guitar', 'sawPad', 'rhodes', 'organChapel', 'organCathedral', 'organGrand', 'accordion', 'harp', 'nylonGuitar', 'choirChamber', 'choirChurch', 'choirGrand', 'chipSquare', 'chipArp'],
+  bass: ['bass', 'cello', 'danceBass', 'pizzBass', 'pizzCello', 'accordionBass', 'chipBass'],
+  glock: ['glockenspiel', 'tubularBells', 'strings', 'celesta', 'harp', 'frenchHorn', 'hornSection', 'choirChamber', 'choirChurch', 'choirGrand', 'chipChime'],
+  drum: ['frameDrum', 'sleighBells', 'kit', 'brushKit', 'chipDrums'],
+  lead: ['glassPluck', 'steelpan', 'violins', 'frenchHorn', 'hornSection', 'accordion', 'celesta', 'rhodes', 'chipLead', 'chipChime'],
+  rhythm: ['mutedGuitar', 'cleanGuitar', 'cavaquinho', 'violas', 'nylonGuitar', 'harp', 'pizzSection', 'pizzViolin', 'pizzViola', 'accordion', 'chipSquare', 'chipArp'],
   hand: ['handPerc'],
 };
 

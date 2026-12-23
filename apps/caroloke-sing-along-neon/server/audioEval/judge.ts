@@ -193,6 +193,7 @@ export const AUDITION_CHOICES = [
   'celesta', 'glockenspiel', 'music box', 'acoustic piano', 'electric piano (Rhodes)', 'pipe organ', 'electronic organ',
   'accordion', 'harmonica', 'harp', 'nylon-string classical guitar', 'steel-string guitar', 'banjo', 'brushed jazz drums',
   'stick drum kit', 'shaker', 'French horn', 'trumpet', 'trombone', 'saxophone', 'pizzicato strings', 'bowed strings',
+  'double bass (upright)', 'electric bass guitar', 'synth bass',
   'marimba', 'choir (human voices)', 'synth pad', 'synth lead', 'chiptune / 8-bit', 'other',
 ] as const;
 

@@ -383,11 +383,13 @@ export function compilePlan(digest: ScoreDigest, plan: ArrangementPlan, opts: Co
         if (e.tech === 'echo') e.tech = null;
       }
     }
-    let unison = 0;
-    for (const e of backing) {
-      if (e.role !== 'counter') continue;
-      const clash = melody.find((m) => m.midi === e.midi && m.aq < e.q + e.dur - EPS && e.q < m.aq + m.adur - EPS);
-      if (clash && ++unison <= 4) err(`the counter-line doubles the sung ${clash.syl ? `"${clash.syl}"` : 'note'} in unison at q=${fmt(e.q)}; answer between sung notes instead.`);
+    // A counter note that would sit in unison with a sung note moves up an octave, or drops out.
+    const doubles = (midi: number, e: BackingNote) => melody.some((m) => m.midi === midi && m.aq < e.q + e.dur - EPS && e.q < m.aq + m.adur - EPS);
+    for (let i = 0; i < backing.length; i++) {
+      const e = backing[i];
+      if (!e || e.role !== 'counter' || !doubles(e.midi, e)) continue;
+      if (e.midi + 12 <= 98 && !doubles(e.midi + 12, e)) e.midi += 12;
+      else backing.splice(i--, 1);
     }
   }
 

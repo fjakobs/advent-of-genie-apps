@@ -57,6 +57,14 @@ const BRUSH: N[] = (() => {
   return out;
 })();
 
+/** A four-bar 8-bit groove: kick, snare, hats, jingle bells on the off-beats and a crash to finish. */
+const CHIP_BEAT: N[] = [];
+for (let b = 0; b < 16; b++) {
+  CHIP_BEAT.push(b % 2 === 0 ? [36, b, 0.5, 110] : [38, b, 0.5, 104], [42, b, 0.25, 70], [42, b + 0.5, 0.25, 58]);
+  if (b % 2 === 1) CHIP_BEAT.push([83, b + 0.5, 0.25, 80]);
+}
+CHIP_BEAT.push([49, 16, 2, 110], [36, 16, 0.5, 110]);
+
 export const AUDITIONS: Record<string, { kind: VoiceKind; notes: N[]; bpm: number; shift?: number }> = {
   celesta: { kind: 'celesta', notes: MELODY, bpm: 84 },
   rhodes: { kind: 'rhodes', notes: [...CHORDS.map((n): N => [n[0] + (n[0] < 50 ? 12 : 0), n[1], n[2], n[3]])], bpm: 84 },
@@ -76,6 +84,13 @@ export const AUDITIONS: Record<string, { kind: VoiceKind; notes: N[]; bpm: numbe
   choirChurch: { kind: 'choirChurch', notes: CHORDS.map((n): N => [n[0] < 46 ? n[0] + 12 : n[0], n[1], n[2], n[3]]), bpm: 60 },
   choirGrand: { kind: 'choirGrand', notes: CHORDS.map((n): N => [n[0] < 46 ? n[0] + 12 : n[0], n[1], n[2], n[3]]), bpm: 60 },
   choirMelody: { kind: 'choirChurch', notes: MELODY, bpm: 66 },
+  chipLead: { kind: 'chipLead', notes: MELODY, bpm: 120 },
+  chipFlute: { kind: 'chipFlute', notes: MELODY, bpm: 100 },
+  chipChime: { kind: 'chipChime', notes: MELODY.map((n): N => [n[0] + 12, n[1], n[2], n[3]]), bpm: 110 },
+  chipSquare: { kind: 'chipSquare', notes: CHORDS.filter((n) => n[0] >= 50).flatMap((n) => [0.5, 1.5, 2.5, 3.5].map((o): N => [n[0], n[1] + o, 0.4, n[3]])), bpm: 120 },
+  chipArp: { kind: 'chipArp', notes: CHORDS.filter((_, i) => i % 3 === 0), bpm: 90 },
+  chipBass: { kind: 'chipBass', notes: BASSLINE, bpm: 110 },
+  chipDrums: { kind: 'chipDrums', notes: CHIP_BEAT, bpm: 120 },
 };
 
 export interface AuditionMeasure {

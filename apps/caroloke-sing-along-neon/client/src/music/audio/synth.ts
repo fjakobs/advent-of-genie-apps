@@ -7,6 +7,7 @@ import { BAND_KEYS, bandDrum, bandVoice } from './voices';
 import type { InstrumentKind } from '../arrangement/arrange';
 import { grandNote, grandReady } from './grand';
 import { orchestraVoice } from './orchestra';
+import { CHIP_KINDS, chipVoice } from './chip';
 
 export type VoiceKind = InstrumentKind | 'click';
 
@@ -504,6 +505,7 @@ export function playVoice(
     }
     default:
       vca.disconnect();
+      if (CHIP_KINDS.has(kind)) return chipVoice(ctx, dest, kind, midi, velocity, when, dur, shape);
       return orchestraVoice(ctx, dest, kind, midi, velocity, when, dur, shape);
   }
 }

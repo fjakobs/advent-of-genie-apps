@@ -623,7 +623,481 @@ const JAZZ: StyleDef = {
   duck: false,
 };
 
-export const STYLE_DEFS: Record<StyleId, StyleDef> = { kpop: KPOP, reggae: REGGAE, calypso: CALYPSO, samba: SAMBA, waltz: WALTZ, jazz: JAZZ };
+/* ───────────────────────── Winter Studio presets ───────────────────────── */
+
+const at8 = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5];
+const hats = (vel: number) => at8.map((at) => h(at, 0.25, 'hat', at % 1 ? vel - 10 : vel, 'short'));
+
+/** 8-bit Christmas: a game-console band of pulse lead, arpeggio, triangle bass and noise drums. */
+const CHIP: StyleDef = {
+  name: '8-bit Christmas',
+  summary: 'A game-console band: triangle bass bouncing in octaves, a fast arpeggio for the chords, noise drums with jingle bells, and a pulse lead answering each line.',
+  meter: { beats: 4, beatType: 4 },
+  qpm: 132,
+  instruments: { comp: 'chipSquare', bass: 'chipBass', counter: 'chipChime', perc: 'chipDrums', hook: 'chipLead', rhythm: 'chipArp', hand: null },
+  voicing: { register: 'mid', spread: 'close' },
+  verse: {
+    name: 'Level 1',
+    dynamic: 'mp',
+    shape: null,
+    parts: {
+      bass: at8.map((at) => h(at, 0.5, at % 1 ? 'octave' : 'root', at % 1 ? 70 : 84, 'short')),
+      rhythm: [h(0, 2, 'root', 62), h(2, 2, 'root', 58)],
+      perc: [h(0, 0.5, 'kick', 96), h(2, 0.5, 'kick', 90), h(1, 0.5, 'snare', 70), h(3, 0.5, 'snare', 74), ...hats(52)],
+    },
+  },
+  lift: {
+    name: 'Level 2 · chime echoes',
+    dynamic: 'mf',
+    shape: null,
+    parts: {
+      bass: at8.map((at) => h(at, 0.5, at % 1 ? 'octave' : at === 2 ? 'fifth' : 'root', at % 1 ? 72 : 86, 'short')),
+      rhythm: [h(0, 2, 'root', 64), h(2, 2, 'root', 60)],
+      counter: [h(3, 0.5, 'fifth', 70, 'short', null, 1), h(3.5, 0.5, 'octave', 66, 'short', null, 1)],
+      perc: [h(0, 0.5, 'kick', 98), h(2, 0.5, 'kick', 92), h(1, 0.5, 'snare', 76), h(3, 0.5, 'snare', 80), ...hats(56), h(1.5, 0.25, 'pandeiroJingle', 60), h(3.5, 0.25, 'pandeiroJingle', 60)],
+    },
+  },
+  chorus: {
+    name: 'Final level',
+    dynamic: 'f',
+    shape: null,
+    parts: {
+      bass: at8.map((at) => h(at, 0.5, at % 1 ? 'octave' : 'root', at % 1 ? 74 : 90, 'short')),
+      rhythm: [h(0, 2, 'root', 66), h(2, 2, 'root', 62)],
+      counter: [h(3, 0.5, 'fifth', 72, 'short', null, 1), h(3.5, 0.5, 'octave', 68, 'short', null, 1)],
+      hook: [h(3, 0.5, 'third', 74, 'short', null, 1), h(3.5, 0.5, 'fifth', 76, 'short', null, 1)],
+      perc: [h(0, 0.5, 'kick', 100), h(2, 0.5, 'kick', 94), h(1, 0.5, 'snare', 82), h(3, 0.5, 'snare', 86), ...hats(58), ...at8.filter((x) => x % 1).map((at) => h(at, 0.25, 'pandeiroJingle', 62))],
+    },
+  },
+  cells: () => 'plain',
+  fills: [
+    { where: 'beforeChorus', role: 'perc', hits: [h(0, 0.5, 'kick', 96), ...[1, 1.5, 2, 2.5, 3, 3.25, 3.5, 3.75].map((at) => h(at, 0.25, 'snare', Math.round(60 + at * 8), 'short'))] },
+    { where: 'end', role: 'bass', hits: [h(0, 2, 'root', 90)] },
+    { where: 'end', role: 'rhythm', hits: [h(0, 2, 'root', 64)] },
+    { where: 'end', role: 'perc', hits: [h(0, 0.5, 'kick', 100), h(0, 2, 'rise', 90)] },
+  ],
+  breakBeforeChorus: { lead: 1, fadeQ: 0 },
+  humanize: 0,
+  duck: false,
+};
+
+/** Cathedral carols: full organ and a church choir, horns on the last verse. */
+const CATHEDRAL: StyleDef = {
+  name: 'Cathedral carols',
+  summary: 'A cathedral organ holds the harmony under a bowed cello; the church choir joins in the second verse and French horn and drum crown the last.',
+  meter: { beats: 4, beatType: 4 },
+  qpm: 76,
+  instruments: { comp: 'organCathedral', bass: 'cello', counter: 'choirChurch', perc: 'frameDrum', hook: 'frenchHorn', rhythm: null, hand: null },
+  voicing: { register: 'mid', spread: 'open' },
+  verse: {
+    name: 'Organ verse',
+    dynamic: 'mp',
+    shape: null,
+    parts: {
+      comp: [h(0, 2, 'chord', 54, 'long'), h(2, 2, 'chord', 52, 'long')],
+      bass: [h(0, 4, 'root', 70, 'long', 'arco')],
+    },
+  },
+  lift: {
+    name: 'Choir joins',
+    dynamic: 'mf',
+    shape: 'swell',
+    parts: {
+      comp: [h(0, 2, 'chord', 58, 'long'), h(2, 2, 'chord', 56, 'long')],
+      bass: [h(0, 2, 'root', 74, 'long', 'arco'), h(2, 2, 'fifth', 70, 'long', 'slur')],
+      counter: [h(0, 4, 'chord', 52, 'long')],
+    },
+  },
+  chorus: {
+    name: 'Full organ',
+    dynamic: 'f',
+    shape: 'build',
+    parts: {
+      comp: [h(0, 2, 'chord', 62, 'long'), h(2, 2, 'chord', 60, 'long')],
+      bass: [h(0, 2, 'root', 80, 'long', 'arco'), h(2, 2, 'fifth', 76, 'long', 'slur')],
+      counter: [h(0, 4, 'chord', 60, 'long')],
+      hook: [h(2, 2, 'fifth', 60, 'long')],
+      perc: [h(0, 1, 'kick', 62)],
+    },
+  },
+  cells: () => 'plain',
+  fills: [
+    { where: 'end', role: 'comp', hits: [h(0, 4, 'chord', 62, 'long')] },
+    { where: 'end', role: 'bass', hits: [h(0, 4, 'root', 80, 'long', 'arco')] },
+    { where: 'end', role: 'counter', hits: [h(0, 4, 'chord', 60, 'long')] },
+    { where: 'end', role: 'perc', hits: [h(0, 1, 'kick', 70)] },
+  ],
+  breakBeforeChorus: null,
+  humanize: 2,
+  duck: false,
+};
+
+/** Brass and bells: a festive march with horn section punches and tubular bells. */
+const BRASS: StyleDef = {
+  name: 'Brass & bells',
+  summary: 'A festive march: a horn section punching the chords, tubular bells ringing the downbeats, snare and tambourine and a marching bass.',
+  meter: { beats: 4, beatType: 4 },
+  qpm: 104,
+  instruments: { comp: 'piano', bass: 'bass', counter: 'tubularBells', perc: 'kit', hook: 'hornSection', rhythm: null, hand: null },
+  voicing: { register: 'mid', spread: 'close' },
+  verse: {
+    name: 'March',
+    dynamic: 'mp',
+    shape: null,
+    parts: {
+      bass: [h(0, 1, 'root', 84), h(1, 1, 'fifth', 74), h(2, 1, 'root', 82), h(3, 1, 'fifth', 74)],
+      hook: [h(1, 0.5, 'chord', 58, 'short'), h(3, 0.5, 'chord', 58, 'short')],
+      perc: [h(0, 0.5, 'kick', 70), h(2, 0.5, 'kick', 66), h(1, 0.5, 'snare', 58), h(3, 0.5, 'snare', 62), h(3.5, 0.25, 'snare', 40, 'short', 'ghost')],
+    },
+  },
+  lift: {
+    name: 'Bells ring',
+    dynamic: 'mf',
+    shape: null,
+    parts: {
+      bass: [h(0, 1, 'root', 86), h(1, 1, 'third', 76), h(2, 1, 'fifth', 82), h(3, 1, 'approach', 74)],
+      hook: [h(1, 0.5, 'chord', 62, 'short'), h(2.5, 0.5, 'chord', 56, 'short'), h(3, 0.5, 'chord', 62, 'short')],
+      counter: [h(0, 2, 'root', 66, 'long', null, 1)],
+      perc: [h(0, 0.5, 'kick', 74), h(2, 0.5, 'kick', 70), h(1, 0.5, 'snare', 62), h(3, 0.5, 'snare', 66), ...at8.map((at) => h(at, 0.25, 'pandeiroJingle', at % 1 ? 40 : 52, 'short'))],
+    },
+  },
+  chorus: {
+    name: 'Full brass',
+    dynamic: 'f',
+    shape: null,
+    parts: {
+      bass: [h(0, 1, 'root', 90), h(1, 1, 'fifth', 80), h(2, 1, 'root', 88), h(3, 1, 'fifth', 80)],
+      hook: [h(0, 1, 'chord', 68), h(1.5, 0.5, 'chord', 60, 'short'), h(2.5, 0.5, 'chord', 60, 'short'), h(3, 1, 'chord', 66)],
+      counter: [h(0, 2, 'root', 70, 'long', null, 1), h(2, 2, 'fifth', 64, 'long')],
+      perc: [h(0, 0.5, 'kick', 80), h(2, 0.5, 'kick', 76), h(1, 0.5, 'snare', 70), h(3, 0.5, 'snare', 74), h(3.5, 0.25, 'snare', 46, 'short', 'ghost'), ...at8.map((at) => h(at, 0.25, 'pandeiroJingle', at % 1 ? 44 : 56, 'short'))],
+    },
+  },
+  cells: () => 'plain',
+  fills: [
+    { where: 'beforeChorus', role: 'perc', hits: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.25, 3.5, 3.75].map((at) => h(at, 0.25, 'snare', Math.round(50 + at * 7), 'short')) },
+    { where: 'end', role: 'hook', hits: [h(0, 3, 'chord', 72, 'long')] },
+    { where: 'end', role: 'counter', hits: [h(0, 3, 'root', 74, 'long', null, 1)] },
+    { where: 'end', role: 'bass', hits: [h(0, 3, 'root', 88, 'long')] },
+    { where: 'end', role: 'perc', hits: [h(0, 0.5, 'kick', 84), h(0, 2, 'rise', 80)] },
+  ],
+  breakBeforeChorus: null,
+  humanize: 4,
+  duck: false,
+};
+
+/** Silent night harp: rippling harp arpeggios, cello and soft strings. */
+const HARP: StyleDef = {
+  name: 'Silent night harp',
+  summary: 'A concert harp rippling gentle arpeggios over a bowed cello; soft strings rise under the last verse.',
+  meter: { beats: 4, beatType: 4 },
+  qpm: 72,
+  instruments: { comp: 'harp', bass: 'cello', counter: 'strings', perc: 'frameDrum', hook: null, rhythm: null, hand: null },
+  voicing: { register: 'mid', spread: 'open' },
+  verse: {
+    name: 'Harp alone',
+    dynamic: 'p',
+    shape: null,
+    parts: {
+      comp: [h(0, 2, 'root', 58), h(0.5, 1.5, 'fifth', 50), h(1, 1, 'octave', 52), h(1.5, 0.5, 'third', 48, 'normal', null, 1), h(2, 2, 'fifth', 52), h(2.5, 1.5, 'octave', 48), h(3, 1, 'third', 50, 'normal', null, 1)],
+    },
+  },
+  lift: {
+    name: 'Cello enters',
+    dynamic: 'mp',
+    shape: 'swell',
+    parts: {
+      comp: [h(0, 2, 'root', 60), h(0.5, 1.5, 'fifth', 52), h(1, 1, 'octave', 54), h(1.5, 0.5, 'third', 50, 'normal', null, 1), h(2, 2, 'fifth', 54), h(2.5, 1.5, 'octave', 50), h(3, 1, 'third', 52, 'normal', null, 1)],
+      bass: [h(0, 4, 'root', 66, 'long', 'arco')],
+    },
+  },
+  chorus: {
+    name: 'Strings rise',
+    dynamic: 'mp',
+    shape: 'swell',
+    parts: {
+      comp: [h(0, 2, 'root', 62), h(0.5, 1.5, 'fifth', 54), h(1, 1, 'octave', 56), h(1.5, 0.5, 'third', 52, 'normal', null, 1), h(2, 2, 'fifth', 56), h(2.5, 1.5, 'octave', 52), h(3, 1, 'third', 54, 'normal', null, 1)],
+      bass: [h(0, 4, 'root', 70, 'long', 'arco')],
+      counter: [h(0, 4, 'chord', 48, 'long')],
+    },
+  },
+  cells: () => 'plain',
+  fills: [
+    { where: 'end', role: 'comp', hits: [h(0, 4, 'root', 60), h(0.25, 3.75, 'fifth', 54), h(0.5, 3.5, 'third', 54, 'normal', null, 1), h(0.75, 3.25, 'octave', 56)] },
+    { where: 'end', role: 'bass', hits: [h(0, 4, 'root', 70, 'long', 'arco')] },
+    { where: 'end', role: 'counter', hits: [h(0, 4, 'chord', 48, 'long')] },
+  ],
+  breakBeforeChorus: null,
+  humanize: 4,
+  duck: false,
+};
+
+/** Fireside folk: fingerpicked nylon guitar, upright bass, brushes, accordion answers. */
+const FIRESIDE: StyleDef = {
+  name: 'Fireside folk',
+  summary: 'A fingerpicked nylon guitar with an upright bass and brushes; an accordion answers the sung lines in the last verse.',
+  meter: { beats: 4, beatType: 4 },
+  qpm: 96,
+  instruments: { comp: 'piano', bass: 'pizzBass', counter: 'glockenspiel', perc: 'brushKit', hook: 'accordion', rhythm: 'nylonGuitar', hand: null },
+  voicing: { register: 'mid', spread: 'close' },
+  verse: {
+    name: 'Guitar',
+    dynamic: 'mp',
+    shape: null,
+    parts: {
+      rhythm: [h(0, 1, 'root', 64), h(0.5, 0.5, 'upper', 48), h(1, 0.5, 'chord', 52, 'short'), h(1.5, 0.5, 'upper', 46), h(2, 1, 'fifth', 60), h(2.5, 0.5, 'upper', 48), h(3, 0.5, 'chord', 52, 'short'), h(3.5, 0.5, 'upper', 46)],
+      bass: [h(0, 1.5, 'root', 78), h(2, 1.5, 'fifth', 72)],
+    },
+  },
+  lift: {
+    name: 'Brushes join',
+    dynamic: 'mp',
+    shape: null,
+    parts: {
+      rhythm: [h(0, 1, 'root', 66), h(0.5, 0.5, 'upper', 50), h(1, 0.5, 'chord', 54, 'short'), h(1.5, 0.5, 'upper', 48), h(2, 1, 'fifth', 62), h(2.5, 0.5, 'upper', 50), h(3, 0.5, 'chord', 54, 'short'), h(3.5, 0.5, 'upper', 48)],
+      bass: [h(0, 1.5, 'root', 80), h(2, 1, 'fifth', 74), h(3, 1, 'approach', 70)],
+      perc: [h(0, 2, 'brushSweep', 40, 'long'), h(2, 2, 'brushSweep', 38, 'long'), h(1, 0.5, 'brushAccent', 46, 'short'), h(3, 0.5, 'brushAccent', 50, 'short'), h(0, 0.5, 'kick', 34, 'short')],
+    },
+  },
+  chorus: {
+    name: 'Accordion answers',
+    dynamic: 'mf',
+    shape: null,
+    parts: {
+      rhythm: [h(0, 0.5, 'chord', 66, 'short', 'down'), h(1, 0.5, 'chord', 56, 'short', 'down'), h(1.5, 0.5, 'chord', 50, 'short', 'up'), h(2, 0.5, 'chord', 62, 'short', 'down'), h(3, 0.5, 'chord', 56, 'short', 'down'), h(3.5, 0.5, 'chord', 50, 'short', 'up')],
+      bass: [h(0, 1.5, 'root', 84), h(2, 1, 'fifth', 78), h(3, 1, 'approach', 74)],
+      hook: [h(2.5, 0.5, 'third', 56, 'short', null, 1), h(3, 1, 'fifth', 58)],
+      perc: [h(0, 2, 'brushSweep', 44, 'long'), h(2, 2, 'brushSweep', 42, 'long'), h(1, 0.5, 'brushAccent', 52, 'short'), h(3, 0.5, 'brushAccent', 56, 'short'), h(0, 0.5, 'kick', 40, 'short'), h(2, 0.5, 'kick', 34, 'short')],
+    },
+  },
+  cells: () => 'plain',
+  fills: [
+    { where: 'end', role: 'rhythm', hits: [h(0, 3, 'chord', 62, 'long', 'down')] },
+    { where: 'end', role: 'bass', hits: [h(0, 3, 'root', 82)] },
+    { where: 'end', role: 'hook', hits: [h(0, 3, 'root', 54, 'long', null, 1)] },
+  ],
+  breakBeforeChorus: null,
+  humanize: 6,
+  duck: false,
+};
+
+/** Three ships shanty: squeezebox oom-pah, stamping drum and a deck choir. */
+const SHANTY: StyleDef = {
+  name: 'Three ships shanty',
+  summary: 'A sea shanty: accordion oom-pah with its bass buttons, a stamping frame drum, and a chamber choir joining like a deck crew on the last verse.',
+  meter: { beats: 4, beatType: 4 },
+  qpm: 112,
+  instruments: { comp: 'accordion', bass: 'accordionBass', counter: 'choirChamber', perc: 'frameDrum', hook: null, rhythm: null, hand: null },
+  voicing: { register: 'mid', spread: 'close' },
+  verse: {
+    name: 'Squeezebox',
+    dynamic: 'mp',
+    shape: null,
+    parts: {
+      bass: [h(0, 1, 'root', 80, 'short'), h(2, 1, 'fifth', 76, 'short')],
+      comp: [h(1, 0.5, 'chord', 58, 'short'), h(3, 0.5, 'chord', 58, 'short')],
+      perc: [h(0, 0.5, 'kick', 60), h(2, 0.5, 'kick', 56)],
+    },
+  },
+  lift: {
+    name: 'Stamping',
+    dynamic: 'mf',
+    shape: null,
+    parts: {
+      bass: [h(0, 1, 'root', 84, 'short'), h(2, 1, 'fifth', 80, 'short')],
+      comp: [h(1, 0.5, 'chord', 62, 'short'), h(1.5, 0.5, 'chord', 50, 'short'), h(3, 0.5, 'chord', 62, 'short'), h(3.5, 0.5, 'chord', 50, 'short')],
+      perc: [h(0, 0.5, 'kick', 66), h(2, 0.5, 'kick', 62), h(1, 0.5, 'snare', 46), h(3, 0.5, 'snare', 50)],
+    },
+  },
+  chorus: {
+    name: 'All hands',
+    dynamic: 'f',
+    shape: null,
+    parts: {
+      bass: [h(0, 1, 'root', 88, 'short'), h(2, 1, 'fifth', 84, 'short')],
+      comp: [h(1, 0.5, 'chord', 66, 'short'), h(1.5, 0.5, 'chord', 54, 'short'), h(3, 0.5, 'chord', 66, 'short'), h(3.5, 0.5, 'chord', 54, 'short')],
+      counter: [h(0, 2, 'chord', 54, 'long'), h(2, 2, 'chord', 52, 'long')],
+      perc: [h(0, 0.5, 'kick', 72), h(2, 0.5, 'kick', 68), h(1, 0.5, 'snare', 54), h(3, 0.5, 'snare', 58)],
+    },
+  },
+  cells: () => 'plain',
+  fills: [
+    { where: 'end', role: 'comp', hits: [h(0, 3, 'chord', 66, 'long')] },
+    { where: 'end', role: 'bass', hits: [h(0, 3, 'root', 86, 'long')] },
+    { where: 'end', role: 'counter', hits: [h(0, 3, 'chord', 56, 'long')] },
+    { where: 'end', role: 'perc', hits: [h(0, 0.5, 'kick', 76)] },
+  ],
+  breakBeforeChorus: null,
+  humanize: 6,
+  duck: false,
+};
+
+/** Sugar plum pizzicato: plucked strings, celesta and glockenspiel sparkle. */
+const PIZZICATO: StyleDef = {
+  name: 'Sugar plum pizzicato',
+  summary: 'Tiptoeing plucked strings with a pizzicato bass, a celesta answering each line and glockenspiel sparkle in the last verse.',
+  meter: { beats: 4, beatType: 4 },
+  qpm: 108,
+  instruments: { comp: 'piano', bass: 'pizzBass', counter: 'glockenspiel', perc: 'frameDrum', hook: 'celesta', rhythm: 'pizzSection', hand: null },
+  voicing: { register: 'mid', spread: 'close' },
+  verse: {
+    name: 'Tiptoe',
+    dynamic: 'p',
+    shape: null,
+    parts: {
+      bass: [h(0, 1, 'root', 74, 'short', 'pizz'), h(2, 1, 'fifth', 70, 'short', 'pizz')],
+      rhythm: [h(1, 0.5, 'chord', 56, 'short', 'pizz'), h(1.5, 0.5, 'chord', 50, 'short', 'pizz'), h(3, 0.5, 'chord', 56, 'short', 'pizz'), h(3.5, 0.5, 'chord', 50, 'short', 'pizz')],
+    },
+  },
+  lift: {
+    name: 'Celesta answers',
+    dynamic: 'mp',
+    shape: null,
+    parts: {
+      bass: [h(0, 1, 'root', 78, 'short', 'pizz'), h(2, 1, 'fifth', 74, 'short', 'pizz')],
+      rhythm: [h(1, 0.5, 'chord', 60, 'short', 'pizz'), h(1.5, 0.5, 'chord', 52, 'short', 'pizz'), h(3, 0.5, 'chord', 60, 'short', 'pizz'), h(3.5, 0.5, 'chord', 52, 'short', 'pizz')],
+      hook: [h(2.5, 0.5, 'fifth', 62, 'short', null, 1), h(3, 0.5, 'third', 60, 'short', null, 1), h(3.5, 0.5, 'root', 64, 'short', null, 1)],
+    },
+  },
+  chorus: {
+    name: 'Sparkle',
+    dynamic: 'mf',
+    shape: null,
+    parts: {
+      bass: [h(0, 1, 'root', 82, 'short', 'pizz'), h(1, 1, 'fifth', 72, 'short', 'pizz'), h(2, 1, 'root', 80, 'short', 'pizz'), h(3, 1, 'approach', 72, 'short', 'pizz')],
+      rhythm: [h(0.5, 0.5, 'chord', 54, 'short', 'pizz'), h(1, 0.5, 'chord', 62, 'short', 'pizz'), h(1.5, 0.5, 'chord', 54, 'short', 'pizz'), h(2.5, 0.5, 'chord', 54, 'short', 'pizz'), h(3, 0.5, 'chord', 62, 'short', 'pizz'), h(3.5, 0.5, 'chord', 54, 'short', 'pizz')],
+      hook: [h(2.5, 0.5, 'fifth', 64, 'short', null, 1), h(3, 0.5, 'third', 62, 'short', null, 1), h(3.5, 0.5, 'root', 66, 'short', null, 1)],
+      counter: [h(0, 0.5, 'fifth', 60, 'short', null, 1), h(2, 0.5, 'third', 56, 'short', null, 1)],
+    },
+  },
+  cells: () => 'plain',
+  fills: [
+    { where: 'end', role: 'rhythm', hits: [h(0, 0.5, 'chord', 64, 'short', 'pizz')] },
+    { where: 'end', role: 'bass', hits: [h(0, 0.5, 'root', 82, 'short', 'pizz')] },
+    { where: 'end', role: 'counter', hits: [h(0, 2, 'root', 62, 'normal', null, 1)] },
+  ],
+  breakBeforeChorus: null,
+  humanize: 3,
+  duck: false,
+};
+
+/** Candlelight choir: a hushed chamber choir, harp and cello, the grand choir at the end. */
+const CANDLELIGHT: StyleDef = {
+  name: 'Candlelight choir',
+  summary: 'A hushed chamber choir humming the harmony over a cello; a harp ripples in the second verse and the grand choir opens up on the last.',
+  meter: { beats: 4, beatType: 4 },
+  qpm: 68,
+  instruments: { comp: 'choirChamber', bass: 'cello', counter: 'choirGrand', perc: 'frameDrum', hook: null, rhythm: 'harp', hand: null },
+  voicing: { register: 'mid', spread: 'open' },
+  verse: {
+    name: 'Hushed',
+    dynamic: 'p',
+    shape: null,
+    parts: {
+      comp: [h(0, 2, 'chord', 48, 'long'), h(2, 2, 'chord', 46, 'long')],
+      bass: [h(0, 4, 'root', 60, 'long', 'arco')],
+    },
+  },
+  lift: {
+    name: 'Harp ripples',
+    dynamic: 'mp',
+    shape: 'swell',
+    parts: {
+      comp: [h(0, 2, 'chord', 52, 'long'), h(2, 2, 'chord', 50, 'long')],
+      bass: [h(0, 4, 'root', 66, 'long', 'arco')],
+      rhythm: [h(0, 1, 'root', 50), h(0.5, 1, 'fifth', 44), h(1, 1, 'octave', 46), h(2, 1, 'third', 46, 'normal', null, 1), h(2.5, 1, 'fifth', 42), h(3, 1, 'octave', 44)],
+    },
+  },
+  chorus: {
+    name: 'Grand choir',
+    dynamic: 'mf',
+    shape: 'build',
+    parts: {
+      comp: [h(0, 2, 'chord', 54, 'long'), h(2, 2, 'chord', 52, 'long')],
+      bass: [h(0, 2, 'root', 70, 'long', 'arco'), h(2, 2, 'fifth', 66, 'long', 'slur')],
+      rhythm: [h(0, 1, 'root', 52), h(0.5, 1, 'fifth', 46), h(1, 1, 'octave', 48), h(2, 1, 'third', 48, 'normal', null, 1), h(2.5, 1, 'fifth', 44), h(3, 1, 'octave', 46)],
+      counter: [h(0, 4, 'chord', 54, 'long')],
+    },
+  },
+  cells: () => 'plain',
+  fills: [
+    { where: 'end', role: 'comp', hits: [h(0, 4, 'chord', 54, 'long')] },
+    { where: 'end', role: 'counter', hits: [h(0, 4, 'chord', 56, 'long')] },
+    { where: 'end', role: 'bass', hits: [h(0, 4, 'root', 70, 'long', 'arco')] },
+  ],
+  breakBeforeChorus: null,
+  humanize: 3,
+  duck: false,
+};
+
+/** Velvet lounge: a bossa nova with electric piano, nylon guitar, upright bass and brushes. */
+const LOUNGE: StyleDef = {
+  name: 'Velvet lounge',
+  summary: 'A late-night bossa nova: nylon guitar on the bossa pattern, electric piano sevenths, upright bass on roots and fifths, brushes; soft strings in the last verse.',
+  meter: { beats: 4, beatType: 4 },
+  qpm: 100,
+  instruments: { comp: 'rhodes', bass: 'pizzBass', counter: 'strings', perc: 'brushKit', hook: null, rhythm: 'nylonGuitar', hand: null },
+  voicing: { register: 'mid', spread: 'open' },
+  verse: {
+    name: 'Bossa',
+    dynamic: 'mp',
+    shape: null,
+    parts: {
+      rhythm: [h(0, 0.5, 'root', 58), h(0, 0.5, 'chord', 50, 'short'), h(1, 0.5, 'chord', 46, 'short'), h(1.5, 0.5, 'chord', 50, 'short'), h(2, 0.5, 'fifth', 54), h(2.5, 0.5, 'chord', 48, 'short'), h(3.5, 0.5, 'chord', 50, 'short')],
+      bass: [h(0, 1.5, 'root', 80), h(1.5, 0.5, 'fifth', 70, 'short'), h(2, 1.5, 'fifth', 76), h(3.5, 0.5, 'root', 70, 'short')],
+      perc: [...at8.map((at) => h(at, 0.25, 'brushAccent', at % 1 ? 26 : 34, 'short')), h(0, 0.5, 'kick', 36, 'short'), h(1.5, 0.5, 'rim', 40, 'short'), h(3, 0.5, 'rim', 42, 'short')],
+    },
+  },
+  lift: {
+    name: 'Electric piano',
+    dynamic: 'mp',
+    shape: null,
+    parts: {
+      rhythm: [h(0, 0.5, 'root', 58), h(0, 0.5, 'chord', 50, 'short'), h(1, 0.5, 'chord', 46, 'short'), h(1.5, 0.5, 'chord', 50, 'short'), h(2, 0.5, 'fifth', 54), h(2.5, 0.5, 'chord', 48, 'short'), h(3.5, 0.5, 'chord', 50, 'short')],
+      comp: [h(0, 2, 'seventh', 46, 'long'), h(0, 2, 'ninth', 40, 'long')],
+      bass: [h(0, 1.5, 'root', 82), h(1.5, 0.5, 'fifth', 72, 'short'), h(2, 1.5, 'fifth', 78), h(3.5, 0.5, 'root', 72, 'short')],
+      perc: [...at8.map((at) => h(at, 0.25, 'brushAccent', at % 1 ? 28 : 36, 'short')), h(0, 0.5, 'kick', 38, 'short'), h(1.5, 0.5, 'rim', 42, 'short'), h(3, 0.5, 'rim', 44, 'short')],
+    },
+  },
+  chorus: {
+    name: 'Strings glow',
+    dynamic: 'mf',
+    shape: null,
+    parts: {
+      rhythm: [h(0, 0.5, 'root', 60), h(0, 0.5, 'chord', 52, 'short'), h(1, 0.5, 'chord', 48, 'short'), h(1.5, 0.5, 'chord', 52, 'short'), h(2, 0.5, 'fifth', 56), h(2.5, 0.5, 'chord', 50, 'short'), h(3.5, 0.5, 'chord', 52, 'short')],
+      comp: [h(0, 2, 'seventh', 50, 'long'), h(0, 2, 'ninth', 44, 'long'), h(2.5, 1, 'chord', 44, 'short')],
+      bass: [h(0, 1.5, 'root', 84), h(1.5, 0.5, 'fifth', 74, 'short'), h(2, 1.5, 'fifth', 80), h(3.5, 0.5, 'root', 74, 'short')],
+      counter: [h(1.5, 2.5, 'root', 42, 'long')],
+      perc: [...at8.map((at) => h(at, 0.25, 'brushAccent', at % 1 ? 30 : 38, 'short')), h(0, 0.5, 'kick', 40, 'short'), h(1.5, 0.5, 'rim', 44, 'short'), h(3, 0.5, 'rim', 46, 'short')],
+    },
+  },
+  cells: () => 'plain',
+  fills: [
+    { where: 'end', role: 'comp', hits: [h(0, 4, 'seventh', 52, 'long'), h(0, 4, 'ninth', 46, 'long'), h(0, 4, 'chord', 48, 'long')] },
+    { where: 'end', role: 'bass', hits: [h(0, 3, 'root', 82)] },
+    { where: 'end', role: 'rhythm', hits: [h(0, 3, 'chord', 54, 'long')] },
+  ],
+  breakBeforeChorus: null,
+  humanize: 5,
+  duck: false,
+};
+
+export const STYLE_DEFS: Record<StyleId, StyleDef> = {
+  kpop: KPOP,
+  reggae: REGGAE,
+  calypso: CALYPSO,
+  samba: SAMBA,
+  waltz: WALTZ,
+  jazz: JAZZ,
+  chip: CHIP,
+  cathedral: CATHEDRAL,
+  brass: BRASS,
+  harp: HARP,
+  fireside: FIRESIDE,
+  shanty: SHANTY,
+  pizzicato: PIZZICATO,
+  candlelight: CANDLELIGHT,
+  lounge: LOUNGE,
+};
 
 /* ───────────────────────── Assembly ───────────────────────── */
 

@@ -100,6 +100,13 @@ const BY_KIND: Partial<Record<InstrumentKind, ArtKey>> = {
   choirChamber: 'flute',
   choirChurch: 'flute',
   choirGrand: 'flute',
+  chipLead: 'synth',
+  chipSquare: 'synth',
+  chipArp: 'synth',
+  chipChime: 'vibraphone',
+  chipBass: 'bass',
+  chipFlute: 'flute',
+  chipDrums: 'drums',
 };
 
 const BY_SEAT: Record<Seat, ArtKey> = {
