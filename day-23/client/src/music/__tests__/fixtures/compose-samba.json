@@ -1,0 +1,865 @@
+{
+ "schema": "caroloke.arrangement/1",
+ "name": "Samba Tannenbaum",
+ "summary": "A buoyant 2/4 samba at 104 QPM with anticipated partido-alto guitar chords, interlocking shaker and tamborim, root–fifth bass, and alternating muted high and open low surdo beneath a beat-accented car",
+ "meter": {
+  "beats": 2,
+  "beatType": 4
+ },
+ "qpm": 104,
+ "pickupQ": 0.5,
+ "bars": 12,
+ "finalBarQ": null,
+ "harmony": [
+  {
+   "q": 0,
+   "symbol": "F"
+  },
+  {
+   "q": 2.25,
+   "symbol": "Dm"
+  },
+  {
+   "q": 4.25,
+   "symbol": "C7"
+  },
+  {
+   "q": 6.25,
+   "symbol": "F"
+  },
+  {
+   "q": 8.25,
+   "symbol": "Dm"
+  },
+  {
+   "q": 10.25,
+   "symbol": "Bb"
+  },
+  {
+   "q": 12.25,
+   "symbol": "C7"
+  },
+  {
+   "q": 14.25,
+   "symbol": "F"
+  },
+  {
+   "q": 18.25,
+   "symbol": "Dm"
+  },
+  {
+   "q": 20.25,
+   "symbol": "C7"
+  },
+  {
+   "q": 22.25,
+   "symbol": "F"
+  }
+ ],
+ "patterns": [
+  {
+   "id": "guitar-a",
+   "role": "comp",
+   "hits": [
+    {
+     "at": 0,
+     "dur": 0.5,
+     "tone": "chord",
+     "vel": 77,
+     "art": "short"
+    },
+    {
+     "at": 0.75,
+     "dur": 0.5,
+     "tone": "chord",
+     "vel": 88,
+     "art": "normal"
+    },
+    {
+     "at": 1.25,
+     "dur": 0.25,
+     "tone": "upper",
+     "vel": 68,
+     "art": "short"
+    },
+    {
+     "at": 1.75,
+     "dur": 0.25,
+     "tone": "chord",
+     "vel": 91,
+     "art": "long"
+    }
+   ]
+  },
+  {
+   "id": "guitar-b",
+   "role": "comp",
+   "hits": [
+    {
+     "at": 0.5,
+     "dur": 0.25,
+     "tone": "upper",
+     "vel": 76,
+     "art": "short"
+    },
+    {
+     "at": 1,
+     "dur": 0.5,
+     "tone": "chord",
+     "vel": 84,
+     "art": "normal"
+    },
+    {
+     "at": 1.75,
+     "dur": 0.25,
+     "tone": "chord",
+     "vel": 90,
+     "art": "long"
+    }
+   ]
+  },
+  {
+   "id": "guitar-cross",
+   "role": "comp",
+   "hits": [
+    {
+     "at": 0.25,
+     "dur": 0.25,
+     "tone": "upper",
+     "vel": 71,
+     "art": "short"
+    },
+    {
+     "at": 0.75,
+     "dur": 0.5,
+     "tone": "chord",
+     "vel": 87,
+     "art": "normal"
+    },
+    {
+     "at": 1.5,
+     "dur": 0.25,
+     "tone": "upper",
+     "vel": 72,
+     "art": "short"
+    },
+    {
+     "at": 1.75,
+     "dur": 0.25,
+     "tone": "chord",
+     "vel": 92,
+     "art": "long"
+    }
+   ]
+  },
+  {
+   "id": "guitar-close",
+   "role": "comp",
+   "hits": [
+    {
+     "at": 0.25,
+     "dur": 0.25,
+     "tone": "upper",
+     "vel": 70,
+     "art": "short"
+    },
+    {
+     "at": 0.75,
+     "dur": 0.25,
+     "tone": "chord",
+     "vel": 78,
+     "art": "short"
+    },
+    {
+     "at": 1,
+     "dur": 1,
+     "tone": "chord",
+     "vel": 92,
+     "art": "long"
+    }
+   ]
+  },
+  {
+   "id": "bass-samba",
+   "role": "bass",
+   "hits": [
+    {
+     "at": 0,
+     "dur": 0.5,
+     "tone": "root",
+     "vel": 82,
+     "art": "short"
+    },
+    {
+     "at": 1,
+     "dur": 0.75,
+     "tone": "fifth",
+     "vel": 94,
+     "art": "normal"
+    }
+   ]
+  },
+  {
+   "id": "bass-close",
+   "role": "bass",
+   "hits": [
+    {
+     "at": 0,
+     "dur": 0.5,
+     "tone": "fifth",
+     "vel": 79,
+     "art": "short"
+    },
+    {
+     "at": 1,
+     "dur": 1,
+     "tone": "root",
+     "vel": 98,
+     "art": "long"
+    }
+   ]
+  },
+  {
+   "id": "bateria-a",
+   "role": "perc",
+   "hits": [
+    {
+     "at": 0,
+     "dur": 0.25,
+     "tone": "surdoHigh",
+     "vel": 82,
+     "art": "short"
+    },
+    {
+     "at": 0,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 65,
+     "art": "short"
+    },
+    {
+     "at": 0,
+     "dur": 0.25,
+     "tone": "tamborim",
+     "vel": 87,
+     "art": "short"
+    },
+    {
+     "at": 0.25,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 49,
+     "art": "short"
+    },
+    {
+     "at": 0.5,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 72,
+     "art": "short"
+    },
+    {
+     "at": 0.75,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 54,
+     "art": "short"
+    },
+    {
+     "at": 0.75,
+     "dur": 0.25,
+     "tone": "tamborim",
+     "vel": 93,
+     "art": "short"
+    },
+    {
+     "at": 1,
+     "dur": 1,
+     "tone": "surdoLow",
+     "vel": 106,
+     "art": "long"
+    },
+    {
+     "at": 1,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 66,
+     "art": "short"
+    },
+    {
+     "at": 1.25,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 50,
+     "art": "short"
+    },
+    {
+     "at": 1.5,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 75,
+     "art": "short"
+    },
+    {
+     "at": 1.5,
+     "dur": 0.25,
+     "tone": "tamborim",
+     "vel": 84,
+     "art": "short"
+    },
+    {
+     "at": 1.75,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 57,
+     "art": "short"
+    }
+   ]
+  },
+  {
+   "id": "bateria-b",
+   "role": "perc",
+   "hits": [
+    {
+     "at": 0,
+     "dur": 0.25,
+     "tone": "surdoHigh",
+     "vel": 83,
+     "art": "short"
+    },
+    {
+     "at": 0,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 66,
+     "art": "short"
+    },
+    {
+     "at": 0.25,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 50,
+     "art": "short"
+    },
+    {
+     "at": 0.25,
+     "dur": 0.25,
+     "tone": "tamborim",
+     "vel": 82,
+     "art": "short"
+    },
+    {
+     "at": 0.5,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 74,
+     "art": "short"
+    },
+    {
+     "at": 0.75,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 52,
+     "art": "short"
+    },
+    {
+     "at": 0.75,
+     "dur": 0.25,
+     "tone": "tamborim",
+     "vel": 91,
+     "art": "short"
+    },
+    {
+     "at": 1,
+     "dur": 1,
+     "tone": "surdoLow",
+     "vel": 108,
+     "art": "long"
+    },
+    {
+     "at": 1,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 67,
+     "art": "short"
+    },
+    {
+     "at": 1.25,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 48,
+     "art": "short"
+    },
+    {
+     "at": 1.25,
+     "dur": 0.25,
+     "tone": "tamborim",
+     "vel": 77,
+     "art": "short"
+    },
+    {
+     "at": 1.5,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 76,
+     "art": "short"
+    },
+    {
+     "at": 1.75,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 56,
+     "art": "short"
+    },
+    {
+     "at": 1.75,
+     "dur": 0.25,
+     "tone": "tamborim",
+     "vel": 94,
+     "art": "short"
+    }
+   ]
+  },
+  {
+   "id": "bateria-close",
+   "role": "perc",
+   "hits": [
+    {
+     "at": 0,
+     "dur": 0.25,
+     "tone": "surdoHigh",
+     "vel": 85,
+     "art": "short"
+    },
+    {
+     "at": 0,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 65,
+     "art": "short"
+    },
+    {
+     "at": 0.25,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 50,
+     "art": "short"
+    },
+    {
+     "at": 0.25,
+     "dur": 0.25,
+     "tone": "tamborim",
+     "vel": 79,
+     "art": "short"
+    },
+    {
+     "at": 0.5,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 73,
+     "art": "short"
+    },
+    {
+     "at": 0.75,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 56,
+     "art": "short"
+    },
+    {
+     "at": 0.75,
+     "dur": 0.25,
+     "tone": "tamborim",
+     "vel": 86,
+     "art": "short"
+    },
+    {
+     "at": 1,
+     "dur": 1,
+     "tone": "surdoLow",
+     "vel": 112,
+     "art": "long"
+    },
+    {
+     "at": 1,
+     "dur": 0.25,
+     "tone": "tamborim",
+     "vel": 96,
+     "art": "normal"
+    },
+    {
+     "at": 1,
+     "dur": 0.25,
+     "tone": "shaker",
+     "vel": 76,
+     "art": "short"
+    }
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "name": "Opening call",
+   "fromBar": 1,
+   "toBar": 1,
+   "comp": "guitar-a",
+   "bass": "bass-samba",
+   "counter": null,
+   "perc": "bateria-a",
+   "dynamic": "mp"
+  },
+  {
+   "name": "Opening response",
+   "fromBar": 2,
+   "toBar": 2,
+   "comp": "guitar-b",
+   "bass": "bass-samba",
+   "counter": null,
+   "perc": "bateria-b",
+   "dynamic": "mp"
+  },
+  {
+   "name": "Lichter call",
+   "fromBar": 3,
+   "toBar": 3,
+   "comp": "guitar-cross",
+   "bass": "bass-samba",
+   "counter": null,
+   "perc": "bateria-a",
+   "dynamic": "mf"
+  },
+  {
+   "name": "Lichter response",
+   "fromBar": 4,
+   "toBar": 4,
+   "comp": "guitar-b",
+   "bass": "bass-samba",
+   "counter": null,
+   "perc": "bateria-b",
+   "dynamic": "mf"
+  },
+  {
+   "name": "Stern call",
+   "fromBar": 5,
+   "toBar": 5,
+   "comp": "guitar-a",
+   "bass": "bass-samba",
+   "counter": null,
+   "perc": "bateria-a",
+   "dynamic": "mp"
+  },
+  {
+   "name": "Winternacht response",
+   "fromBar": 6,
+   "toBar": 6,
+   "comp": "guitar-b",
+   "bass": "bass-samba",
+   "counter": null,
+   "perc": "bateria-b",
+   "dynamic": "mf"
+  },
+  {
+   "name": "Kind call",
+   "fromBar": 7,
+   "toBar": 7,
+   "comp": "guitar-cross",
+   "bass": "bass-samba",
+   "counter": null,
+   "perc": "bateria-a",
+   "dynamic": "mf"
+  },
+  {
+   "name": "Hause response",
+   "fromBar": 8,
+   "toBar": 8,
+   "comp": "guitar-b",
+   "bass": "bass-samba",
+   "counter": null,
+   "perc": "bateria-b",
+   "dynamic": "mf"
+  },
+  {
+   "name": "Reprise call",
+   "fromBar": 9,
+   "toBar": 9,
+   "comp": "guitar-a",
+   "bass": "bass-samba",
+   "counter": null,
+   "perc": "bateria-a",
+   "dynamic": "mf"
+  },
+  {
+   "name": "Reprise response",
+   "fromBar": 10,
+   "toBar": 10,
+   "comp": "guitar-b",
+   "bass": "bass-samba",
+   "counter": null,
+   "perc": "bateria-b",
+   "dynamic": "mf"
+  },
+  {
+   "name": "Final lift",
+   "fromBar": 11,
+   "toBar": 11,
+   "comp": "guitar-cross",
+   "bass": "bass-samba",
+   "counter": null,
+   "perc": "bateria-a",
+   "dynamic": "f"
+  },
+  {
+   "name": "Final cadence",
+   "fromBar": 12,
+   "toBar": 12,
+   "comp": "guitar-close",
+   "bass": "bass-close",
+   "counter": null,
+   "perc": "bateria-close",
+   "dynamic": "mf"
+  }
+ ],
+ "fills": [],
+ "instruments": {
+  "comp": "guitar",
+  "bass": "bass",
+  "counter": "glockenspiel",
+  "perc": "kit"
+ },
+ "voicing": {
+  "register": "mid",
+  "spread": "close"
+ },
+ "melody": [
+  {
+   "id": "ev:P1-m0-n0@0",
+   "q": 0,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m1-n0@1",
+   "q": 0.5,
+   "dur": 0.75
+  },
+  {
+   "id": "ev:P1-m1-n1@1",
+   "q": 1.25,
+   "dur": 0.25
+  },
+  {
+   "id": "ev:P1-m1-n2@1",
+   "q": 1.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m1-n3@1",
+   "q": 2,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m2-n0@2",
+   "q": 2.5,
+   "dur": 0.75
+  },
+  {
+   "id": "ev:P1-m2-n1@2",
+   "q": 3.25,
+   "dur": 0.25
+  },
+  {
+   "id": "ev:P1-m2-n2@2",
+   "q": 3.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m2-n3@2",
+   "q": 4,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m3-n0@3",
+   "q": 4.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m3-n1@3",
+   "q": 5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m3-n2@3",
+   "q": 5.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m3-n3@3",
+   "q": 6,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m4-n0@4",
+   "q": 6.5,
+   "dur": 0.75
+  },
+  {
+   "id": "ev:P1-m4-n1@4",
+   "q": 7.25,
+   "dur": 0.75
+  },
+  {
+   "id": "ev:P1-m4-n2@4",
+   "q": 8,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m5-n0@5",
+   "q": 8.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m5-n1@5",
+   "q": 9,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m5-n2@5",
+   "q": 9.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m5-n3@5",
+   "q": 10,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m6-n0@6",
+   "q": 10.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m6-n1@6",
+   "q": 11,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m6-n2@6",
+   "q": 11.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m6-n3@6",
+   "q": 12,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m7-n0@7",
+   "q": 12.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m7-n1@7",
+   "q": 13,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m7-n2@7",
+   "q": 13.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m7-n3@7",
+   "q": 14,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m8-n0@8",
+   "q": 14.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m8-n1@8",
+   "q": 15,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m8-n2@8",
+   "q": 15.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m8-n3@8",
+   "q": 16,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m9-n0@9",
+   "q": 16.5,
+   "dur": 0.75
+  },
+  {
+   "id": "ev:P1-m9-n1@9",
+   "q": 17.25,
+   "dur": 0.25
+  },
+  {
+   "id": "ev:P1-m9-n2@9",
+   "q": 17.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m9-n3@9",
+   "q": 18,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m10-n0@10",
+   "q": 18.5,
+   "dur": 0.75
+  },
+  {
+   "id": "ev:P1-m10-n1@10",
+   "q": 19.25,
+   "dur": 0.25
+  },
+  {
+   "id": "ev:P1-m10-n2@10",
+   "q": 19.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m10-n3@10",
+   "q": 20,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m11-n0@11",
+   "q": 20.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m11-n1@11",
+   "q": 21,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m11-n2@11",
+   "q": 21.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m11-n3@11",
+   "q": 22,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m12-n0@12",
+   "q": 22.5,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m12-n1@12",
+   "q": 23.5,
+   "dur": 1
+  }
+ ]
+}

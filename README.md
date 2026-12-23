@@ -26,6 +26,7 @@ An advent calendar of 24 Databricks Apps, one per day. Each app is built with Ge
 | [20](day-20/) | The Infinite Snow Globe |
 | [21](day-21/) | Santa's Mailroom — Christmas Wishes Through Time |
 | [22](day-22/) | Christmas Folklore Explorer |
+| [23](day-23/) | MerryMix |
 
 ## Deploy an app to your workspace
 
@@ -47,7 +48,7 @@ To remove everything, run `databricks bundle destroy -p my-ws`. This deletes the
 ## Repo layout
 
 - `day-NN/` holds one app per published day; a new folder appears each day. Each folder has a `databricks.yml` that declares the app and the resources it needs, plus `prompts.md` and `conversation.json`, which show how the app was built in Genie app builder.
-- `day-08-neon/`, `day-13-neon/` and `day-21-neon/` are ports of day 8 (Christmas Party Fitting Room), day 13 (Lexi) and day 21 (Santa's Mailroom) to Neon Postgres and Vercel, live at https://aogc-fitting-room-neon.vercel.app, https://aogc-lexi-neon.vercel.app and https://aogc-mailroom-neon.vercel.app. Vercel deploys each from its branch of the same name.
+- `day-08-neon/`, `day-13-neon/` and `day-21-neon/` are ports of day 8 (Christmas Party Fitting Room), day 13 (Lexi) and day 21 (Santa's Mailroom) to Neon Postgres and Vercel, live at https://aogc-fitting-room-neon.vercel.app, https://aogc-lexi-neon.vercel.app and https://aogc-mailroom-neon.vercel.app. Vercel deploys each from its branch of the same name. `day-23-neon/` is MerryMix (day 23) on Neon and Vercel, at https://aogc-caroloke-neon.vercel.app, deployed the same way from `day-23-neon`.
 - `shared/` holds prompts that Genie app builder gets for every app:
   - `advent-of-genie-design-system.txt` is the shared visual design system ("Lakehouse Wonderland").
   - `image-generation.md` covers generating or editing one image from a button click.

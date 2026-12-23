@@ -1,0 +1,190 @@
+@import "@databricks/appkit-ui/styles.css";
+
+/* Advent of Genie Apps v2.0 tokens (exact values) */
+@theme {
+  --color-lava: #ff3621;
+  --color-navy: #082630;
+  --color-midnight: #071a22;
+  --color-oat: #fcf4e7;
+  --color-oat-medium: #f3e8d6;
+  --color-evergreen: #166551;
+  --color-evergreen-dark: #10513f;
+  --color-evergreen-soft: #eaf4f0;
+  --color-emerald: #083c35;
+  --color-gold: #e7a835;
+  --color-gold-dark: #8b5d14;
+  --color-gold-soft: #fff4d8;
+  --color-gold-bright: #ffcc73;
+  --color-berry: #a63c50;
+  --color-ice: #eaf3f7;
+  --color-ivory: #fcf4e7;
+  --color-snow: #ffffff;
+  --color-ink: #082630;
+  --color-ink-muted: #4e5f63;
+  --color-line: #e6dac6;
+  --color-line-strong: #c9b99f;
+  --color-cta: #d4361d;
+  --color-cta-hover: #b12a14;
+  --color-cta-soft: #fff0eb;
+  --color-info: #245d80;
+  --color-header-sub: #d8e4e4;
+  --color-day: #ffe3a2;
+  --color-disabled: #9ba5a5;
+  /* K-pop stage light: icy blue verses, pink-gold chorus. */
+  --color-stage-ice: #bfe3f5;
+  --color-stage-pink: #ffc2d6;
+  --color-stage-gold: #ffe2a0;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+  --ease-advent: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* The app is warm ivory paper in every system theme. */
+:root,
+.dark {
+  color-scheme: light;
+  --radius: 0.625rem;
+  --background: #fcf4e7;
+  --foreground: #082630;
+  --card: #ffffff;
+  --card-foreground: #082630;
+  --popover: #ffffff;
+  --popover-foreground: #082630;
+  --primary: #d4361d;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf4f0;
+  --secondary-foreground: #10513f;
+  --muted: #f3e8d6;
+  --muted-foreground: #4e5f63;
+  --accent: #eaf4f0;
+  --accent-foreground: #082630;
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+  --success: #166551;
+  --success-foreground: #ffffff;
+  --warning: #8b5d14;
+  --warning-foreground: #ffffff;
+  --border: #e6dac6;
+  --input: #b5bdba;
+  --ring: #166551;
+}
+
+html,
+body {
+  background: var(--color-oat);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Paper grain for the stage and song sheet. */
+.paper {
+  background-color: var(--color-ivory);
+  background-image:
+    radial-gradient(circle at 20% 10%, rgb(232 184 90 / 0.1), transparent 40%),
+    radial-gradient(circle at 85% 0%, rgb(166 60 80 / 0.07), transparent 35%),
+    radial-gradient(circle at 50% 120%, rgb(23 107 83 / 0.1), transparent 55%);
+}
+
+@keyframes string-buzz {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-1.2px); }
+  75% { transform: translateX(1.2px); }
+}
+.string-on { animation: string-buzz 60ms linear infinite; }
+
+@keyframes bulb {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.bulb { animation: bulb 2.4s ease-in-out infinite; }
+
+@keyframes beat-pop {
+  from { transform: scale(1.25); opacity: 0.4; }
+  to { transform: scale(1); opacity: 1; }
+}
+.beat-pop { animation: beat-pop 180ms var(--ease-advent); }
+
+/* Karaoke star: a little squash each time it lands on a note. */
+@keyframes star-land {
+  0% { transform: scale(1.25, 0.75); }
+  100% { transform: scale(1, 1); }
+}
+.star-land { animation: star-land 160ms var(--ease-advent); transform-origin: 50% 100%; }
+
+/* Reading screen: a gold reading line sweeping down the part of the page being read. */
+@keyframes scan-sweep {
+  0% { top: 0%; opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+.scan-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 18%;
+  transform: translateY(-100%);
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--color-gold) 35%, transparent) 85%, var(--color-gold));
+  border-bottom: 2px solid var(--color-gold);
+  animation: scan-sweep 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes step-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-cta) 45%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-cta) 0%, transparent); }
+}
+.step-pulse { animation: step-pulse 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-sweep { animation: none; top: 100%; opacity: 0.6; }
+  .step-pulse { animation: none; }
+  .string-on,
+  .bulb,
+  .beat-pop { animation: none; }
+  .motion-safe-transform { transform: none !important; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+}
+
+/* Stage light washes behind the band (style arrangements set data-mood on the stage). */
+.stage-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 600ms var(--ease-advent), background 600ms var(--ease-advent);
+}
+.stage-light[data-mood='verse'],
+.stage-light[data-mood='lift'] {
+  opacity: 0.55;
+  background: radial-gradient(120% 70% at 50% 0%, var(--color-stage-ice), transparent 70%);
+}
+.stage-light[data-mood='lift'] {
+  opacity: 0.8;
+}
+.stage-light[data-mood='chorus'] {
+  opacity: 0.7;
+  background: radial-gradient(120% 70% at 30% 0%, var(--color-stage-pink), transparent 65%),
+    radial-gradient(90% 60% at 80% 0%, var(--color-stage-gold), transparent 70%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-light {
+    transition: none;
+  }
+}
+
+/* Soft contact shadow under each instrument on the stage floor. */
+.contact-shadow {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -3%;
+  height: 7%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(8 38 48 / 0.45), transparent);
+}

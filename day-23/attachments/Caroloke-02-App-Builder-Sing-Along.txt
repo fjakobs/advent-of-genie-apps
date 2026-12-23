@@ -1,0 +1,70 @@
+Caroloke 2/4 — Genie App Builder · A playable singing lesson
+
+Build Caroloke in the existing Databricks AppKit project with React and a Node.js backend. Use the existing Advent design system for the shared header and palette and the configured day. I cannot read music. Let me hear a song, follow the words and learn one phrase at a time.
+
+Deliver a working Sing Along experience in this pass. Start with the embedded practice edition and real MusicXML or compressed MXL files. The next prompts add camera recognition using the sample volume and then AI composition. Keep those controls hidden until implemented. The first playable version must work independently of the volume, AI and network access.
+
+MUSIC AND TIMING
+
+Use MusicXML 4.0 for interchange. Keep an immutable source score and versioned corrections. Normalize it into a structured score with exact rational positions and durations in quarter-note units. Retain measures, staves, independent voices, written and sounding pitches, rests, chords, articulations, dynamics, ties, slurs, repeats, endings, tempo directions and lyric syllables by verse. Keep stable IDs and links to the source page and region.
+
+Compile a separate performance timeline. Resolve repeats, alternate endings, pickups, tempo and meter changes. Give each performed occurrence its own ID pointing back to the written note. A tie sustains a sound. A slur alone never removes an attack. A syllable that spans several notes stays lit for the whole span. Respect verse order and the actual text on the page. For each lyric store its verse, syllabic position within the word and the IDs of all notes it spans. Derive timing after expansion and arranging. Put an explicit bound on repeat traversal.
+
+Keep the normalized score, compiled playback events and current playback controls separate. Give melody lines and phrases IDs shared by audio, the lyric view and later arrangements. Import arbitrary MusicXML through the same path as the starter. Honor divisions, backup, forward, chord and part transposition. Bound uploaded file sizes and ZIP expansion.
+
+Use this self-contained test song and playable starter. It uses the traditional O Tannenbaum melody with deliberately different practice lyrics. This makes it easy to catch a model that fills in familiar words from memory. Label it “Practice edition”. Render a clean printable sheet from it for testing. Do not use this fixture to answer recognition requests.
+
+F major, 3/4, quarter note = 96. Numbers after / are durations in SIXTEENTH notes, so /4 is a quarter. Bb means B flat. Each token takes the corresponding syllable in order. Sing A, B, A once. Each section starts with a one-beat pickup. Join the two-beat closing bar to the following pickup so there is no extra beat. Chord names below each section apply at the four downbeats following its pickup.
+
+A
+C4/4 | F4/3 F4/1 F4/4 G4/4 | A4/3 A4/1 A4/6 A4/2 | G4/2 A4/2 Bb4/4 E4/4 | G4/4 F4/4
+O | Tan nen baum, o | Tan nen baum, wie | schön die Lich ter | glän zen!
+F | Dm | C7 | F
+
+B
+C5/4 | C5/2 A4/2 D5/4 C5/4 | C5/2 Bb4/2 Bb4/6 Bb4/2 | Bb4/2 G4/2 C5/4 Bb4/4 | Bb4/2 A4/2 A4/4
+Ein | Stern er hellt die | Win ter nacht, und | je des Kind im | Hau se lacht.
+Dm | Bb | C7 | F
+
+Typeset joined words correctly. Display these six lines in order.
+O Tannenbaum, o Tannenbaum,
+wie schön die Lichter glänzen!
+Ein Stern erhellt die Winternacht,
+und jedes Kind im Hause lacht.
+O Tannenbaum, o Tannenbaum,
+wie schön die Lichter glänzen!
+
+PLAYBACK AND PRACTICE
+
+Open directly on the practice song with one big Play button, a starting pitch button and a quiet option to open another score. Choose the band automatically.
+
+Use a single Web Audio clock. Schedule sound ahead of time, for example every 25 ms with a 120 ms horizon. Use the audible playhead for animation, lyrics and the play cursor. Account for output latency where supported. UI timers must never trigger the notes. Cancel queued sounds when pausing, seeking, changing arrangement or looping. Release old voices with tiny fades. Unlock audio on the first user gesture, including on iOS.
+
+Automatically select a small complementary ensemble based on the score. Put a gentle, clearly audible instrument on the chosen vocal line. Start with warm piano, a rounded bass and occasional glockenspiel where appropriate. Avoid doubling the guide in another track, so switching it off really lets me sing alone. Preserve written accompaniment and timing in Original. For melody-only scores, offer a tasteful generated backing, clearly marked and independently switchable. A melody-only audition should always be possible.
+
+Use expressive polyphonic instruments with distinct attacks and releases, velocity, sensible ranges, headroom and subtle room ambience. Prefer good locally bundled, redistribution-cleared instrument samples or soundfonts with a license record. Use synthesized voices where samples are unavailable. Avoid generic beeps and backing-track recordings. Keep the guide easy to hear.
+
+Make it look like a bright, illustrated Christmas concert on warm ivory paper. A small band occupies the top of the stage. Below it, the words are the biggest thing on screen. Show the current line and a quieter preview of the next. Above the words, short rounded marks rise with the tune and stretch for sustained notes. A little gold star follows the melody. I can see when to come in, whether to go up or down and how long to hold a vowel without knowing any musical notation.
+
+Make the instruments themselves the mixer. Piano keys depress at the actual pitches, bass strings vibrate, mallets strike the sounding bars and a drumhead responds to hits. Give each instrument a distinct silhouette, a ground shadow and a concise name. Tap to mute or bring it back. Put volume, solo and swap in a small popover. Leave the lyrics still and easy to read. Respect reduced motion. Keep notation, technical details and settings out of the main singing view.
+
+Let me tap a lyric to jump to it, loop a phrase, hear my first note, slow down without changing key, and shift the whole song higher or lower in semitones. Offer “Teach me this line”. Play it once with the guide, cue my entry, then repeat with just the backing. Make the guide adjustable from prominent to off. No microphone or vocal scoring is required.
+
+CHECKPOINT A — Score
+- Import the generated MusicXML. Assert 46 melody attacks, 46 syllables, 36 quarter notes and 22.500 s of music without count-in or reverb. The range is C4–D5. A starts at 0, B at 7.500 s, final A at 15.000 s.
+- First four onsets relative to the first sung “O” are 0, 0.625, 1.09375 and 1.250 s. The first “wie” starts at 4.0625 s. Compare calculated times within 1 ms.
+- Test one 6/8 bar at dotted quarter = 60. It lasts 2 s. Change only the beat unit to quarter = 60 and it lasts 3 s. Preserve the printed beat unit and avoid applying equivalent MusicXML tempo instructions twice.
+- Add a repeat with first and second endings. Assert body, first ending, body, second ending, then stop. Test two parallel voices and a three-note chord. Simultaneous notes do not increase the length of the bar.
+- In 4/4, tie a half note to a quarter of the same pitch, followed by two different eighths. Put one syllable under all four written notes. Assert three audible attacks, four beats and one continuous lyric highlight.
+
+CHECKPOINT B — Playback
+- Render a test passage through OfflineAudioContext. Assert non-silent output, no clipping, expected attacks within 20 ms after sample trimming and only one sustained sound across a tie.
+- Mute each part in isolation. Its audio and animation must stop while all other parts stay in time. Confirm a piano chord lights all corresponding keys.
+- After 20 loops there must be no accumulating drift or double attacks. Check play, pause, resume, seek mid-note and change speed mid-phrase. Target visible lyric and instrument attacks within 50 ms of audible events on a foreground reference device. Measure and report the actual result separately from scheduler unit tests.
+
+CHECKPOINT C — Rehearsal
+- For the practice edition, count beats one and two, sing the pickup on three and land “Tan” on the next downbeat. With two count-in clicks starting at zero, “O” starts at 1.250 s and “Tan” at 1.875 s.
+- At 75% speed, the song takes 30 s at unchanged pitch. Moving up two semitones changes C4 to D4, transposes the harmony and leaves percussion and duration unchanged.
+- Loop the middle two lines five times, including “Ein” exactly once each pass. The response pass mutes only the guide. Resuming the whole song restores the previous mix.
+
+Run these tests and the app. Fix failures, preserve the printable fixture and add one documented command to rerun all automated tests. Keep a short CAROLOKE.md with the actual module paths, score and playback interfaces, test command, results and any remaining gaps. Report expected and observed values per checkpoint. Distinguish automated timing from measured audiovisual sync. Mark checks you could not run as untested. Finish with a playable practice song.

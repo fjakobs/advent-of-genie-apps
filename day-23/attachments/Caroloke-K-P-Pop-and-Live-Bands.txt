@@ -1,0 +1,96 @@
+Caroloke · Genie App Builder follow-up
+K-Pop Christmas and a fully synthesized band
+
+Continue the existing Caroloke AppKit project. Implement this in the working app. Read CAROLOKE.md and the project instructions, inspect Compose, the player and audio evaluation hooks, then run the current tests. Keep the existing Sing Along default, scan flow, score, chat, arrangements, practice tools and private library. Extend the existing components and player in place.
+
+Feature “K-Pop · First Snow”. Make the moment the whole band comes in on the last “O Tannenbaum” irresistible. Give Reggae, Samba and Viennese Waltz their own musicians and playing techniques. Add a steelpan-led Calypso option. Make all five work on imported songs. K-pop is the first Compose suggestion. Keep the existing default practice version until I choose an arrangement.
+
+Sound policy for the whole app
+
+Synthesize every sound locally from equations, oscillator waves, generated noise, filters, delay lines and resonators. This supersedes earlier sample and SoundFont guidance, including in the audio evaluation instructions. Cover the existing piano, bass, bells, guide, count-in, drums, all new instruments and every fallback. Remove runtime dependencies on recorded notes, drum hits, sample packs, SoundFonts, prerecorded loops, sampled impulse responses, system MIDI sounds and remote audio generation. No embedded audio blobs. Generate any required noise or wave tables in code. Use algorithmic reverb. Rendered WAVs are allowed as temporary evaluation evidence only.
+
+Keep the existing instrument IDs working. Map legacy voices to their synthesized equivalents without changing saved musical data. Version the new sound engine and disclose any audible change for legacy versions. Preserve an old render privately for evaluation if needed. Never ship old samples as a compatibility path.
+
+CHECKPOINT 1 — Hear a K-pop production
+
+Before changing the sound, capture the current practice song and available style baselines using the evaluation workflow below. Then build K-pop first, from style selection through a saved, playable performance.
+
+Aim for bright, danceable K-pop with a clear change of texture between sections. Give this arrangement a musical signature. Invent a short two- or three-note pluck motif from the harmony. Hint at it early, then bring it back in a new register or rhythm in the chorus. Keep the main vocal line clear. Fit answers around long vowels and rests. Avoid a second lead competing with the learner.
+
+Use this as a reproducible arrangement and timing test for the embedded O Tannenbaum practice edition. F major, 4/4, quarter = 120, no count-in or effects tail in the times below. With singing rhythm unlocked, reinterpret the three source phrases as follows.
+
+0.000–8.000 s   Verse. Open with the pickup, a bright glass pluck, tight muted guitar, dry finger snaps and a syncopated, rounded bass. Leave holes in the beat. Establish a groove within two seconds.
+8.000–16.000 s  Pre-chorus. Let the bass climb, open the pad filter, widen the harmony and move from eighth-note hats to a short sixteenth-note snare build. End a short, click-free backing fade at 15.750 s. Keep the guide and lyric sustain intact.
+16.000–24.000 s Chorus. Leave the final “O” exposed. Land the full band on “Tan” at 16.500 s. Bring in a four-on-the-floor kick, stacked claps on two and four, a bouncing octave bass, wide saw chords and the returning pluck hook. Resolve the last chord cleanly. Make the lift work even at matched loudness.
+
+For this fixture, use these durations in quarter-note units, one per sung attack in source order. The final A repeats the first A's vocal rhythm.
+
+A = [1, 0.75, 0.25, 1.5, 1.5, 0.75, 0.25, 2, 1, 0.5, 0.5, 1.5, 1.5, 1, 2]
+B = [1, 1.5, 0.5, 1.5, 0.5, 0.75, 0.25, 2.5, 0.5, 0.5, 0.5, 2, 1, 0.75, 0.25, 2]
+
+Each phrase contains a one-beat pickup, three whole bars and a three-beat close. Join the next pickup to the closing bar. First full downbeats are 0.500, 8.500 and 16.500 s. Carry the original chord sequence onto the four downbeats in each phrase. Preserve all 46 pitches, attacks and syllable occurrences. At 75% speed expect 32.000 s. The unchanged Original remains 3/4 at 96 BPM and lasts 22.500 s.
+
+Use this fixture to test the real compiler and renderer. For live composition, derive sections, harmony, accents and vocal mapping from the actual score. On longer carols, use recurring phrases or refrains for the payoff. On short pieces, build contrast within a phrase. Respect “Keep my singing rhythm” by retaining the locked vocal times and adapting the backing. Never force these fixture times on the singer.
+
+K-pop sound design
+- Glass pluck. Use a short FM attack with a modulation index that falls quickly into a softer pitched body. Adjust brightness with velocity. Let only the occasional note feed a tempo-synced stereo delay.
+- Dance bass and chords. Layer a centered sine sub with a short, filtered harmonic voice that carries the bass on phone speakers. Use a small detuned stack of band-limited saws for the chords. High-pass the wide layer. Briefly duck bass and chords from the actual kick events. Keep the singer's guide steady and the hook audible in mono.
+- Kit. Synthesize the kick with a rapid downward pitch envelope and a short click, the snare with tuned body modes and filtered noise, claps with several closely spaced noise bursts, hats with high-passed metallic oscillators, and rises with swept noise. Give the open hat a choke group. Vary velocity and decay with the groove.
+
+CHECKPOINT 2 — Give the other bands a playing style
+
+Build these as distinct arrangement choices. Tempo values are starting points in quarter notes per minute. Honor explicit user settings.
+
+Reggae · 4/4 at 82
+- Play short clean electric-guitar upstrokes on the “and” of each beat. Use tight upper-string triads, spread the strokes across 10–22 ms from high string to low and damp the strings together. Mix in an occasional muted scratch. Put a restrained organ bubble in the spaces, a warm, mobile bass below, and kick and rim together on beat three for a one-drop groove.
+- Model each string with a tuned fractional-delay feedback loop, a pick-position filter and velocity-dependent excitation. Control palm muting through damping and release. Add a filtered pickup sound and light amp saturation. The bass can reuse the string model with a softer attack and longer decay. Build the organ from drawbar-like sine partials with a slow rotary effect.
+
+Calypso · 4/4 at 106
+- Feature a bright steelpan answering the melody with syncopated short phrases over a lilting bass, light guitar and hand percussion. Allow steelpan as an optional extra in Reggae too. While the guide is off, keep the answers and leave the vocal melody to the singer.
+- Excite a bank of damped resonances with a soft mallet transient. Tune strong modes near the fundamental, octave and twelfth. Add quieter, slightly inharmonic metallic modes that decay sooner. Let harder strikes bring out the upper modes. Alternate hands and use individual, gently varying strikes for a roll. Make pan distinguishable from the existing glockenspiel in a solo audition.
+
+Samba · 2/4 at 104
+- Interlock a higher answering surdo on one with a deeper, stronger surdo on two. Add a syncopated two-bar tamborim figure, pandeiro heel and slap accents, moving ganzá sixteenths and an occasional two-tone agogô answer. Give the cavaquinho short, alternating chord strokes. Leave some layers out until the second phrase.
+- Give the surdos a soft beater, low resonant membrane modes and explicit hand damping. Give the tamborim a harder, higher attack. Combine tuned skin and short jingle bursts for pandeiro. Shape filtered noise into alternating shaker strokes. Use two distinct metallic resonator banks for agogô. Adapt the guitar model for four short, bright cavaquinho strings. Vary accents by role across the two bars.
+
+Viennese Waltz · 3/4 at 144
+- Score a small string section. Cello and double bass articulate beat one. Violas and second violins answer lightly on two and three with moving inversions. First violins connect phrases with a restrained legato answer. Alternate bowed, short detached and pizzicato articulations. Shape a swell over several bars and release together at the cadence.
+- For bowed strings, use a band-limited harmonic source shaped by bow pressure and speed, a little filtered bow friction and a resonant body filter specific to the register. Carry the envelope through slurs, articulate bow changes, delay vibrato and vary its phase and depth across desks. Use the plucked-string model for pizzicato. Avoid identical envelopes across the section. Keep the bass centered.
+
+Give the original band the same care. Model piano with a hammer transient, slightly stretched partials with different decay times, gently beating unisons and dampers. Shape the guide by phrase and syllable stress. Use resonant metal modes for bells and a short synthesized woodblock for the count-in. Make the original repeated notes sing without moving their onsets.
+
+CHECKPOINT 3 — Integrate the musicians
+
+- Extend the instrument registry with playable ranges, articulations, synthesis parameters, role, gain, voice cost and animation events. Let the arranger write validated musical instructions. Code owns the DSP, voicing constraints and parameter limits. Use seeded variation per occurrence and instrument so mute, solo, seeking and looping do not reroll the rest of the band.
+- Keep one Web Audio transport and one renderer for playback and evaluation. Use an AudioWorklet for tight feedback loops if needed. Bound feedback, remove DC, suppress aliasing, skip modes above Nyquist and release voices safely. On slower devices reduce unison and quiet upper partials first. Protect the guide, bass and rhythmic anchors. Check for clicks, hanging notes, runaway resonance and dropped attacks.
+- Reuse the automatic task router. A style button goes directly to music.arrange. Chat delegates structural changes there. A band recommendation uses band.select. Simple swaps and mix changes are reversible settings edits. Keep the current version playing until the next preview validates. Preserve the existing failure and retry behavior. Save the resolved plan, vocal map, synth patch versions, performance settings, mixer and seed. Play, loop, compare and reopen with zero inference.
+- Use one compact style row in Compose. Keep the illustrated stage and large words. Show actual pan strikes, guitar strums, drum hits, bow direction and synth keys. On phones group the percussion and string sections under tappable illustrations with individual parts in the mixer. Let the K-pop stage shift from icy blue to pink and gold when the chorus lands. Keep the words steady and respect reduced motion. In the practice preview let me jump between Verse and Chorus to hear the same tune with two different arrangements.
+
+CHECKPOINT 4 — Use the app's APIs to listen and improve
+
+Run these checks yourself in the authenticated development preview. Use window.caroloke.audioEval or the existing authenticated /api/audio-eval equivalent. Inspect the actual interfaces. If missing, add the minimum compatible capture, probe, listen, improve, compare and report hooks. Support targeting a specific resolved arrangement by ID. Document any API adaptation.
+
+Before edits, freeze the current practice mix and each available style with its event plan, seed and engine revision. For new styles, use the first working synth take as the baseline for refinement. Compare the same arrangement against itself with improved performance. Keep both the initial and refined K-pop takes available for private replay. Use the real live graph or a verified matching offline render. Capture guide, backing and solo stems for diagnosis when useful.
+
+Example browser sequence for one working synth arrangement, with arrangementId set to its actual ID in the preview
+
+const ev = window.caroloke.audioEval
+const routes = await ev.probe()
+const base = await ev.capture({song:"practice", arrangementId, range:"full", mix:"full", seed:42, countIn:false})
+const review = await ev.listen({renderId:base.id})
+const take = await ev.improve({baseId:base.id, reviewId:review.id})
+const test = await ev.compare({a:base.id, b:take.id, blind:true, swapOrder:true})
+const evidence = await ev.report({runId:test.runId})
+
+Use only the built-in practice song for automated listening. Use a verified audio-input path through the existing gateway. Check that the listener can count two different synthesized strike sequences in both orders. If the probe fails, skip model calls that depend on it, keep playable renders, run the objective tests, report the blocker and mark listening untested. Never infer a listening verdict from the score. Do not send user recordings or run paid evaluation on ordinary playback.
+
+Have the listener describe the groove, artificial sounds, guide clarity and any distracting moment with timestamps. For K-pop, check for a recognizable build and chorus without revealing the drop time. Solo any suspect part, fix its synthesis or articulation, then rerender. Match blind copies within 0.5 LU, compare both orders in fresh contexts and keep raw measurements. Promote a refinement only if both orders favor it, singability holds and hard tests pass. On a tie keep the prior synth take. Report any regression against a legacy recording and continue tuning within the synthesis constraint.
+
+Acceptance tests to run and report
+1. Start clean with caches cleared. Inspect bundled assets and dependency paths for recorded sound. Block audio assets and remote audio requests. After loading app code and a saved score, disable networking. Audition every registered instrument, play all five saved arrangements and exercise the guide and count-in. Require non-silent output for each intended part, zero instrument downloads and zero sample fallbacks. Keep sheet-music scan ingestion intact.
+2. Run the exact Original and K-pop timing fixtures. With reverb off, inspect the K-pop backing between 15.750 and 16.500 s for the break and verify the guide continues. Confirm a full-band downbeat on “Tan”. Mute the guide and verify no backing part secretly plays the whole tune. At +2 semitones, transpose the steelpan and all pitched harmony while keeping kit and unpitched percussion unchanged.
+3. Inspect real backing events over four bars per style. Verify guitar upstrokes and one-drop placement, steelpan replies, alternating surdo accents and independent waltz parts. Compare muted and ringing guitar, soft and hard pan, bowed and plucked strings by ear and by envelope. Reject identical sounds under different names. Test one imported song in addition to the practice fixture.
+4. Check for finite output, no clipping, stable tuning and smooth releases at 44.1 and 48 kHz. Exercise the busiest chorus, rapid changes, seeking and 20 loops. Target guide attacks within 20 ms and foreground lyric and animation sync within 50 ms. Measure actual playback separately from schedule math. Check phone portrait and desktop. Report devices actually tested.
+5. Exercise the live style route for each arrangement. Try “Make it K-pop”, “Keep the beat but lose the claps” and “Give the last chorus a string section”. Verify the correct kind of edit, Undo and rhythm lock. Save, reload with AI disabled and compare normalized events, mixer, patch IDs and seed. Also reopen a pre-upgrade saved arrangement or a legacy fixture with audio assets blocked. Confirm the old instrument IDs resolve, all parts play and the stored version remains unchanged.
+
+Update CAROLOKE.md and the future agent instructions with the synthesis policy, test command and evaluation calls. Return a compact expected/observed/pass/fail/untested table, replay handles, listening verdicts, changes made and remaining limitations. End with a short demo that plays Original, jumps to the K-pop build and chorus, then solos steelpan, guitar, samba percussion and waltz strings.

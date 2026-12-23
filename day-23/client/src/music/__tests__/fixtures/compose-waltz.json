@@ -1,0 +1,534 @@
+{
+ "schema": "caroloke.arrangement/1",
+ "name": "Viennese Waltz",
+ "summary": "A buoyant 3/4 waltz at 144 QPM with a single cello root on each downbeat, two delicate staccato piano responses, and soft sustained string answers beneath phrase endings, preserving the original vocal",
+ "meter": {
+  "beats": 3,
+  "beatType": 4
+ },
+ "qpm": 144,
+ "pickupQ": 1,
+ "bars": 12,
+ "finalBarQ": 2,
+ "harmony": [
+  {
+   "q": 1,
+   "symbol": "F"
+  },
+  {
+   "q": 4,
+   "symbol": "Dm"
+  },
+  {
+   "q": 7,
+   "symbol": "C7"
+  },
+  {
+   "q": 10,
+   "symbol": "F"
+  },
+  {
+   "q": 13,
+   "symbol": "Dm"
+  },
+  {
+   "q": 16,
+   "symbol": "Bb"
+  },
+  {
+   "q": 19,
+   "symbol": "C7"
+  },
+  {
+   "q": 22,
+   "symbol": "F"
+  },
+  {
+   "q": 28,
+   "symbol": "Dm"
+  },
+  {
+   "q": 31,
+   "symbol": "C7"
+  },
+  {
+   "q": 34,
+   "symbol": "F"
+  }
+ ],
+ "patterns": [
+  {
+   "id": "waltz-piano",
+   "role": "comp",
+   "hits": [
+    {
+     "at": 1,
+     "dur": 0.5,
+     "tone": "chord",
+     "vel": 52,
+     "art": "short"
+    },
+    {
+     "at": 2,
+     "dur": 0.5,
+     "tone": "chord",
+     "vel": 45,
+     "art": "short"
+    }
+   ]
+  },
+  {
+   "id": "waltz-piano-soft",
+   "role": "comp",
+   "hits": [
+    {
+     "at": 1,
+     "dur": 0.5,
+     "tone": "chord",
+     "vel": 47,
+     "art": "short"
+    },
+    {
+     "at": 2,
+     "dur": 0.5,
+     "tone": "chord",
+     "vel": 40,
+     "art": "short"
+    }
+   ]
+  },
+  {
+   "id": "waltz-piano-close",
+   "role": "comp",
+   "hits": [
+    {
+     "at": 1,
+     "dur": 0.5,
+     "tone": "chord",
+     "vel": 43,
+     "art": "short"
+    }
+   ]
+  },
+  {
+   "id": "cello-downbeat",
+   "role": "bass",
+   "hits": [
+    {
+     "at": 0,
+     "dur": 0.75,
+     "tone": "root",
+     "vel": 69,
+     "art": "normal"
+    }
+   ]
+  },
+  {
+   "id": "cello-close",
+   "role": "bass",
+   "hits": [
+    {
+     "at": 0,
+     "dur": 1,
+     "tone": "root",
+     "vel": 61,
+     "art": "normal"
+    }
+   ]
+  },
+  {
+   "id": "strings-answer-d",
+   "role": "counter",
+   "hits": [
+    {
+     "at": 1.25,
+     "dur": 1.25,
+     "tone": "root",
+     "vel": 39,
+     "art": "long"
+    }
+   ]
+  },
+  {
+   "id": "strings-answer-f",
+   "role": "counter",
+   "hits": [
+    {
+     "at": 1.25,
+     "dur": 1.25,
+     "tone": "fifth",
+     "vel": 42,
+     "art": "long"
+    }
+   ]
+  },
+  {
+   "id": "strings-answer-return",
+   "role": "counter",
+   "hits": [
+    {
+     "at": 1.25,
+     "dur": 1.25,
+     "tone": "third",
+     "vel": 36,
+     "art": "long"
+    }
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "name": "Vocal pickup",
+   "fromBar": 0,
+   "toBar": 0,
+   "comp": null,
+   "bass": null,
+   "counter": null,
+   "perc": null,
+   "dynamic": "p"
+  },
+  {
+   "name": "Opening waltz",
+   "fromBar": 1,
+   "toBar": 1,
+   "comp": "waltz-piano-soft",
+   "bass": "cello-downbeat",
+   "counter": null,
+   "perc": null,
+   "dynamic": "mp"
+  },
+  {
+   "name": "First string answer",
+   "fromBar": 2,
+   "toBar": 2,
+   "comp": "waltz-piano-soft",
+   "bass": "cello-downbeat",
+   "counter": "strings-answer-d",
+   "perc": null,
+   "dynamic": "mp"
+  },
+  {
+   "name": "First cadence",
+   "fromBar": 3,
+   "toBar": 4,
+   "comp": "waltz-piano",
+   "bass": "cello-downbeat",
+   "counter": null,
+   "perc": null,
+   "dynamic": "mp"
+  },
+  {
+   "name": "Middle lift",
+   "fromBar": 5,
+   "toBar": 5,
+   "comp": "waltz-piano",
+   "bass": "cello-downbeat",
+   "counter": null,
+   "perc": null,
+   "dynamic": "mf"
+  },
+  {
+   "name": "Winter night answer",
+   "fromBar": 6,
+   "toBar": 6,
+   "comp": "waltz-piano-soft",
+   "bass": "cello-downbeat",
+   "counter": "strings-answer-f",
+   "perc": null,
+   "dynamic": "mp"
+  },
+  {
+   "name": "Turning phrase",
+   "fromBar": 7,
+   "toBar": 8,
+   "comp": "waltz-piano",
+   "bass": "cello-downbeat",
+   "counter": null,
+   "perc": null,
+   "dynamic": "mf"
+  },
+  {
+   "name": "Opening return",
+   "fromBar": 9,
+   "toBar": 9,
+   "comp": "waltz-piano-soft",
+   "bass": "cello-downbeat",
+   "counter": null,
+   "perc": null,
+   "dynamic": "mp"
+  },
+  {
+   "name": "Final string answer",
+   "fromBar": 10,
+   "toBar": 10,
+   "comp": "waltz-piano-soft",
+   "bass": "cello-downbeat",
+   "counter": "strings-answer-return",
+   "perc": null,
+   "dynamic": "mp"
+  },
+  {
+   "name": "Dominant preparation",
+   "fromBar": 11,
+   "toBar": 11,
+   "comp": "waltz-piano",
+   "bass": "cello-downbeat",
+   "counter": null,
+   "perc": null,
+   "dynamic": "mp"
+  },
+  {
+   "name": "Gentle close",
+   "fromBar": 12,
+   "toBar": 12,
+   "comp": "waltz-piano-close",
+   "bass": "cello-close",
+   "counter": null,
+   "perc": null,
+   "dynamic": "p"
+  }
+ ],
+ "fills": [],
+ "instruments": {
+  "comp": "piano",
+  "bass": "cello",
+  "counter": "strings",
+  "perc": "frameDrum"
+ },
+ "voicing": {
+  "register": "mid",
+  "spread": "close"
+ },
+ "melody": [
+  {
+   "id": "ev:P1-m0-n0@0",
+   "q": 0,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m1-n0@1",
+   "q": 1,
+   "dur": 0.75
+  },
+  {
+   "id": "ev:P1-m1-n1@1",
+   "q": 1.75,
+   "dur": 0.25
+  },
+  {
+   "id": "ev:P1-m1-n2@1",
+   "q": 2,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m1-n3@1",
+   "q": 3,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m2-n0@2",
+   "q": 4,
+   "dur": 0.75
+  },
+  {
+   "id": "ev:P1-m2-n1@2",
+   "q": 4.75,
+   "dur": 0.25
+  },
+  {
+   "id": "ev:P1-m2-n2@2",
+   "q": 5,
+   "dur": 1.5
+  },
+  {
+   "id": "ev:P1-m2-n3@2",
+   "q": 6.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m3-n0@3",
+   "q": 7,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m3-n1@3",
+   "q": 7.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m3-n2@3",
+   "q": 8,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m3-n3@3",
+   "q": 9,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m4-n0@4",
+   "q": 10,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m4-n1@4",
+   "q": 11,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m4-n2@4",
+   "q": 12,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m5-n0@5",
+   "q": 13,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m5-n1@5",
+   "q": 13.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m5-n2@5",
+   "q": 14,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m5-n3@5",
+   "q": 15,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m6-n0@6",
+   "q": 16,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m6-n1@6",
+   "q": 16.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m6-n2@6",
+   "q": 17,
+   "dur": 1.5
+  },
+  {
+   "id": "ev:P1-m6-n3@6",
+   "q": 18.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m7-n0@7",
+   "q": 19,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m7-n1@7",
+   "q": 19.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m7-n2@7",
+   "q": 20,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m7-n3@7",
+   "q": 21,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m8-n0@8",
+   "q": 22,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m8-n1@8",
+   "q": 22.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m8-n2@8",
+   "q": 23,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m8-n3@8",
+   "q": 24,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m9-n0@9",
+   "q": 25,
+   "dur": 0.75
+  },
+  {
+   "id": "ev:P1-m9-n1@9",
+   "q": 25.75,
+   "dur": 0.25
+  },
+  {
+   "id": "ev:P1-m9-n2@9",
+   "q": 26,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m9-n3@9",
+   "q": 27,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m10-n0@10",
+   "q": 28,
+   "dur": 0.75
+  },
+  {
+   "id": "ev:P1-m10-n1@10",
+   "q": 28.75,
+   "dur": 0.25
+  },
+  {
+   "id": "ev:P1-m10-n2@10",
+   "q": 29,
+   "dur": 1.5
+  },
+  {
+   "id": "ev:P1-m10-n3@10",
+   "q": 30.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m11-n0@11",
+   "q": 31,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m11-n1@11",
+   "q": 31.5,
+   "dur": 0.5
+  },
+  {
+   "id": "ev:P1-m11-n2@11",
+   "q": 32,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m11-n3@11",
+   "q": 33,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m12-n0@12",
+   "q": 34,
+   "dur": 1
+  },
+  {
+   "id": "ev:P1-m12-n1@12",
+   "q": 35,
+   "dur": 1
+  }
+ ]
+}

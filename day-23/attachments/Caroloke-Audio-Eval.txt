@@ -1,0 +1,94 @@
+Caroloke · Listen to the player and improve the performance
+
+Continue in the existing AppKit project. O Tannenbaum sounds mechanical. Implement an audio evaluation loop in the app, then USE IT yourself during this build to improve what the singer hears. Leave the loop callable for future App Builder sessions. The deliverable includes a tested playback improvement or a documented comparison showing exactly why a candidate was rejected.
+
+This is an incremental change to the working Sing Along player. Read CAROLOKE.md and the current code. Run existing checks. Preserve the active design, imported songs, private library, model routing, chat and arrangements wherever implemented. This must also work immediately after the first player build, before scanning or Compose exists. Reuse the backend gateway adapter or add a small reusable one. Keep ordinary playback, controls and saved versions independent of AI.
+
+1. CAPTURE THE REAL BASELINE FIRST
+
+Before changing a single sound, render the existing O Tannenbaum practice edition. Freeze the original audio, event schedule, instruments, sample bank, mixer, version and random seed for an honest comparison. The first technical change may be adding a transparent capture hook. Keep the original version available for A/B even across a development reload.
+
+Capture the actual final mix, including the guide, dynamics, effects and master processing. Share the real instrument graph, samples, event compiler and scheduling logic between live Web Audio playback and OfflineAudioContext. If offline playback misses any live node, tap the actual master output in the browser with an AudioWorklet. Never create an easier substitute synthesizer for testing. Wait for samples to load and identify any fallback voices. Check one live capture against the offline result for missing notes, timing, clipping and mix balance.
+
+Use the full 22.5-second performance for this song, including the pickup. Exclude the count-in and keep a short, identical effects tail. For longer pieces use the same selected phrase with context on both sides. Retain stereo PCM for measurement and encode WAV PCM16 for listening. Support optional guide-only or accompaniment-only renders for diagnosis. No microphone, tab recording or singer recording.
+
+2. PROVIDE CALLABLE APIs
+
+Expose a small promise-based API in the authenticated development preview at window.caroloke.audioEval. Adapt any existing hooks and document the actual names. Build these functions on the same underlying services used by the app. A browser-callable method may upload a render to its own backend. Keep audio bytes in the app and pass opaque handles to the agent so large base64 strings never flood the agent conversation.
+
+Implement and run this sequence in the preview. If your environment invokes tools one at a time, use the same calls separately.
+
+const ev = window.caroloke.audioEval
+const routes = await ev.probe()
+const base = await ev.capture({ song: "practice", range: "full", mix: "full", seed: 42, countIn: false })
+const critique = await ev.listen({ renderId: base.id })
+const take = await ev.improve({ baseId: base.id, reviewId: critique.id })
+const test = await ev.compare({ a: base.id, b: take.id, blind: true, swapOrder: true })
+const evidence = await ev.report({ runId: test.runId })
+
+Return compact JSON. capture returns the render ID, fingerprint, duration, revision, instrument IDs and measured checks. listen returns timestamped findings and the actual listener route. improve proposes a validated performance patch, applies it to an isolated preview, rerenders and returns a NEW render ID with the diff. compare returns both judgments, musical regressions and the decision. report includes all routes, measurements, before/after differences and replay handles. Also provide ev.play({renderId}), ev.restore({renderId}) and ev.run({song:"practice",maxCandidates:2}) to repeat the workflow. Preserve A when restoring a preview.
+
+Provide matching authenticated backend operations under /api/audio-eval for capabilities, render upload, listening, patch proposal, comparison and reports. Reuse existing conventions. Where only the browser can synthesize, the browser renders and uploads the WAV, then the agent can call server operations on the returned ID. Do not claim server rendering when no audio was rendered. An API-only agent must be able to submit two existing WAVs for direct comparison. Document one working browser sequence and one working backend request example with actual response fields.
+
+Bind all handles to the signed-in user and immutable revision. Enforce duration, payload and call limits. Reject arbitrary remote URLs, model IDs and executable patches. Use temporary private storage with cleanup. Keep raw audio, prompts, credentials and private lyrics out of logs. Never expose a production debugging console or a generic model proxy.
+
+3. PROVE WHICH MODEL CAN HEAR AUDIO IN THIS WORKSPACE
+
+Route automatically through approved Databricks Unity Gateway services. Test the actual audio path before relying on it. Use a short generated WAV with an unpredictable number of separated piano strikes and a contrasting clip with a different count. Ask for the two counts in order, then reverse the order in a fresh call. Keep expected answers, durations, filenames and event metadata out of the model context. Verify both responses. Treat this as a transport sanity check, not a musical quality score.
+
+Try these paths in order. Record supported, failed or untested for each path exercised, the selected route and a concise failure reason. Cache capability results per workspace, model and API version. If a probe fails, distinguish invalid payload, unsupported modality, permissions, timeout and inconclusive listening. If the installed SDK rejects a valid content type locally, try the same documented request via authenticated REST on the same gateway before reporting lack of support. Do not change workspace policy or call external providers directly.
+
+A. GPT audio returned by a tool. Try system.ai.gpt-6-3-astra via the Databricks OpenAI Responses route /ai-gateway/openai/v1/responses. Register an application function called listen_to_render, restricted to opaque IDs attached to this run. Have the model call it. Resolve the real audio on the backend, then send the function_call_output with the actual call_id. Use the Responses content shape below with a real inline data URL.
+
+{
+  "type": "function_call_output",
+  "call_id": "<actual call ID>",
+  "output": [
+    {"type":"input_audio","audio_url":"data:audio/wav;base64,<encoded WAV>"}
+  ]
+}
+
+Replay the necessary original input and returned response items, including the function call, in the follow-up request. Omit store, previous_response_id and background on Databricks-hosted pay-per-token models. For paired listening, return the two clips in the requested order with neutral labels. Test the round trip in the live gateway. This is a custom application function. Do not invent a built-in audio_generation tool.
+
+B. GPT direct audio. If tool audio fails, test the same Astra Responses route with input_audio and an inline audio_url in a user message. Verify the returned result. A successful direct input test does not prove that audio in function results works.
+
+C. Gemini listening. Try system.ai.gemini-4-carbon through the gateway Chat Completions route. Use an audio content item for each clip, for example {"type":"audio_url","audio_url":{"url":"data:audio/wav;base64,<encoded WAV>"}}. If unavailable, test an approved audio-capable model such as system.ai.gemini-4-hydrogen when permitted by the workspace. Respect the actual supported formats and request size. If needed, use shorter identical excerpts for both versions. If GPT audio works, also test Gemini as an independent judge when available.
+
+When only Gemini hears the audio, GPT can call a function that returns Gemini’s structured listening report. Label the listener accurately. A text response about MIDI, notes, filenames or waveform statistics alone is not evidence that a model heard music.
+
+If no route passes, keep the WAV pair playable, run the objective checks, report the exact blocker and keep the last proven default. Keep developing and testing the renderer. Never fabricate a listening result.
+
+4. LISTEN, DIAGNOSE AND CHANGE THE PERFORMANCE
+
+Have the verified listener hear the baseline before giving it the score or telling it what you plan to change. Ask it to judge a small acoustic Christmas band accompanying a learner. Request at most three concrete problems with start/end time, audible symptom, affected instrument if identifiable, severity, confidence and a proposed musical intervention. Allow “uncertain” and “no issue”. Evaluate phrase shape, natural attacks and releases, repeated-note realism, pulse, guide audibility, balance, harshness, room sound and ease of singing. Treat timestamps as approximate. Corroborate claims with signals and isolated stems before choosing a fix.
+
+Use system.ai.gpt-6-3-astra at high effort for the performance patch when available. Give it the verified critique, measured events, phrase boundaries, current instrument parameters and allowed parameter ranges. Return a bounded, typed patch. Validate in code. The App Builder agent must also inspect and fix underlying implementation faults, such as a monophonic sampler cutting off its own release, identical attacks on repeated notes, missing samples, hard note stops, or a compressor flattening every phrase. Re-render after each real change.
+
+For O Tannenbaum, listen closely to the pickup into “Tan”, the short repeated notes in “Tannenbaum”, the rise into the middle phrase and the final cadence. Try a deliberate dynamic arc, lighter unstressed syllables, connected guide notes, gentle bass releases, more natural piano decay or a softer return of the opening phrase. Shape each instrument according to its role. Improve poor source timbres with licensed local samples or better synthesis when needed. Change one related group of parameters per attempt. Avoid indiscriminate random timing, excessive reverb and making the candidate louder.
+
+Keep expression in a separate, reproducible performance layer. Preserve the written score, melody pitches, meter, lyric mapping, count-in, tempo map, style and arrangement. Keep the guide and cue anchors exact. Start with dynamics, articulation and timbre. If needed, allow only small, repeatable accompaniment offsets, initially within ±12 ms, without cumulative drift or reordered events. Drive instrument animation from the realized performance. Never change which notes the user is learning.
+
+5. COMPARE BLINDLY AND ACT ON THE RESULT
+
+Measure the unmodified output of each take before matching loudness. Check for silence, clipping, clicks, dropout, peak level, duration and guide timing. Use the same excerpt, sample rate, seed, mix mode and lead-in. Make listening copies matched within 0.5 LU integrated loudness using a constant gain per clip and enough headroom. Keep the actual raw measurements. Use a validated loudness implementation and label any fallback measurement honestly.
+
+Send only neutrally labeled audio clips to a fresh judge context. Randomize order, then compare in reverse order in another fresh context. Withhold filenames, song history, prior critique, proposal, patch and which take is new. Prefer an independent verified listener if available. Ask which version sounds more natural and is easier to sing with, requiring a timestamped reason, regressions and a possible tie. Map judgments back to render IDs in code. A second ordering tests order bias, it is not a second independent listener.
+
+For an automatic improvement, require both orders to favor the same candidate, no loss of singability and all hard checks to pass. A tie, disagreement or missing evidence keeps the previous default. Keep code or sample experiments reversible behind a performance profile until this decision is made. Use up to two candidates in this build. If the first fails, use the evidence to try a different intervention against the frozen baseline. Recheck the winning change on another phrase and at 75% speed. If a second arrangement exists, verify it too. Preserve an exact-playback option. Do not globally tune the whole band to one title or rewrite saved user arrangements.
+
+6. APP EXPERIENCE AND ACCEPTANCE
+
+Improve the default practice performance when a candidate passes. Keep Sing Along uncluttered. Add one discreet “Improve playback” action in the song or mix menu. For a singer’s own song, run listening on explicit request only. Show Original and Suggested as instant, phrase-aligned A/B previews with one sentence explaining the change. Offer Keep and Undo. Keep saves a versioned performance patch and seed. Never overwrite the source or a saved arrangement. Ordinary Play, loops and reopening a kept version must work with zero inference calls.
+
+Run and report these checks.
+- Practice edition at 96 BPM has 46 guide attacks, 46 syllables, 36 quarter notes and 22.500 s of musical time. Phrase starts remain 0, 7.500 and 15.000 s. At 75% speed expect 30.000 s. Measure effect tails separately. Preserve the guide attack tolerance of 20 ms, foreground lyric sync target of 50 ms and 20-loop drift test.
+- Compare a render with itself. Short-circuit identical audio and gain-only copies using hashes and a level-aligned PCM comparison before spending tokens. Neither may win. Deliberately clip a test take to verify rejection even when the judge prefers it.
+- Test a missing model, corrupted WAV, empty file, malformed patch, a stale result after switching songs, cross-user access denial and a saved version reopened with AI disabled. The previous performance must survive.
+- Call the browser or backend APIs yourself on the real practice performance during this build. Report the exact calls used, actual audio transport, render IDs, time-coded critique, changed parameters or code, before/after metrics, both blind verdicts and what shipped. Distinguish real listening, calculated checks, mocks and untested behavior. Provide replayable before/after takes in the private preview for this session.
+- Add a concise section to CAROLOKE.md and the project’s App Builder agent instructions. Future agents changing sounds, mixing, scheduling or arranging should capture the current baseline before editing, invoke the audio evaluation APIs on the changed performance and report evidence. Include the exact tested command. Do not run paid audio evaluations automatically on every app launch or ordinary test.
+
+Reference documentation
+https://developers.openai.com/api/reference/typescript
+https://developers.openai.com/api/docs/guides/audio-understanding
+https://docs.databricks.com/aws/en/machine-learning/model-serving/query-openai-responses
+https://docs.databricks.com/aws/en/machine-learning/model-serving/query-audio-video-models
