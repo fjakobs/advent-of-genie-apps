@@ -142,8 +142,8 @@ This BYTEA migration does not migrate identities or data out of Lakebase by itse
   or output. For example, `printf '%s' "$VALUE" | vercel env add NAME production`.
   Mark secrets sensitive. Only public Auth URLs belong in `VITE_` variables.
 - Day 8 uses a Git-connected production deploy on every branch push. The ports
-  with a push exception in `CLAUDE.md` are `day-08-neon`, `day-13-neon` and
-  `day-21-neon`: after asking the user, use `git push origin day-NN-neon:day-NN-neon`,
+  with a push exception in `CLAUDE.md` are `day-08-neon`, `day-13-neon`,
+  `day-21-neon` and `day-23-neon`: after asking the user, use `git push origin day-NN-neon:day-NN-neon`,
   never `--force`. A new port needs explicit user permission and a `CLAUDE.md`
   update before any push.
 - Create the Vercel project with its Git repository and Root Directory in one call:
