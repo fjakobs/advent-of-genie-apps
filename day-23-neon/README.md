@@ -6,7 +6,7 @@ The [MerryMix](../day-23/) sing-along running on Vercel with Postgres, Auth and 
 - **AI:** the router calls the same models through the Neon AI Gateway (`server/routing/router.ts`): names without the `system.ai.` prefix, the Responses API (`/openai/v1/responses`) for GPT models and chat completions for Gemini and Claude. The gateway token stays on the server. Add credits and a spend limit in Neon; approval alone doesn't cap cost.
 - **Storage:** songs, arrangements, uploads and scans in Postgres (`caroloke` schema), scoped by the verified user id.
 - **Neon project:** `caroloke-sing-along` (`shiny-dew-22464522`, aws-eu-central-1), branch `main` for production and `dev` for local work. `neon.ts` declares Auth and the AI Gateway.
-- **Vercel project:** `aogc-caroloke-neon`, https://aogc-caroloke-neon.vercel.app, deployed with the CLI (`vercel deploy --prod` from this folder); it isn't connected to Git. The trusted Auth domain is that exact origin.
+- **Vercel project:** `aogc-caroloke-neon`, https://aogc-caroloke-neon.vercel.app, with Root Directory `day-23-neon`; it deploys to production on every push to the `day-23-neon` branch (`git push origin day-23-neon:day-23-neon`). The trusted Auth domain is that exact origin.
 
 ## Differences from the Databricks version
 
