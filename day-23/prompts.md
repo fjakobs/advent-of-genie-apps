@@ -1141,3 +1141,14 @@ Make the 8-bit flute sound more retro
 ### 2026-12-23 11:00 UTC
 
 improve instrucments. yu might have to re-create some
+
+### 2026-12-23 12:35 UTC
+
+in "O tannenbaum" i feel that the pause at 0:08 between "oTannenBaum" and "Ein Stern ..." is too short. check the source materis and check it we have an import error or a player error or if it is ok
+
+### 2026-12-23 12:51 UTC
+
+_Selected element: `<div>` at `None` ("The new arrangement ...")_
+
+Fix the comments:  
+1. what's wrong?

@@ -469,12 +469,13 @@ export class ComposeController {
   }
 
   /** Turns a validated plan into a new version and puts it on the stage. */
-  private adoptPlan(job: ComposeJobView, prompt: string): boolean {
+  /** Adopts the composed plan; returns the musical-check errors when it can't. */
+  private adoptPlan(job: ComposeJobView, prompt: string): string[] | null {
     const parsed = ArrangementPlan.safeParse(job.plan);
     const original = this.b.original;
-    if (!parsed.success || !this.digest || !original) return false;
+    if (!parsed.success || !this.digest || !original) return [];
     const r = realisePlan(original, this.digest, parsed.data, this.lock());
-    if (!r.ok) return false;
+    if (!r.ok) return r.errors;
     const v: ComposeVersion = {
       key: uid(),
       name: uniqueName(parsed.data.name, this.state.versions.map((x) => x.name)),
@@ -490,7 +491,7 @@ export class ComposeController {
     this.set({ versions: [...this.state.versions, v] });
     this.switchTo(v, { keepSettings: true });
     void this.autoSave(v);
-    return true;
+    return null;
   }
 
   private async run(kind: Pending['kind'], firstProgress: string, prompt: string, post: (requestId: string, baseRevision: number) => Promise<{ jobId: string }>, again: () => void) {
@@ -538,8 +539,9 @@ export class ComposeController {
     const a = action.data;
     const stale = this.rev !== job.baseRevision;
     if (a.type === 'arrange') {
-      if (!this.adoptPlan(job, prompt)) {
-        this.set({ failure: { message: 'The new arrangement didn’t pass the musical checks here, so nothing changed.', details: [], retry: again } });
+      const rejected = this.adoptPlan(job, prompt);
+      if (rejected) {
+        this.set({ failure: { message: 'The new arrangement didn’t pass the musical checks here, so nothing changed.', details: rejected.slice(0, 8), retry: again } });
         return;
       }
       if (a.patch) this.applyPatch({ ...a.patch, version: null });

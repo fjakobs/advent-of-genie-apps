@@ -208,7 +208,9 @@ export function refitMelody(digest: ScoreDigest, targetBarQ: number, cellsFor: (
   const downOf = (q: number) => (q <= P + EPS ? P : P + Math.ceil((q - P) / targetBarQ - EPS) * targetBarQ);
   const periodsOut = periods.map((p, i) => {
     const first = notes.find((n) => n.phrase !== null && p.id.includes(n.phrase));
-    const startQ = i === 0 ? 0 : first ? map(first.q) : 0;
+    // A line with no linked notes keeps its written place (never bar 1, which would put sections out of order).
+    const written = digest.phrases.find((ph) => p.id.includes(ph.id))?.q;
+    const startQ = i === 0 ? 0 : first ? map(first.q) : written !== undefined ? map(written) : 0;
     return { startQ, downQ: i === 0 ? P : downOf(startQ), label: p.label };
   });
   return { melody: out, pickupQ: P, bars, finalBarQ, totalQ, barQ: targetBarQ, map, periods: periodsOut };

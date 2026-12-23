@@ -58,16 +58,40 @@ function guideEvents(song: LoadedSong): SoundEvent[] {
   return out.sort((a, b) => num(a.start) - num(b.start));
 }
 
+/**
+ * Sung-note id for each lyric sound event. Hymn-style pages put the tune and the alto in one chord
+ * on a shared staff, and a scan can hang the word on the lower chord note while the guide sings the
+ * top one: such words move to the tune note struck at the same moment in the same part.
+ */
+function lyricEventAliases(song: LoadedSong, guide: readonly SoundEvent[]): (id: string) => string {
+  const sung = new Set(guide.map((e) => e.id));
+  const at = (e: SoundEvent, exact: boolean) => `${e.partId}|${exact ? `${e.staff}|${e.voice}|` : ''}${num(e.start)}`;
+  const exact = new Map<string, string>();
+  const loose = new Map<string, string>();
+  for (const g of guide) {
+    if (!exact.has(at(g, true))) exact.set(at(g, true), g.id);
+    if (!loose.has(at(g, false))) loose.set(at(g, false), g.id);
+  }
+  const byId = new Map(song.timeline.events.map((e) => [e.id, e]));
+  return (id) => {
+    if (sung.has(id)) return id;
+    const e = byId.get(id);
+    return e ? (exact.get(at(e, true)) ?? loose.get(at(e, false)) ?? id) : id;
+  };
+}
+
 /** What the arranger sees of the song. Built from the original (never a composed version). */
 export function buildDigest(song: LoadedSong, title: string): ScoreDigest {
   const tl = song.timeline;
   const events = guideEvents(song);
+  const alias = lyricEventAliases(song, events);
   const lyricStart = new Map<string, LyricOccurrence>();
   const lyricOf = new Map<string, LyricOccurrence>();
   for (const l of tl.lyrics) {
-    const first = l.soundEventIds[0];
+    const ids = l.soundEventIds.map(alias);
+    const first = ids[0];
     if (first && !lyricStart.has(first)) lyricStart.set(first, l);
-    for (const id of l.soundEventIds) lyricOf.set(id, l);
+    for (const id of ids) if (!lyricOf.has(id) || id === first) lyricOf.set(id, l);
   }
   const downs = new Set(tl.beats.filter((b) => b.downbeat).map((b) => Math.round(num(b.q) * 48)));
   const melody: DigestNote[] = events.map((e) => {
@@ -145,6 +169,7 @@ export function realisePlan(
   const qpm = lock ? lock.qpm : plan.qpm;
   const sec = (q: number) => (q * 60) / qpm;
   const tl0 = original.timeline;
+  const alias = lyricEventAliases(original, guideEvents(original));
 
   // Vocal events at their arranged positions (same ids as the original).
   const byId = new Map(tl0.events.map((e) => [e.id, e]));
@@ -159,7 +184,7 @@ export function realisePlan(
 
   // Lyrics and phrases from the arranged vocal events.
   const lyrics: LyricOccurrence[] = tl0.lyrics.map((l) => {
-    const evs = l.soundEventIds.map((id) => evStart.get(id)).filter((e): e is SoundEvent => !!e);
+    const evs = l.soundEventIds.map((id) => evStart.get(alias(id))).filter((e): e is SoundEvent => !!e);
     if (evs.length === 0) return { ...l };
     const s = Math.min(...evs.map((e) => num(e.start)));
     const en = Math.max(...evs.map((e) => num(e.start) + num(e.duration)));
