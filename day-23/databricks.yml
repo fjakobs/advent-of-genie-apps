@@ -1,5 +1,5 @@
 bundle:
-  name: aogc-caroloke-sing-along
+  name: aogc-day-23
 
 # The builder chat, its attachments and the builder's design mockups and stray
 # output files document the app; they aren't app code.
@@ -15,10 +15,10 @@ sync:
 variables:
   app_name:
     description: Name of the Databricks App (unique per workspace)
-    default: aogc-caroloke-sing-along
+    default: aogc-day-23
   lakebase_project_id:
     description: ID of the Lakebase Postgres project created for this app (unique per workspace)
-    default: aogc-caroloke-sing-along
+    default: aogc-day-23
 
 resources:
   postgres_projects:

@@ -1,12 +1,12 @@
-# MerryMix (Neon + Vercel)
+# Day 23 — MerryMix (Neon + Vercel)
 
-The [MerryMix](../caroloke-sing-along/) sing-along (slug `caroloke-sing-along`) running on Vercel with Postgres, Auth and the AI Gateway on Neon. The app is the same as the Databricks version: Sing Along, reading sheet-music photos, Remix chat and arrangements, the private library and the audio evaluation loop. See the Databricks version for the builder history.
+The [MerryMix](../day-23/) sing-along running on Vercel with Postgres, Auth and the AI Gateway on Neon. The app is the same as the Databricks version: Sing Along, reading sheet-music photos, Remix chat and arrangements, the private library and the audio evaluation loop. See the Databricks version for the builder history.
 
 - **Access:** Neon Auth (Google or email with a verification code) plus admin approval. Every API route checks the verified Neon user and their role in `neon_auth.user`; pending, revoked and banned users get 403. The first admin is made in Neon Console → Auth → Users → Make admin. Admins approve people under **Manage access** (bottom right).
 - **AI:** the router calls the same models through the Neon AI Gateway (`server/routing/router.ts`): names without the `system.ai.` prefix, the Responses API (`/openai/v1/responses`) for GPT models and chat completions for Gemini and Claude. The gateway token stays on the server. Add credits and a spend limit in Neon; approval alone doesn't cap cost.
 - **Storage:** songs, arrangements, uploads and scans in Postgres (`caroloke` schema), scoped by the verified user id.
 - **Neon project:** `caroloke-sing-along` (`shiny-dew-22464522`, aws-eu-central-1), branch `main` for production and `dev` for local work. `neon.ts` declares Auth and the AI Gateway.
-- **Vercel project:** `aogc-caroloke-neon`, https://aogc-caroloke-neon.vercel.app, deployed with the CLI (`vercel deploy --prod` from this folder) while the app is unpublished. The trusted Auth domain is that exact origin.
+- **Vercel project:** `aogc-caroloke-neon`, https://aogc-caroloke-neon.vercel.app, deployed with the CLI (`vercel deploy --prod` from this folder); it isn't connected to Git. The trusted Auth domain is that exact origin.
 
 ## Differences from the Databricks version
 
