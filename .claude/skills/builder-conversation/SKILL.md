@@ -48,6 +48,7 @@ Rerun it on every re-import. It overwrites all three with the full current histo
 
 Before committing, check what will become public when the app is published:
 
+- Redact the app-space resource listings (warehouse IDs, volumes, attached endpoints) with `python3 .claude/skills/builder-conversation/redact_listing.py <folder>/conversation.json`. It blanks the results of `mcp__list_databricks_resources` and `ab list_databricks_resources` calls; run it after every export.
 - The script replaces every email except the app creator's with `<redacted-email>`. Tool output in a transcript can list other users' resources (e.g. every Lakebase project in the workspace).
 - It drops the output of every `databricks … list` command, because names of other people's resources (e.g. serving endpoints named after their owners) don't contain an email. If the builder listed resources some other way (`databricks api get …`, a `curl`), check that output and ask the user.
 - It replaces base64 runs of 1000+ characters with `<omitted: base64>`. These are images the builder looked at (screenshots, attachments), up to ~3 MB each.
